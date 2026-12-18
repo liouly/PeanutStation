@@ -35,6 +35,8 @@ cd android/app
 
 `native` 使用真实转译器，`fake` 仅用于界面测试。上游正式签名模式 `-PnxRelease=true` 还需要私有签名配置和符合校验清单的 `PN_PREWARM_SEEDS`。详见 [构建配置](android/app/build.gradle)、[Android 测试文档](peanuts-docs/development/android/TESTING.md) 和 [可选主题音频](android/app/src/themes/README.md)。
 
+上游的 6 个 [GitHub Actions 工作流](.github/workflow-templates) 作为模板保留，本分支未启用自动运行。
+
 ## 许可与致谢
 
 本分支整体沿用 **GPL-3.0-or-later**。对外提供修改版 APK 时，请按 GPL 提供对应版本的完整源码、构建脚本和许可声明。各组件保留各自条款，部分补丁数据仅限非商业用途。详见 [双语授权清单](THIRD_PARTY.md)、[上游声明](NOTICE) 和 [Android 组件说明](android/NOTICE.md)。

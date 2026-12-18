@@ -127,7 +127,7 @@ class About(unittest.TestCase):
     def test_the_catalog_copy(self):
         self.assertEqual((APP / 'peanuts/res/raw/peanuts_games.json').read_text(encoding='utf-8'), (REPO / 'peanuts/games.json').read_text(encoding='utf-8'))
         self.assertIn("APP_COPY: render(catalog)", (REPO / 'peanuts/scripts/games_catalog.py').read_text(encoding='utf-8'))
-        self.assertIn('android/app/src/peanuts/res/raw/peanuts_games.json', (REPO / '.github/workflows/catalog.yml').read_text(encoding='utf-8'))
+        self.assertIn('android/app/src/peanuts/res/raw/peanuts_games.json', (REPO / '.github/workflow-templates/catalog.yml').read_text(encoding='utf-8'))
 
     def test_about_page(self):
         page = (UI / 'AboutPage.java').read_text(encoding='utf-8')

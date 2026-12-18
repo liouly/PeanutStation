@@ -15,7 +15,7 @@ sys.path.insert(0, str(REPO / 'peanuts/scripts'))
 import game_lane  # noqa: E402
 
 A, B = '0100ACD0163D0000', '0100000000010000'
-YML = (REPO / '.github/workflows/game-lane.yml').read_text(encoding='utf-8')
+YML = (REPO / '.github/workflow-templates/game-lane.yml').read_text(encoding='utf-8')
 LANE = YML.split('\n  lane:\n', 1)[1]
 SCRIPT = textwrap.dedent(LANE.split('        run: |\n', 1)[1])
 BASH = shutil.which('bash')   # the full path: Windows would start WSL's bash for the bare name

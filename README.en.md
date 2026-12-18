@@ -35,6 +35,8 @@ cd android/app
 
 The `native` engine includes the translator. Use `fake` only for UI tests. Upstream signed release mode (`-PnxRelease=true`) also requires private signing configuration and matching `PN_PREWARM_SEEDS`. See [Gradle settings](android/app/build.gradle), [Android testing](peanuts-docs/development/android/TESTING.md) and [optional audio](android/app/src/themes/README.md).
 
+The six upstream [GitHub Actions workflows](.github/workflow-templates) are preserved as inactive templates in this fork.
+
 ## Credits and licensing
 
 PeanutStation continues under **GPL-3.0-or-later**. When sharing a modified APK, provide its complete corresponding source, build scripts and notices as required by the GPL. Individual components retain their terms, including a noncommercial restriction on specific patch data. See [third-party notices](THIRD_PARTY.md), [NOTICE](NOTICE), [Android credits](android/NOTICE.md) and the [upstream compatibility list and contributors](README.md).
