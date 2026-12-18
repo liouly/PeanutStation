@@ -98,11 +98,11 @@ final class TitleDetail {
         if (!ns && !description.isEmpty()) PUi.add(column,PUi.body(a,description),18);
         android.app.AlertDialog dialog = PUi.sheet(a,ns ? "" : name,ns ? panel : column)
                 .setNegativeButton(AppLanguage.get(a, R.string.ui_close),null).show();
+        Button close = dialog.getButton(android.app.AlertDialog.BUTTON_NEGATIVE);
+        close.setCompoundDrawablesRelativeWithIntrinsicBounds(BottomScreen.keyGlyph(a,"B",22),null,null,null);
+        close.setCompoundDrawablePadding(PUi.dp(a,6));
+        close.setContentDescription("B " + close.getText());
         if (ns && dialog.getWindow()!=null) {
-            Button close = dialog.getButton(android.app.AlertDialog.BUTTON_NEGATIVE);
-            close.setCompoundDrawablesRelativeWithIntrinsicBounds(BottomScreen.keyGlyph(a,"B",22),null,null,null);
-            close.setCompoundDrawablePadding(PUi.dp(a,6));
-            close.setContentDescription("B " + close.getText());
             // Sheet applies its insets on creation. Only the text and gallery need side padding.
             panel.setPadding(0,0,0,panel.getPaddingBottom());
             dialog.getWindow().getDecorView().setClipToOutline(true);

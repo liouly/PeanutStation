@@ -91,7 +91,9 @@ final class ConsolePages extends FrameLayout {
             boolean on = i == index;
             tabs[i].setSelected(on);
             pages[i].setImportantForAccessibility(on ? IMPORTANT_FOR_ACCESSIBILITY_AUTO : IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
-            pages[i].setDescendantFocusability(on ? FOCUS_AFTER_DESCENDANTS : FOCUS_BLOCK_DESCENDANTS);
+            // The game shelf is the page itself. Only Media focuses individual tiles.
+            int order = pages[i] instanceof Games ? FOCUS_BEFORE_DESCENDANTS : FOCUS_AFTER_DESCENDANTS;
+            pages[i].setDescendantFocusability(on ? order : FOCUS_BLOCK_DESCENDANTS);
             pages[i].active(on);
         }
     }
@@ -135,7 +137,11 @@ final class ConsolePages extends FrameLayout {
             }
             return true;
         }
-        for (TextView t: tabs) if (t.isFocused()) return false;
+        for (TextView t: tabs) if (t.isFocused()) {
+            if (code != KeyEvent.KEYCODE_DPAD_DOWN) return false;
+            if (e.getAction()==KeyEvent.ACTION_DOWN && e.getRepeatCount()==0) pages[state.page].focusContent();
+            return true;
+        }
         return pages[state.page].key(e);
     }
 

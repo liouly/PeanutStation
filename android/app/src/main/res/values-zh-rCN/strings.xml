@@ -368,10 +368,10 @@
     <string name="ui_not_supported_yet">"暂不支持"</string>
     <string name="ui_file_gone">"找不到游戏文件"</string>
     <string name="ui_wrong_version">"版本不匹配"</string>
-    <string name="ui_build_2">"转译…"</string>
+    <string name="ui_build_2">"开始转译"</string>
     <string name="ui_open_builds">"查看转译任务"</string>
-    <string name="ui_rebuild">"重新转译…"</string>
-    <string name="ui_update">"更新…"</string>
+    <string name="ui_rebuild">"重新转译"</string>
+    <string name="ui_update">"更新"</string>
     <string name="ui_manage">"管理"</string>
     <string name="ui_open_settings">"打开设置"</string>
     <string name="ui_the_app_needs_all_files_access_to_read_your">"读取游戏目录需要「所有文件访问权限」。请在系统设置中授权后返回。"</string>

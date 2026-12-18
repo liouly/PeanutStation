@@ -594,7 +594,7 @@ final class ConsoleHome extends ConsolePages.Games {
         stats.setVisibility(on || changed && Motion.on() ? VISIBLE : GONE);
         more.setVisibility(on && games.get(index).separateManage ? VISIBLE : GONE);
         if (changed && isAttachedToWindow()) {
-            if (on) primary.requestFocus();
+            if (on) primary.requestFocusFromTouch();
             else focusRail();
         }
         details.setText(on ? AppLanguage.get(a, R.string.home_back) : AppLanguage.get(a, R.string.ui_details));
