@@ -1,3 +1,8 @@
+PeanutStation
+Modified 2026-12-18 from Peanuts Native 0.2.2.1 (f96bf82a465b).
+Changes to Android localization, themes, launcher, metadata and external
+display handling are distributed under GPL-3.0-or-later. See THIRD_PARTY.md.
+
 Peanuts Native
 Copyright (C) 2026 igawa6, davdxpx and Peanuts Native contributors
 

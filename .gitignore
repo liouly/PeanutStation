@@ -1,4 +1,18 @@
 .DS_Store
+# Local signing material, game inputs and private build outputs
+*.jks
+*.keystore
+*.keys
+*.nup
+*.nsp
+*.nsz
+*.xci
+*.xcz
+*.apk
+*.aab
+*.seed
+Lossless.dll
+.env
 __pycache__/
 # Made from each shader build's Mac outputs (c1_guard.py, cb_extent.py; the NSP script makes them), not committed
 dm/games/*/c1_full.tsv

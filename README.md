@@ -1,3 +1,53 @@
+# PeanutStation
+
+**简体中文** · [English](README.en.md) · [开源项目与授权](THIRD_PARTY.md) · [GPL-3.0-or-later](LICENSE)
+
+PeanutStation 是面向 Android 掌机和平板的游戏启动器。你可以用手柄或触屏浏览游戏、查看详情、启动游戏，也可以把它设为系统桌面，在应用页打开其他 Android 应用。
+
+本项目直接基于 [Peanuts Native 0.2.2.1](https://github.com/igawa6/peanuts-native/tree/f96bf82a465bbf9f93af7d937a2ceaf6753ae175) 修改，保留上游 Git 历史、游戏导入、NUP 管理、设备端转译、Vulkan 运行时和存档机制。上游源自 [Banana Native](https://git.eden-emu.dev/moceure/BananaNative) 和 [nxnative](https://github.com/seedds/nxnative)，副屏伴侣运行时和包格式来自 [Eden Duo](https://github.com/igawa6/eden-duo)。
+
+## 这个版本改进了什么
+
+| 功能 | 使用方式 |
+| --- | --- |
+| 语言 | 默认简体中文，可切换英文或跟随系统。界面语言独立于游戏语言。 |
+| 游戏资料 | 在设置中同步 [TitleDB](https://github.com/blawar/titledb) 地区目录，按 Title ID 关联。中文用港区 `HK.zh`，优先通过系统 ICU 将繁体转为简体，转换不可用时保留原文。其他语言用美区 `US.en`。 |
+| PS5 风格主题 | 选中游戏后渐显大图，无图时显示循环粒子背景。进入游戏时暂停粒子，返回主页后恢复。背景音乐与音效分别控制。 |
+| NS 风格主题 | 支持浅色和深色主页、方形封面、独立音效和 Joy-Con 风格启动提示。着色器准备较久时渐显可用的游戏大图。 |
+| 游戏详情与操作 | 展示可用的宽幅图、简介、截图、发行商和游玩时长。底部操作提示支持触屏，手柄按 B 可关闭详情。 |
+| Android 桌面 | 游戏和应用分页面管理，可固定常用应用。在设置中申请或退出默认桌面，最终选择由 Android 确认。 |
+| 外接显示器 | 开启选项后，在独立外屏输出时调低内屏应用窗口亮度并覆盖黑色遮罩，断开后恢复。纯镜像无法单独遮住内屏。已在 OPD2511 模拟辅助显示器上测试，实体 HDMI 尚未验证。 |
+
+## 安装与构建
+
+包名为 `nxnative.android.peanutstation`，可与 Peanuts Native 共存。两个应用的私有目录独立，安装不会自动迁移原版存档或转译缓存。请自行准备有权使用的游戏和运行所需文件。
+
+在 macOS 上准备 JDK 17 或兼容版本、Android SDK 36、NDK 28.2.13676358、CMake、Ninja、Python 3 和 .NET 10 SDK。配置 `JAVA_HOME`、`ANDROID_HOME` 和 `ANDROID_NDK_HOME`，从仓库根目录构建本地原生版。
+
+```sh
+WORK="$(mktemp -d)"
+zsh android/ondevice/build.sh "$WORK/packer"
+cd android/app
+./gradlew -PnxApp=peanuts -PnxAppId=peanutstation -PnxLabel=PeanutStation \
+  -PnxVersion=0.2.2.1 -PnxGenericHost=true -PnxPackEngine=native \
+  -PnxKits=bundled -PnxPackStage="$WORK/packer/stage" assembleRelease
+```
+
+`native` 使用真实转译器，`fake` 仅用于界面测试。上游正式签名模式 `-PnxRelease=true` 还需要私有签名配置和符合校验清单的 `PN_PREWARM_SEEDS`。详见 [构建配置](android/app/build.gradle)、[Android 测试文档](peanuts-docs/development/android/TESTING.md) 和 [可选主题音频](android/app/src/themes/README.md)。
+
+## 许可与致谢
+
+本分支整体沿用 **GPL-3.0-or-later**。对外提供修改版 APK 时，请按 GPL 提供对应版本的完整源码、构建脚本和许可声明。各组件保留各自条款，部分补丁数据仅限非商业用途。详见 [双语授权清单](THIRD_PARTY.md)、[上游声明](NOTICE) 和 [Android 组件说明](android/NOTICE.md)。
+
+本项目与任天堂、索尼无官方关联。游戏、美术、商标和第三方音频的权利归各自权利人。仓库仅提供 NS 合成提示音，PS5 主题缺少本地音频时保持静音。
+
+---
+
+<details>
+<summary>Peanuts Native 上游原文、兼容列表与贡献者 / Upstream documentation, compatibility and credits</summary>
+
+以下版本号、下载链接和支持渠道属于上游 Peanuts Native。The release links and support channels below belong to Peanuts Native.
+
 <h1 align="center">Peanuts Native</h1>
 
 <p align="center">
@@ -1332,3 +1382,5 @@ Everyone who brought code, games and tools to Peanuts Native, with what they mad
 
 The project is licensed GPL-3.0-or-later. Bundled components keep their own licenses: see `android/NOTICE.md` and
 `dm/third_party/README.md`.
+
+</details>

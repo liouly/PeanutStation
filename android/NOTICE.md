@@ -1,7 +1,10 @@
 # Banana Native: license notice for the Android build
 
 Banana Native (the Android launcher in `android/app` and the host it builds, `libnxhost.so`) is based on [nxnative](https://github.com/seedds/nxnative) by seedds,
-which is MIT-licensed ([LICENSE](../LICENSE)).
+which is MIT-licensed ([preserved MIT notice](../NOTICE)).
+
+In PeanutStation, the MIT permission text referenced below is preserved in
+[NOTICE](../NOTICE). The root [LICENSE](../LICENSE) contains the GPLv3 text.
 
 **The Android build that includes LSFG is GPL-3.0-or-later.** By default the host links Lossless Scaling frame generation, a C port of
 [Eden](https://git.eden-emu.dev/eden-emu/eden)'s implementation (itself based on [lsfg-vk](https://github.com/PancakeTAS/lsfg-vk)), in
