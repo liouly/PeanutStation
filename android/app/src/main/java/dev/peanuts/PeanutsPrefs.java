@@ -285,11 +285,11 @@ public final class PeanutsPrefs {
     /** Settings > Library > Haptics: false (default) = the launcher's haptics follow the system's touch feedback setting, true = none at all */
     public static boolean hapticsOff(Context c) { return of(c).getBoolean("haptics_off", false); }
     public static void hapticsOff(Context c, boolean off) { of(c).edit().putBoolean("haptics_off", off).apply(); }
-    /** Settings > Library > Motion: false (default) = the launcher's animations follow the system's animator scale, true = fades and the progress fill only */
-    /** Keep explicit choices and migrate the original console default. */
+    /** Default to NS Basic White while preserving explicit themes and legacy library layouts. */
     public static String theme(Context c) {
         android.content.SharedPreferences prefs = of(c);
-        return prefs.getString("theme", "console".equals(prefs.getString("home_view", "console")) ? "ps5" : "classic");
+        return prefs.getString("theme", "console".equals(prefs.getString("home_view", "console"))
+                ? dev.peanuts.ui.Themes.NS : dev.peanuts.ui.Themes.CLASSIC);
     }
     public static void theme(Context c, String key) { of(c).edit().putString("theme", key).commit(); }
     /** Game options › Pictures (dev.peanuts.ui.GamePictures): the game a picture is being picked for, so a pick survives Android making the app anew */
