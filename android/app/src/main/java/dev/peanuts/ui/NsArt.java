@@ -15,12 +15,29 @@ final class NsArt extends View {
         private Bitmap banner;
         private long revealAt;
         private final Paint shade=new Paint();
-        Boot(Context c,long at) { super(c); start=at; setBackgroundColor(Color.BLACK); }
+        private final String gameId;
+        private int request;
+        private View caption;
+        Boot(Context c,long at,String id) { super(c); start=at; gameId=id; setBackgroundColor(Color.BLACK); }
+
+        @Override protected void onAttachedToWindow() {
+            super.onAttachedToWindow();
+            int token=++request;
+            if (gameId!=null) TitleArtwork.cachedBanner(getContext(),gameId,image -> {
+                if (token==request) reveal(image);
+            });
+        }
+
+        void caption(View v) {
+            caption=v;
+            if (v!=null && banner!=null) v.setAlpha(0f);
+        }
 
         void reveal(Bitmap image) {
             if (image==null || banner!=null || !isAttachedToWindow()) return;
             banner=image;
-            revealAt=android.os.SystemClock.uptimeMillis();
+            if (caption!=null) caption.animate().alpha(0).setDuration(Motion.on()?220:0).start();
+            revealAt=Math.max(start,android.os.SystemClock.uptimeMillis()-180);
             invalidate();
         }
 
@@ -30,7 +47,7 @@ final class NsArt extends View {
         }
 
         private void drawBanner(Canvas c,long elapsed) {
-            float fade=Motion.on() ? Math.min(1,elapsed/850f) : 1;
+            float fade=Motion.on() ? Math.min(1,Math.max(0,elapsed)/1300f) : 1;
             float zoom=Motion.on() ? Math.min(1,elapsed/6800f) : 1;
             float scale=Math.max((float)getWidth()/banner.getWidth(),.84f*getHeight()/banner.getHeight());
             if (shade.getShader()==null) {
@@ -50,7 +67,7 @@ final class NsArt extends View {
         }
 
         @Override protected void onDetachedFromWindow() {
-            banner=null;
+            request++; caption=null; banner=null;
             super.onDetachedFromWindow();
         }
         @Override protected void onDraw(Canvas c) {

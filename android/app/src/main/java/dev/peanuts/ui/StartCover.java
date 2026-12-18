@@ -189,7 +189,7 @@ public final class StartCover extends FrameLayout implements Choreographer.Frame
         if (Themes.ns(act)) {
             long at = lift == null ? SystemClock.uptimeMillis() : lift.at;
             this.lift = null;
-            ground = new NsArt.Boot(act,at);
+            ground = new NsArt.Boot(act,at,titleId);
             addView(ground,new LayoutParams(-1,-1));
             if (home && Motion.on()) {
                 ground.setAlpha(0f);

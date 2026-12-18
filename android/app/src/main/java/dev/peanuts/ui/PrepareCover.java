@@ -11,6 +11,14 @@ import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
 import android.graphics.Outline;
 import android.view.Gravity;
+import android.view.KeyEvent;
+import android.view.InputDevice;
+import dev.nxnative.android.ControllersBridge;
+import dev.peanuts.controllers.PadPrefs;
+import dev.peanuts.controllers.PadSetup;
+import dev.peanuts.controllers.PadView;
+import java.util.Map;
+import android.graphics.drawable.StateListDrawable;
 import android.view.View;
 import android.view.ViewOutlineProvider;
 import android.view.animation.LinearInterpolator;
@@ -36,9 +44,6 @@ public final class PrepareCover extends FrameLayout {
     private final StartCover shared;
     private final boolean station;
     private final NsArt.Boot boot;
-    private TextView bootTitle;
-    private final String titleId;
-    private final Runnable revealBanner = this::showBanner;
     private boolean finishing;
 
     private boolean skipped, closed;
@@ -46,12 +51,11 @@ public final class PrepareCover extends FrameLayout {
     /** driver: the GPU driver's name as the settings show it, null for the system's; playAnyway: the step stops and the game starts; close: the game is left */
     public PrepareCover(Activity a, String titleId, String name, String driver, Runnable playAnyway, Runnable close) {
         super(a);
-        this.titleId = titleId;
         setClickable(true);   // nothing under it takes a touch
         station = Themes.console(a);
         boolean ns = Themes.ns(a);
         shared = station ? StartCover.prepare(a) : null;
-        boot = !ns ? null : shared != null ? shared.nsBoot() : new NsArt.Boot(a,android.os.SystemClock.uptimeMillis());
+        boot = !ns ? null : shared != null ? shared.nsBoot() : new NsArt.Boot(a,android.os.SystemClock.uptimeMillis(),titleId);
         if (station) {
             back = null;
             if (shared == null) {
@@ -104,7 +108,7 @@ public final class PrepareCover extends FrameLayout {
             TextView title = PUi.text(a, name, 22, R.color.bn_text, 700);
             title.setGravity(Gravity.CENTER);
             if (ns) {
-                bootTitle=title;
+                boot.caption(title);
                 title.setTextColor(0xffffffff);
                 title.setGravity(Gravity.START);
                 title.setEllipsize(android.text.TextUtils.TruncateAt.END);
@@ -146,24 +150,136 @@ public final class PrepareCover extends FrameLayout {
 
         // Top right, as Home's header: Play anyway (what is prepared so far is kept, the rest at the next start) and Close
         LinearLayout actions = new LinearLayout(a);
-        if (ns) actions.setBackground(PUi.round(PUi.col(a,R.color.bn_bg),PUi.dp(a,4),0,0));
+
         actions.setOrientation(LinearLayout.HORIZONTAL);
         final View[] play = new View[1];
-        play[0] = Library.headerAction(a, R.drawable.ic_play, "Play anyway", "Play anyway: start the game now and prepare the rest next time", null, v -> {
-            if (skipped) return;
+        play[0] = action(a, true, R.drawable.ic_play, "Play anyway", "Play anyway: start the game now and prepare the rest next time", v -> {
+            if (skipped || closed || finishing) return;
             skipped = true;
             play[0].setAlpha(0.4f);
             count.setText(AppLanguage.text(a, "Finishing the shader in progress, then the game starts"));
             playAnyway.run();
         });
         actions.addView(play[0], PUi.wrap());
-        View shut = Library.headerAction(a, R.drawable.ic_close, "Close", "Close: leave the game. Shaders prepared up to the last half minute are kept", null, v -> { if (closed) return; closed = true; close.run(); });
+        View shut = action(a, false, R.drawable.ic_close, "Close", "Close: leave the game. Shaders prepared up to the last half minute are kept", v -> { if (closed || finishing) return; closed = true; close.run(); });
         LinearLayout.LayoutParams sp = PUi.wrap();
         sp.leftMargin = PUi.dp(a, 14);
         actions.addView(shut, sp);
+        skipKey=play[0]; closeKey=shut;
+        mapping=station ? ControllersBridge.padMap(a,titleId) : "";
+        if (station) {
+            InputDevice first=null;
+            for (int id : InputDevice.getDeviceIds()) {
+                InputDevice d=InputDevice.getDevice(id);
+                if (PadPrefs.gamepad(d)) { first=d; break; }
+            }
+            bindPad(first);
+        }
         LayoutParams ap = new LayoutParams(-2, -2, Gravity.TOP | Gravity.END);
         ap.topMargin = PUi.dp(a, 16); ap.rightMargin = PUi.dp(a, 20);
         addView(actions, ap);
+    }
+
+    private final View skipKey, closeKey;
+    private final String mapping;
+    private TextView skipCap, closeCap;
+    private int activePad, skipCode, closeCode;
+
+    private void bindPad(InputDevice d) {
+        activePad=d==null ? Integer.MIN_VALUE : d.getId();
+        Context c=getContext();
+        PadSetup setup=d==null ? new PadSetup() : PadPrefs.get(c,d);
+        String kind=d==null ? "generic" : PadView.kind(PadPrefs.kind(d));
+        Map<String,String> parts=d==null ? java.util.Collections.emptyMap() :
+                PadSetup.parts(kind,d.getVendorId(),d.getProductId(),PadPrefs.parts(c,d));
+        Map<String,String> buttons=PadSetup.effective(mapping,setup.map);
+        skipCode=bindCap(skipCap,PadSetup.sourceOf(buttons,"A"),parts,setup.layout,kind);
+        closeCode=bindCap(closeCap,PadSetup.sourceOf(buttons,"B"),parts,setup.layout,kind);
+    }
+
+    private int bindCap(TextView cap,String source,Map<String,String> parts,int layout,String kind) {
+        int code=source==null ? KeyEvent.KEYCODE_UNKNOWN : KeyEvent.keyCodeFromString("KEYCODE_"+source);
+        cap.setVisibility(code==KeyEvent.KEYCODE_UNKNOWN ? GONE : VISIBLE);
+        if (code==KeyEvent.KEYCODE_UNKNOWN) return code;
+        String key=layout==PadSetup.UNKNOWN ? "" : PadSetup.partName(parts.get(source),layout,kind);
+        if (key.isEmpty()) key=source.replace("BUTTON_","");
+        switch (key) {
+            case "Cross": key="×"; break;
+            case "Circle": key="○"; break;
+            case "Square": key="□"; break;
+            case "Triangle": key="△"; break;
+        }
+        cap.setText(key);
+        return code;
+    }
+
+    private View held;
+    private int device;
+    private long pressedAt;
+
+    public boolean padKey(KeyEvent e) {
+        if (!station) return false;
+        int k=e.getKeyCode();
+        if (held==null && e.getDeviceId()!=activePad && e.getAction()==KeyEvent.ACTION_DOWN)
+            bindPad(e.getDevice());
+        if (held!=null && e.getDeviceId()!=device) return true;
+        if (k==KeyEvent.KEYCODE_UNKNOWN || (k!=skipCode && k!=closeCode))
+            return KeyEvent.isGamepadButton(k);
+        View target=k==skipCode ? skipKey : closeKey;
+        if (finishing || closed || (target==skipKey && skipped)) return true;
+        if (e.getAction()==KeyEvent.ACTION_DOWN && e.getRepeatCount()==0 && held==null) {
+            held=target; device=e.getDeviceId(); pressedAt=e.getDownTime();
+            held.setPressed(true);
+        } else if (e.getAction()==KeyEvent.ACTION_UP && held==target && device==e.getDeviceId()) {
+            clearPad();
+            if (!e.isCanceled() && pressedAt==e.getDownTime()) target.performClick();
+        }
+        return true;
+    }
+
+    private void clearPad() {
+        if (held!=null) held.setPressed(false);
+        held=null;
+    }
+
+    @Override public void onWindowFocusChanged(boolean focused) {
+        super.onWindowFocusChanged(focused);
+        if (!focused) clearPad();
+    }
+
+    private View action(Activity a, boolean play, int icon, String label, String hint, OnClickListener click) {
+        if (!station) return Library.headerAction(a,icon,label,hint,null,click);
+        boolean ns=Themes.ns(a), dark=!ns || Themes.NS_DARK.equals(Themes.current(a));
+        int ink=dark ? 0xfffafafa : 0xff292929;
+        int accent=ns ? (dark ? 0xff40efcf : 0xff008c98) : 0xffa3d7ff;
+        int fill=ns ? (dark ? 0xe62d2d2d : 0xe6ebebeb) : 0xc0192131;
+        int radius=PUi.dp(a,ns ? 7 : 26), edge=PUi.dp(a,2), pad=PUi.dp(a,12);
+        LinearLayout chip=new LinearLayout(a);
+        chip.setGravity(Gravity.CENTER);
+        chip.setMinimumHeight(PUi.dp(a,48));
+        chip.setPadding(pad,0,pad,0);
+        chip.setFocusable(true);
+        chip.setDefaultFocusHighlightEnabled(false);
+        chip.setContentDescription(AppLanguage.text(a,hint));
+        chip.setOnClickListener(click);
+        StateListDrawable states=new StateListDrawable();
+        states.addState(new int[]{android.R.attr.state_pressed},PUi.round(dark?0xff354c53:0xffbdeae8,radius,accent,edge));
+        states.addState(new int[]{android.R.attr.state_focused},PUi.round(fill,radius,accent,edge));
+        states.addState(new int[0],PUi.round(fill,radius,0x40ffffff,PUi.dp(a,1)));
+        chip.setBackground(states);
+        TextView cap=PUi.text(a,"",14,R.color.bn_text,700);
+        if (play) skipCap=cap; else closeCap=cap;
+        cap.setGravity(Gravity.CENTER); cap.setIncludeFontPadding(false);
+        cap.setTextColor(dark?0xff22262d:0xffffffff);
+        int size=PUi.dp(a,24), inset=PUi.dp(a,5);
+        cap.setMinWidth(size); cap.setPadding(inset,0,inset,0);
+        cap.setBackground(PUi.round(ink,size,0,0));
+        chip.addView(cap,new LinearLayout.LayoutParams(-2,size));
+        TextView text=PUi.text(a,label,14,R.color.bn_text,600);
+        text.setSingleLine(true); text.setTextColor(ink);
+        text.setPadding(PUi.dp(a,8),0,0,0);
+        chip.addView(text,PUi.wrap());
+        return chip;
     }
 
     /** done of total, from the host (Native.prewarmProgress) */
@@ -178,28 +294,15 @@ public final class PrepareCover extends FrameLayout {
 
     @Override protected void onAttachedToWindow() {
         super.onAttachedToWindow();
-        if (boot!=null) postDelayed(revealBanner,1500);
         if (station && Motion.on()) {
             setAlpha(0f);
             animate().alpha(1f).setDuration(220).start();
         }
     }
 
-    private boolean preparingShaders() {
-        return isAttachedToWindow() && !finishing && !skipped && !closed && bar.getProgress()<bar.getMax();
-    }
-
-    private void showBanner() {
-        if (preparingShaders()) TitleArtwork.cachedBanner(getContext(),titleId,image -> {
-            if (image==null || !preparingShaders()) return;
-            if (bootTitle!=null) bootTitle.animate().alpha(0).setDuration(Motion.on() ? 220 : 0).start();
-            boot.reveal(image);
-        });
-    }
-
     public void finish(FrameLayout parent) {
-        finishing=true;
-        removeCallbacks(revealBanner);
+        finishing=true; clearPad();
+        if (boot!=null) boot.caption(null);
         if (!station || !Motion.on()) { parent.removeView(this); return; }
         setClickable(false);
         setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
@@ -208,7 +311,7 @@ public final class PrepareCover extends FrameLayout {
     }
 
     @Override protected void onDetachedFromWindow() {
-        removeCallbacks(revealBanner);
+        if (boot!=null) boot.caption(null);
         if (back != null) back.setRunning(false);
         if (shared != null) shared.prepared();
         super.onDetachedFromWindow();
