@@ -31,6 +31,12 @@ def built_rows():
             src = (MAIN.parent / f'{owner}.java').read_text(encoding='utf-8')
             rows += ROW.findall(between(src, 'static Ui.Setting defaultRow(', '\n    }\n'))
     lib = (UI / 'LibrarySettings.java').read_text(encoding='utf-8')
+    if 'ConsoleAudio.settings(a,card)' in lib:
+        audio = (UI / 'ConsoleAudio.java').read_text(encoding='utf-8')
+        rows += re.findall(r'toggle\(a,card,\w+,"([^"]+)"', audio)
+    if 'TitleMetadata.setting(a)' in lib:
+        metadata = (UI / 'TitleMetadata.java').read_text(encoding='utf-8')
+        rows += re.findall(r'new PUi\.Setting\(a,"","([^"]+)"', metadata)
     rows += ROW.findall(between(lib, 'public static void add(Activity a, LinearLayout content)', 'private static CharSequence companionsValue'))
     if 'card.addView(KitsUi.row(a))' in lib:   # Build kits: the row is built in its own file (an APK that downloads kits only)
         kits = (UI / 'KitsUi.java').read_text(encoding='utf-8')

@@ -1,5 +1,8 @@
 package dev.peanuts.ingame;
 
+import dev.peanuts.ui.AppLanguage;
+import dev.nxnative.android.R;
+
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.Outline;
@@ -176,7 +179,7 @@ public final class GameMenu extends FrameLayout {
     }
 
     TextView label(Context c, float sp, int color, int style) {
-        TextView t = new TextView(c);
+        TextView t = new dev.peanuts.ui.AppLanguage.Label(c);
         t.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp * text);
         t.setTextColor(color);
         t.setTypeface(style == Typeface.BOLD ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
@@ -186,7 +189,7 @@ public final class GameMenu extends FrameLayout {
 
     /** The game: its name, its version (null until read) and when this session started (SystemClock.elapsedRealtime, 0 unknown; asked at each opening) */
     public void game(String gameName, String ver, java.util.function.LongSupplier started) {
-        name.setText(gameName == null ? "" : gameName);
+        name.setText(dev.peanuts.ui.AppLanguage.literal(gameName));
         version(ver);
         startedAt = started == null ? () -> 0 : started;
     }
@@ -249,7 +252,7 @@ public final class GameMenu extends FrameLayout {
             r.addView(ch, cl);
         }
         r.setClickable(true);
-        r.setContentDescription(it.title);
+        r.setContentDescription(t.getText());
         r.setOnClickListener(v -> { pad = false; sel = indexOf(it); paint(); press(it); });
         return r;
     }
@@ -453,7 +456,7 @@ public final class GameMenu extends FrameLayout {
         if (t <= 0) return "";
         long min = (android.os.SystemClock.elapsedRealtime() - t) / 60000;
         if (min < 1) return "Just started";
-        if (min < 60) return "Playing for " + min + " min";
-        return "Playing for " + (min / 60) + " h" + (min % 60 > 0 ? " " + (min % 60) + " min" : "");
+        if (min < 60) return AppLanguage.get(getContext(), R.string.panel_playing, min);
+        return AppLanguage.get(getContext(), min % 60 > 0 ? R.string.panel_playing_both : R.string.panel_playing_hours, min / 60, min % 60);
     }
 }

@@ -652,7 +652,7 @@ public final class BottomPanel extends Presentation {
         Context c = getContext();
         boolean same = shownCard != null && shownCard.titleId.equals(k.titleId);
         shownCard = k;
-        cardName.setText(k.name);
+        cardName.setText(AppLanguage.literal(k.name));
         if (!same) setTile(cardTile, k.name, k.icon); else if (k.icon != null && cardTile.getCurrentTextColor() != Color.TRANSPARENT) Motion.cover(cardTile, k.icon);
         stateMark(c, k);
         boolean ready = k.kind == BottomScreen.Card.K_READY, toBuild = k.kind == BottomScreen.Card.K_BUILD;
@@ -699,7 +699,7 @@ public final class BottomPanel extends Presentation {
         setHint(true);
         boolean same = shownBuild != null && shownBuild.titleId.equals(b.titleId);
         shownBuild = b;
-        buildName.setText(b.name);
+        buildName.setText(AppLanguage.literal(b.name));
         if (!same) setTile(buildTile, b.name, b.icon);
         updateBuild(b);
         switchTo(BUILD);
@@ -775,7 +775,7 @@ public final class BottomPanel extends Presentation {
         exNowBox.setVisibility(now ? View.VISIBLE : View.GONE);
         if (now) exNow.setText(e.value);
         exChips.setVisibility(row && e.deflt != null ? View.VISIBLE : View.GONE);
-        if (e.deflt != null) exDefault.setText("App default: " + e.deflt);
+        if (e.deflt != null) exDefault.setText(AppLanguage.get(exDefault.getContext(), R.string.app_default, AppLanguage.text(exDefault.getContext(), e.deflt)));
         bindKeys(e);
         exList.removeAllViews();
         exList.setVisibility(row ? View.GONE : View.VISIBLE);

@@ -1,5 +1,7 @@
 package dev.nxnative.android;
 
+import dev.peanuts.ui.AppLanguage;
+
 import android.app.Activity;
 import android.content.Context;
 import android.content.SharedPreferences;
@@ -796,14 +798,14 @@ final class TouchControls extends View {
     /** The picture's position on this screen (the in-game panel's Picture rows): Top / Centre / Bottom of the free space */
     void positionRows(Context ctx, LinearLayout box) {
         TextView t = new TextView(ctx);
-        t.setText("Position (this screen)");
+        t.setText(AppLanguage.text(ctx, "Position (this screen)"));
         android.widget.RadioGroup rg = new android.widget.RadioGroup(ctx);
         rg.setOrientation(LinearLayout.HORIZONTAL);
         String[] names = {"Top", "Centre", "Bottom"};
         float[] at = {0, 0.5f, 1};
         for (int i = 0; i < 3; i++) {
             android.widget.RadioButton b = new android.widget.RadioButton(ctx);
-            b.setText(names[i]); b.setId(4100 + i);   // fixed: the panel is built again on each open and each look change (generateViewId would climb into the other rows' ids)
+            b.setText(AppLanguage.text(ctx, names[i])); b.setId(4100 + i);   // fixed: the panel is built again on each open and each look change (generateViewId would climb into the other rows' ids)
             rg.addView(b);
             if (Math.abs(placeY - at[i]) < 0.01f) b.setChecked(true);
             float y = at[i];
@@ -1410,12 +1412,12 @@ final class TouchControls extends View {
         refreshPrefs();   // the rows show what the page may have changed since the game started
         RadioGroup mg = new RadioGroup(ctx);
         mg.setOrientation(RadioGroup.HORIZONTAL);
-        for (int i = 0; i < MODE_NAMES.length; i++) { RadioButton b = new RadioButton(ctx); b.setId(4000 + i); b.setText(MODE_NAMES[i]); mg.addView(b); }
+        for (int i = 0; i < MODE_NAMES.length; i++) { RadioButton b = new RadioButton(ctx); b.setId(4000 + i); b.setText(AppLanguage.text(ctx, MODE_NAMES[i])); mg.addView(b); }
         mg.check(4000 + mode);
         mg.setOnCheckedChangeListener((g, id) -> { prefs().edit().putInt(ControllerSettings.gameKey("mode", titleId), id - 4000).commit(); setMode(id - 4000); });
         if (titleId != null) {   // in a game the rows are this game's own; the page in Settings has them for every game
             TextView hint = new TextView(ctx);
-            hint.setText("For this game. Settings › Controls › On-screen controller sets them for every game.");
+            hint.setText(AppLanguage.text(ctx, "For this game. Settings › Controls › On-screen controller sets them for every game."));
             box.addView(hint);
         }
         box.addView(mg);
@@ -1425,8 +1427,8 @@ final class TouchControls extends View {
         os.setMax(90); os.setProgress(Math.round(opacity * 100) - 10);   // 10..100 %
         ss.setMax(90); ss.setProgress(Math.round(scale * 100) - 60);     // 60..150 %
         os.setKeyProgressIncrement(5); ss.setKeyProgressIncrement(5);   // the D-pad's left / right: 5 % a press
-        lb.setText("Show the log over the game"); lb.setChecked(showLog(ctx));
-        Runnable labels = () -> { ol.setText("Opacity " + (os.getProgress() + 10) + " %"); sl.setText("Size " + (ss.getProgress() + 60) + " %"); };
+        lb.setText(AppLanguage.text(ctx, "Show the log over the game")); lb.setChecked(showLog(ctx));
+        Runnable labels = () -> { ol.setText(AppLanguage.get(ctx, R.string.panel_opacity, os.getProgress() + 10)); sl.setText(AppLanguage.get(ctx, R.string.panel_size, ss.getProgress() + 60)); };
         labels.run();
         SeekBar.OnSeekBarChangeListener live = new SeekBar.OnSeekBarChangeListener() {
             @Override public void onProgressChanged(SeekBar b, int v, boolean user) {
@@ -1445,7 +1447,7 @@ final class TouchControls extends View {
         lb.setOnCheckedChangeListener((b, v) -> prefs().edit().putBoolean("log", v).commit());
         box.addView(ol); box.addView(os); box.addView(sl); box.addView(ss);
         android.widget.Button ed = new android.widget.Button(ctx);   // the layout editor (runs onEditStart); the picture's position is in the panel's Picture rows (positionRows)
-        ed.setText("Edit layout");
+        ed.setText(AppLanguage.text(ctx, "Edit layout"));
         ed.setOnClickListener(v -> startEditLayout());
         box.addView(ed);
         box.addView(lb);

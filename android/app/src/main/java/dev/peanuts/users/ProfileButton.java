@@ -126,7 +126,7 @@ public final class ProfileButton {
             n.setMaxWidth(PUi.dp(a, 112));
             n.setPadding(0, PUi.dp(a, 6), 0, 0);
             c.addView(n, PUi.wrap());
-            c.addView(PUi.small(a, on ? "Playing now" : UsersPage.savesText(UsersPage.saves(a, u.uid))), PUi.wrap());
+            c.addView(PUi.small(a, on ? "Playing now" : UsersPage.savesText(a, UsersPage.saves(a, u.uid))), PUi.wrap());
             c.setOnClickListener(Feel.button(v -> {
                 d.dismiss();
                 if (!on) switchTo(a, u, anchor, openSettings);

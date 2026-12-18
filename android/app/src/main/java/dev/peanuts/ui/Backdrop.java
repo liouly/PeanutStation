@@ -109,6 +109,8 @@ public final class Backdrop {
             case Themes.CONTOURS: contours(c, fw, fh); break;
             case Themes.HORIZON: horizon(c, fw, fh, hz, t); break;
             case Themes.PAPER: paper(c, ox, oy, vw, vh, d); break;
+            case Themes.NS:
+            case Themes.NS_DARK: c.drawColor(Themes.NS.equals(k) ? 0xffebebeb : 0xff2d2d2d); break;
             case Themes.BLACK: FILL.setColor(0xFF000000); c.drawRect(ox, oy, ox + vw, oy + vh, FILL); break;
             case Themes.MONO: mono(c, ox, oy, fw, fh, vw, vh, d, t); break;
             case Themes.FROST: frost(c, ox, oy, fw, fh, vw, vh, d, t); break;

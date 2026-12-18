@@ -1,5 +1,7 @@
 package dev.nxnative.android;
 
+import dev.peanuts.ui.AppLanguage;
+
 import android.app.Activity;
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -51,7 +53,7 @@ public final class TouchSkins extends Activity {
         String all = name(a, p.getString("skin", ""));
         if (titleId == null) return all;
         String own = p.getString(ControllerSettings.gameKey("skin", titleId), null);
-        return own == null ? "As for all games: " + all : name(a, own);
+        return own == null ? AppLanguage.get(a, R.string.touch_skin_global, AppLanguage.text(a, all)) : name(a, own);
     }
 
     private static String name(Activity a, String folder) {
@@ -69,7 +71,7 @@ public final class TouchSkins extends Activity {
         titleId = getIntent().getStringExtra("title_id");
         String game = getIntent().getStringExtra("name");
         content.addView(PUi.header(this, PUi.back(this, v -> finish()), "Skin",
-                titleId == null ? "For all games" : game != null ? game + ": its own" : "This game's own", null));
+                titleId == null ? "For all games" : game != null ? AppLanguage.get(this, R.string.touch_skin_own, game) : "This game's own", null));
         preview = TouchControls.withoutHost(this);
         if (titleId != null) preview.setGame(titleId);
         PUi.add(content, TouchPage.previewBox(this, preview), 8);
@@ -120,7 +122,7 @@ public final class TouchSkins extends Activity {
     private void sheet(SkinZip.Skin s) {
         new dev.peanuts.ui.Sheet(this).setTitle(s.name).setMessage(PUi.joined(s.parts()))
                 .setPositiveButton("Use", (d, b) -> use(s.folder))
-                .setNeutralButton("Delete", (d, b) -> Ui.confirmDanger(this, "Delete " + s.name + "?",
+                .setNeutralButton("Delete", (d, b) -> Ui.confirmDanger(this, AppLanguage.get(this, R.string.touch_delete_named, s.name),
                         "The skin goes from this device. Where it was in use, the controls get the default look again, and a game the skin for all games.", "Delete", () -> delete(s)))
                 .setNegativeButton("Cancel", null).show();
     }
@@ -188,8 +190,8 @@ public final class TouchSkins extends Activity {
         File root = Skins.root(this);
         SkinZip.Skin old = SkinZip.installed(root, s.folder) ? SkinZip.load(root, s.folder) : null;
         if (old == null) { keep(s); return; }
-        new dev.peanuts.ui.Sheet(this).setTitle("Replace " + old.name + "?")
-                .setMessage("The skin " + old.name + (old.version != null ? " " + old.version : "") + " on this device becomes " + s.name + (s.version != null ? " " + s.version : "") + ".")
+        new dev.peanuts.ui.Sheet(this).setTitle(AppLanguage.get(this, R.string.touch_replace_name, old.name))
+                .setMessage(AppLanguage.get(this, R.string.touch_replace_skin, old.name + (old.version != null ? " " + old.version : ""), s.name + (s.version != null ? " " + s.version : "")))
                 .setPositiveButton("Replace", (d, b) -> keep(s))
                 .setNegativeButton("Cancel", null)
                 .setOnDismissListener(d -> SkinZip.discard(root))   // kept: nothing is left to throw away
@@ -202,14 +204,14 @@ public final class TouchSkins extends Activity {
         catch (IOException e) {
             android.util.Log.w("nxnative", "on-screen controls: skin not kept: " + e);
             SkinZip.discard(root);
-            failed("It could not be kept on this device (" + e.getMessage() + ").");
+            failed(AppLanguage.get(this, R.string.touch_cannot_keep, e.getMessage()));
             return;
         }
         use(s.folder);
-        dev.peanuts.ui.Toasts.makeText(this, s.name + " imported and in use", android.widget.Toast.LENGTH_SHORT).show();
+        dev.peanuts.ui.Toasts.makeText(this, AppLanguage.get(this, R.string.touch_skin_applied, s.name), android.widget.Toast.LENGTH_SHORT).show();
     }
 
     private void failed(String why) {
-        new dev.peanuts.ui.Sheet(this).setTitle("The skin was not imported").setMessage(why + " Nothing was changed.").setPositiveButton("OK", null).show();
+        new dev.peanuts.ui.Sheet(this).setTitle("The skin was not imported").setMessage(AppLanguage.get(this, R.string.touch_import_error, AppLanguage.text(this, why))).setPositiveButton("OK", null).show();
     }
 }

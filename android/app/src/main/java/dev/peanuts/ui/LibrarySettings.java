@@ -1,5 +1,7 @@
 package dev.peanuts.ui;
 
+import dev.nxnative.android.R;
+
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Intent;
@@ -38,6 +40,7 @@ public final class LibrarySettings {
     private static final Handler UI = new Handler(Looper.getMainLooper());
     private static String fontsState;   // "Reading the firmware…" and what came of it, while the rows show
     private static PUi.Setting keysRow, fontsRow, directNspRow, companionsRow, themeRow, hapticsRow, motionRow, soundsRow, swapRow, tvRow, tvCompanionRow, besideRow, bottomRow, gamesRow, smoothRow, mixAudioRow, devRow, homeViewRow, rescanRow;
+    private static PUi.Setting launcherRow;
     private static Activity rowsOf;
     private static boolean rescanAsked;   // Rescan was tapped: its row says what the scan found
 
@@ -58,12 +61,13 @@ public final class LibrarySettings {
         PUi.add(card, PUi.body(a, KEYS_FIRMWARE_GUIDANCE), 12);
         rescanRow = new PUi.Setting(a, "🔄", "Rescan", Haptics.on(Haptics.Word.CLICK, v -> { rescanAsked = true; Library.rescan(a); scanned(); })).value(rescanValue(a)).chevron(a);
         card.addView(rescanRow.view);
+        card.addView(TitleMetadata.setting(a).view);
         // Builds (SettingsSections): when a new build of the queue may start (BuildService.waitFor); the game that builds goes on either way
         PUi.Setting charge = new PUi.Setting(a, "🔌", "Only while charging", null).value("A new build starts only while the phone charges")
                 .toggle(a, PeanutsPrefs.buildOnlyCharging(a), (b, on) -> { Feel.toggled(b, on); PeanutsPrefs.buildOnlyCharging(a, on); dev.peanuts.build.BuildPipeline.lookAgain(a); });
         charge.view.setOnClickListener(v -> charge.toggle.toggle());
         card.addView(charge.view);
-        PUi.Setting night = new PUi.Setting(a, "🌙", "Overnight", null).value("Builds start from " + dev.peanuts.build.BuildQueue.nightHours())
+        PUi.Setting night = new PUi.Setting(a, "🌙", "Overnight", null).value(AppLanguage.get(a, R.string.night_hours, dev.peanuts.build.BuildQueue.nightHours()))
                 .toggle(a, PeanutsPrefs.buildOvernight(a), (b, on) -> { Feel.toggled(b, on); PeanutsPrefs.buildOvernight(a, on); dev.peanuts.build.BuildPipeline.lookAgain(a); if (on) askAlarms(a); });
         night.view.setOnClickListener(v -> night.toggle.toggle());
         card.addView(night.view);
@@ -80,12 +84,16 @@ public final class LibrarySettings {
                 .value("Delete original dumps of games already built").chevron(a).view);
         String played = dev.peanuts.launch.PlayTime.totalLine(a);   // the total play time of every game (dev.peanuts.launch.PlayTime), once one was played
         if (played != null) { PUi.Setting pr = new PUi.Setting(a, "⏱️", "Played", null).value(played); pr.view.setClickable(false); pr.view.setFocusable(false); card.addView(pr.view); }
+        card.addView(new PUi.Setting(a, "", "App language", Haptics.on(Haptics.Word.TICK, v -> AppLanguage.choose(a)))
+                .value(AppLanguage.label(a)).chevron(a).view);
         // Home view (Settings › App › Look): how Home shows the games; the five at once, as the View button held on Home (Library.chooseView)
         homeViewRow = new PUi.Setting(a, "", "Home view", Haptics.on(Haptics.Word.TICK, v -> Library.chooseView(a, LibrarySettings::refreshRows))).chevron(a);   // no emoji: its tile is the "library" icon (SettingsSections)
         card.addView(homeViewRow.view);
         // Theme: the Theme page (dev.peanuts.ui.ThemePage), the chosen theme's name as the value
         themeRow = new PUi.Setting(a, "🎨", "Theme", Haptics.on(Haptics.Word.TICK, v -> ThemePage.open(a))).chevron(a);
         card.addView(themeRow.view);
+        launcherRow = new PUi.Setting(a, "", "Launcher mode", Haptics.on(Haptics.Word.TICK, v -> LauncherMode.menu(a))).chevron(a);
+        card.addView(launcherRow.view);
         // Haptics and Motion: each row is its own switch between two values, System (the default: what Android's settings say) and the quieter one
         hapticsRow = new PUi.Setting(a, "📳", "Haptics", v -> {
             boolean off = !PeanutsPrefs.hapticsOff(a);
@@ -110,6 +118,7 @@ public final class LibrarySettings {
             refreshRows();
         });
         card.addView(soundsRow.view);
+        if (Themes.console(a)) ConsoleAudio.settings(a,card);
         Popups.rows(a, card);   // the pop-ups over the game (SettingsSections puts the rows under App › Pop-ups)
         // Swap screens: only where there is a second display to swap with (dev.peanuts.Screens)
         swapRow = null;
@@ -123,11 +132,22 @@ public final class LibrarySettings {
         }
         // TV and monitors: the system decides what a TV shows (the default), or a game plays on it (dev.peanuts.Screens, #358)
         tvRow = new PUi.Setting(a, "", "TV and monitors", v -> {   // no emoji: its tile is Peanuts' "tv" icon (SettingsSections, SettingsPage.rowIcon)
+            if (PeanutsPrefs.tvBlackout(a)) return;
             PeanutsPrefs.tvPlay(a, !PeanutsPrefs.tvPlay(a));
             Haptics.play(v, Haptics.Word.CLICK);
             refreshRows();
         });
         card.addView(tvRow.view);
+        PUi.Setting blackout = new PUi.Setting(a, "", "Black out built-in screen", null)
+                .toggle(a, PeanutsPrefs.tvBlackout(a), (button,on) -> {
+                    Feel.toggled(button,on);
+                    PeanutsPrefs.tvBlackout(a,on);
+                    refreshRows();
+                    ExternalHome.update(a);
+                });
+        blackout.view.setOnClickListener(v -> blackout.toggle.toggle());
+        blackout.value(AppLanguage.get(a,R.string.ui_tv_blackout_summary));
+        card.addView(blackout.view);
         // Bottom screen (BottomScreen) and Games without a companion: what a second screen shows, only where there is one (BottomScreen and the game's page
         // use the device's own second screen only, dev.peanuts.Screens.deviceScreen); Settings › Screens names them in a line on any other device (ScreensCard)
         bottomRow = gamesRow = null;
@@ -203,7 +223,7 @@ public final class LibrarySettings {
             card.addView(up.view);
         }
         card.addView(new PUi.Setting(a, "", "Changelog", Haptics.on(Haptics.Word.TICK, v -> UpdatePage.openNotes(a))).chevron(a)
-                .value("What is new in " + dev.nxnative.android.BuildConfig.VERSION_NAME).view);
+                .value(AppLanguage.get(a, R.string.version_changes, dev.nxnative.android.BuildConfig.VERSION_NAME)).view);
         PUi.Setting beta = new PUi.Setting(a, "", "Beta updates", null).value("Also offer a new version on its first day, before it is a full release")
                 .toggle(a, PeanutsPrefs.betaUpdates(a), (b, on) -> { Feel.toggled(b, on); PeanutsPrefs.betaUpdates(a, on); UpdatePage.betaChanged(a, on); });
         beta.view.setOnClickListener(v -> beta.toggle.toggle());
@@ -289,8 +309,9 @@ public final class LibrarySettings {
                 ? "On: no .nup copy for NSP and XCI"
                 : "Off: imports into a .nup copy");
         if (companionsRow != null) companionsRow.value(companionsValue(a));
-        if (homeViewRow != null) homeViewRow.value(HomeViews.NAMES[HomeViews.of(PeanutsPrefs.homeView(a))]);
+        if (homeViewRow != null) homeViewRow.value(Library.viewLabel(a));
         if (themeRow != null) themeRow.value(Themes.name(Themes.current(a)));
+        if (launcherRow != null) launcherRow.value(LauncherMode.status(a));
         if (hapticsRow != null) hapticsRow.value(PeanutsPrefs.hapticsOff(a) ? "Off. Tap to follow the system's touch feedback setting again."
                 : "System: follows Android's touch feedback setting. Tap to turn the app's own haptics off.");
         if (motionRow != null) motionRow.value(PeanutsPrefs.motionReduced(a) ? "Reduced: fades and progress only. Tap to follow the system's animation setting again."
@@ -310,9 +331,14 @@ public final class LibrarySettings {
         if (swapRow != null) swapRow.value(PeanutsPrefs.swapScreens(a)
                 ? "On: games start on the other screen, the companion is on this one. Tap to swap back. Takes effect at the next game start."
                 : "Off: games start on this screen, the companion is on the other one. Tap to swap, for a clip-on top screen. Takes effect at the next game start.");
-        if (tvRow != null) tvRow.value(PeanutsPrefs.tvPlay(a)
+        if (tvRow != null) {
+            boolean automatic = PeanutsPrefs.tvBlackout(a);
+            tvRow.view.setEnabled(!automatic);
+            tvRow.view.setAlpha(automatic ? .6f : 1f);
+            tvRow.value(automatic ? AppLanguage.get(a,R.string.ui_tv_blackout_active) : PeanutsPrefs.tvPlay(a)
                 ? "Play on the TV: a game starts full screen on a TV or monitor. Tap to follow the system."
                 : "System: a TV or monitor shows what Android sends it. Tap to start games on the TV instead.");
+        }
         if (bottomRow != null) bottomRow.value(PeanutsPrefs.bottomScreen(a) ? "On: a second screen shows the game you are on, with Play and its page. Tap to leave that screen to Android."
                 : "Off: a second screen shows Android's own launcher while you are here. Tap to turn it on.");
         if (besideRow != null) besideRow.value(PeanutsPrefs.beside(a)

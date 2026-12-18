@@ -1,0 +1,4 @@
+<resources>
+    <item name="overlay_setting_key" type="id" />
+    <item name="ingame_panel_handle" type="id" />
+</resources>

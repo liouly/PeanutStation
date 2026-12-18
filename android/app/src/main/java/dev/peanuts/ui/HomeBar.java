@@ -92,6 +92,7 @@ public final class HomeBar extends LinearLayout {
             setBackground(ThemeParts.pressable(c, ThemeParts.Part.BUTTON, Color.TRANSPARENT, PUi.dp(c, 14), 0, 0));
             setFocusable(true);
             setClickable(true);
+            description = AppLanguage.text(c, description);
             setContentDescription(description);
             setOnClickListener(l);
             setOnLongClickListener(v -> { say(v); return true; });   // View's own long press (choose a view) replaces this

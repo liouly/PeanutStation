@@ -47,8 +47,8 @@ final class CheatsUi {
     /** The rows, into Game settings' Game options */
     static void rows(MainActivity a, Game g, java.util.function.Consumer<Ui.Setting> add, Runnable again) {
         String id = g.titleId;
-        Ui.Setting sw = new Ui.Setting(a, "🧪", a.getString(R.string.cheats_title), null).toggle(a, Prefs.cheats(a, id), (b, on) -> Prefs.cheats(a, id, on));
-        sw.badge("Experimental").says(a.getString(R.string.cheats_on), a.getString(R.string.cheats_off));
+        Ui.Setting sw = new Ui.Setting(a, "🧪", dev.peanuts.ui.AppLanguage.get(a, R.string.cheats_title), null).toggle(a, Prefs.cheats(a, id), (b, on) -> Prefs.cheats(a, id, on));
+        sw.badge("Experimental").says(dev.peanuts.ui.AppLanguage.get(a, R.string.cheats_on), dev.peanuts.ui.AppLanguage.get(a, R.string.cheats_off));
         add.accept(sw);
         add.accept(CheatsBridge.filesRow(a, g, again));   // PEANUTS: the game's cheat sources (.txt, .zip, a folder) in place of imported/: was the row with sheet(a, g, again), "The game's own and N imported" and R.string.cheats_files_note
     }
@@ -61,18 +61,18 @@ final class CheatsUi {
         File shipped = g.packDir != null ? Cheats.packFile(new File(g.packDir), build) : null;
         List<File> imported = Cheats.importedFiles(folder);
         List<String> items = new ArrayList<>();
-        items.add(shipped != null ? a.getString(R.string.cheats_shipped, shipped.getName()) : a.getString(R.string.cheats_shipped_missing));
-        for (File f : imported) items.add(f.getName() + "  ·  " + a.getString(R.string.cheats_remove));
-        items.add(a.getString(R.string.cheats_import_file));
-        items.add(a.getString(R.string.cheats_export));
-        items.add(a.getString(R.string.cheats_import_zip));
-        new dev.peanuts.ui.Sheet(a).setTitle(a.getString(R.string.cheats_files_title) + " \u00b7 " + g.name).setItems(items.toArray(new String[0]), (d, w) -> {
+        items.add(shipped != null ? dev.peanuts.ui.AppLanguage.get(a, R.string.cheats_shipped, shipped.getName()) : dev.peanuts.ui.AppLanguage.get(a, R.string.cheats_shipped_missing));
+        for (File f : imported) items.add(f.getName() + "  ·  " + dev.peanuts.ui.AppLanguage.get(a, R.string.cheats_remove));
+        items.add(dev.peanuts.ui.AppLanguage.get(a, R.string.cheats_import_file));
+        items.add(dev.peanuts.ui.AppLanguage.get(a, R.string.cheats_export));
+        items.add(dev.peanuts.ui.AppLanguage.get(a, R.string.cheats_import_zip));
+        new dev.peanuts.ui.Sheet(a).setTitle(dev.peanuts.ui.AppLanguage.get(a, R.string.cheats_files_title) + " \u00b7 " + g.name).setItems(items.toArray(new String[0]), (d, w) -> {
             if (w == 0) return;   // the game's own file: nothing to do
             if (w <= imported.size()) {
                 File f = imported.get(w - 1);
-                new dev.peanuts.ui.Sheet(a).setTitle(a.getString(R.string.cheats_remove) + " " + f.getName() + "?")
+                new dev.peanuts.ui.Sheet(a).setTitle(dev.peanuts.ui.AppLanguage.get(a, R.string.cheats_remove) + " " + f.getName() + "?")
                         .setMessage("Its cheats leave the in-game panel from the next start. The game's own file stays.")
-                        .setPositiveButton(a.getString(R.string.cheats_remove), (x, y) -> { Cheats.remove(folder, f.getName()); again.run(); })
+                        .setPositiveButton(dev.peanuts.ui.AppLanguage.get(a, R.string.cheats_remove), (x, y) -> { Cheats.remove(folder, f.getName()); again.run(); })
                         .setNegativeButton("Cancel", null).show();
                 return;
             }
@@ -97,7 +97,7 @@ final class CheatsUi {
         try {
             if (request == PICK_FILE) {
                 File kept = Cheats.importFile(folder, read(cr, doc), name(cr, doc), builds);
-                dev.peanuts.ui.Toasts.makeText(a, a.getString(R.string.cheats_imported, kept.getName()), Toast.LENGTH_LONG).show();
+                dev.peanuts.ui.Toasts.makeText(a, dev.peanuts.ui.AppLanguage.get(a, R.string.cheats_imported, kept.getName()), Toast.LENGTH_LONG).show();
             } else if (request == PICK_ZIP) {
                 Cheats.ZipContent c;
                 try (InputStream in = cr.openInputStream(doc)) {
@@ -107,17 +107,17 @@ final class CheatsUi {
                 int n = Cheats.takeZip(folder, c, builds);
                 if (c.master != null) Prefs.cheats(a, g.titleId, c.master);
                 if (c.on != null) Prefs.cheatsOn(a, g.titleId, c.on);
-                dev.peanuts.ui.Toasts.makeText(a, a.getString(R.string.cheats_zip_done, n), Toast.LENGTH_LONG).show();
+                dev.peanuts.ui.Toasts.makeText(a, dev.peanuts.ui.AppLanguage.get(a, R.string.cheats_zip_done, n), Toast.LENGTH_LONG).show();
             } else {
                 String build = builds.isEmpty() ? "" : builds.iterator().next();
                 try (OutputStream os = cr.openOutputStream(doc)) {
                     if (os == null) throw new IOException("the place picked cannot be written");
                     Cheats.exportZip(os, g.titleId, build, folder, Prefs.cheats(a, g.titleId), Prefs.cheatsOn(a, g.titleId));
                 }
-                dev.peanuts.ui.Toasts.makeText(a, a.getString(R.string.cheats_exported), Toast.LENGTH_LONG).show();
+                dev.peanuts.ui.Toasts.makeText(a, dev.peanuts.ui.AppLanguage.get(a, R.string.cheats_exported), Toast.LENGTH_LONG).show();
             }
         } catch (IOException | RuntimeException e) {
-            a.error(a.getString(R.string.cheats_refused, e.getMessage()));
+            a.error(dev.peanuts.ui.AppLanguage.get(a, R.string.cheats_refused, e.getMessage()));
         }
         a.gameSettingsTop();
         return true;

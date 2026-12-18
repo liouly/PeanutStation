@@ -85,11 +85,16 @@ public final class LaunchLift {
         // the tile's place on screen without its own scale (the focus scale and the press dip are about its centre), and the scale it shows now (the dip
         // goes on under the layer and ends where it belongs, so the tile is right when Home comes back)
         int[] at = new int[2];
-        ((View) tile.getParent()).getLocationOnScreen(at);
-        float size = Math.min(tile.getWidth(), tile.getHeight());
+        tile.getLocationOnScreen(at);
+        // The console rail and its selected cover both scale around their own pivots.
+        float parentScale = 1f;
+        for (android.view.ViewParent p = tile.getParent(); p instanceof View; p = p.getParent())
+            parentScale *= ((View) p).getScaleX();
+        float size = Math.min(tile.getWidth(), tile.getHeight()) * parentScale;
         if (size <= 0) return false;
-        float x = at[0] + tile.getLeft() + (tile.getWidth() - size) / 2f, y = at[1] + tile.getTop() + (tile.getHeight() - size) / 2f;
-        float[] from = {x, y, size, tile.getScaleX(), TILE_RADIUS_DP * launcher.getResources().getDisplayMetrics().density};
+        float x = at[0] + (tile.getWidth() * parentScale * tile.getScaleX() - size) / 2f;
+        float y = at[1] + (tile.getHeight() * parentScale * tile.getScaleY() - size) / 2f;
+        float[] from = {x, y, size, tile.getScaleX(), TILE_RADIUS_DP * parentScale * launcher.getResources().getDisplayMetrics().density};
         int[] screen = {decor.getWidth(), decor.getHeight()};
         long now = SystemClock.uptimeMillis();
         intent.putExtra(EXTRA_AT, now).putExtra(EXTRA_FROM, from).putExtra(EXTRA_SCREEN, screen);

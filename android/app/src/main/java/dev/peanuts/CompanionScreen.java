@@ -81,6 +81,11 @@ public final class CompanionScreen extends Activity {
     private void content(android.content.Intent i) {
         if (page != null || panel == null) return;   // the page stays once it is up
         Window p = panel.getWindow();
+        if (PeanutsPrefs.tvBlackout(this)) {
+            boolean black = !Companion.screenPage();
+            dim(getWindow(),black);
+            dim(p,black);
+        }
         if (Companion.screenPage()) {
             page = new CompanionPage(this, p, i.getStringExtra("name"));   // the page makes the panel NOT_FOCUSABLE
             panel.setContentView(page.create());
@@ -92,6 +97,13 @@ public final class CompanionScreen extends Activity {
         black.setBackgroundColor(Color.BLACK);
         black.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         panel.setContentView(black);
+    }
+
+    public static void dim(Window w, boolean black) {
+        WindowManager.LayoutParams attrs = w.getAttributes();
+        attrs.screenBrightness = black ? WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_OFF
+                : WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE;
+        w.setAttributes(attrs);
     }
 
     /** singleInstance: Companion starts it again to switch from black to the companion's page */
@@ -161,6 +173,12 @@ public final class CompanionScreen extends Activity {
     static void close() {
         CompanionScreen s = current;
         current = null;
-        if (s != null && !s.isFinishing()) s.finish();
+        if (s != null && !s.isFinishing()) {
+            if (s.page == null && PeanutsPrefs.tvBlackout(s)) {
+                dim(s.getWindow(),false);
+                if (s.panel != null) dim(s.panel.getWindow(),false);
+            }
+            s.finish();
+        }
     }
 }

@@ -7,6 +7,7 @@ import shutil
 import subprocess
 import tempfile
 import unittest
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
@@ -90,6 +91,25 @@ class ThemeColours(unittest.TestCase):
             self.assertEqual({k: v for k, v in mine.items() if not k.startswith('pn')}, dict(item.findall(up.group(2))), q)
             self.assertEqual({k: v for k, v in mine.items() if k.startswith('pn')}, {attr_of(n): '@color/pn_classic_' + n[3:] for n in upstream()}, q)
 
+    def test_dialog_text_uses_app_colours_even_when_android_mode_differs(self):
+        # A Sheet can include widgets constructed with the activity or the dialog context.
+        for folder in ('values', 'values-night'):
+            root = ET.parse(MAIN_RES / folder / 'themes.xml')
+            for name in ('Theme.Banana', 'Theme.Banana.Dialog'):
+                with self.subTest(folder=folder, style=name):
+                    style = root.find(f"style[@name='{name}']")
+                    items = {item.get('name'): item.text for item in style.findall('item')}
+                    self.assertEqual(items['android:textColorPrimaryDisableOnly'], '@color/bn_widget_text')
+                    self.assertEqual(items['android:textColorTertiary'], '@color/bn_text_2')
+                    self.assertEqual(items['android:textColorHint'], '@color/bn_text_2')
+                    if name == 'Theme.Banana.Dialog':
+                        self.assertEqual(items['android:textColorAlertDialogListItem'], '@color/bn_widget_text')
+        android = '{http://schemas.android.com/apk/res/android}'
+        disabled, normal = ET.parse(MAIN_RES / 'color/bn_widget_text.xml').findall('item')
+        self.assertEqual(disabled.get(android + 'state_enabled'), 'false')
+        self.assertEqual(disabled.get(android + 'alpha'), '?android:attr/disabledAlpha')
+        self.assertEqual(normal.get(android + 'color'), '@color/bn_text')
+
     def test_java_knows_every_theme_and_its_mark(self):
         java = THEMES_JAVA.read_text(encoding='utf-8')
         keys = re.findall(r'(\w+) = "([a-z]+)"', java.split('ALL')[0])
@@ -118,6 +138,14 @@ class Readable(unittest.TestCase):
             if name == 'Classic':
                 continue
             self.check(name, {back[a]: v for a, v in items.items()})
+
+    def test_ns_dialog_text_contrast(self):
+        root = ET.parse(MAIN_RES / 'values/station_ns.xml')
+        for name in ('SwitchLight', 'SwitchDark'):
+            style = root.find(f"style[@name='PeanutsColors.{name}']")
+            colours = {i.get('name'): '#FF' + i.text[1:] for i in style.findall('item')}
+            for text in ('pnText', 'pnText2'):
+                self.assertGreaterEqual(contrast(colours[text], colours['pnCard']), 4.5, (name, text))
 
     def test_classic_day_and_night(self):
         self.check('Classic day', classic(False))
@@ -393,12 +421,14 @@ class Parts(unittest.TestCase):
     def src(self, name, upstream=False):
         return ((self.UPSTREAM if upstream else self.UI) / name).read_text(encoding='utf-8')
 
-    def test_parts_only_with_the_glass_switch_or_custom(self):
-        """Every theme is as built unless the Theme page's Glass switch is on (and the theme has a background to bend) or it is Custom with parts; the switch
-        is off until the player sets it or picks Lens"""
+    def test_ps5_uses_frost_independent_of_the_glass_switch(self):
+        """PS5 frosts the live background. Other themes keep their own glass preferences."""
+        self.assertIn('Look PS5 = Look.of(Material.FROST', self.src('ThemeParts.java'))
         body = re.search(r'static Look lookOf\(Context c, String k\) \{(.*?)\n    \}', self.src('ThemeParts.java'), re.S).group(1)
         lines = [l.strip() for l in body.strip().splitlines() if not l.strip().startswith(('/**', '*'))]
-        self.assertEqual(lines, ['boolean glass = Themes.bends(k) && PeanutsPrefs.glassPanels(c);', 'if (Themes.CUSTOM.equals(k)) return CustomTheme.look(c, glass);',
+        self.assertIn('Look NS = Look.of(Material.SOLID', self.src('ThemeParts.java'))
+        self.assertEqual(lines, ['if (Themes.isNS(k)) return NS;', 'if (Themes.PS5.equals(k)) return PS5;',
+                                 'boolean glass = Themes.bends(k) && PeanutsPrefs.glassPanels(c);', 'if (Themes.CUSTOM.equals(k)) return CustomTheme.look(c, glass);',
                                  'if (glass) return GLASS;', 'return Look.BUILT;'])
         prefs = (APP / 'main/java/dev/peanuts/PeanutsPrefs.java').read_text(encoding='utf-8')
         self.assertIn('public static boolean glassPanels(Context c) { return of(c).getBoolean("glass_panels", false); }', prefs)

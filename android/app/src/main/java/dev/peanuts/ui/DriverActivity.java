@@ -169,8 +169,9 @@ public final class DriverActivity extends Activity {
 
     private void main() {
         content.addView(PUi.header(this, PUi.back(this, v -> finish()), "GPU driver", gameName, null));
-        PUi.add(content, PUi.body(this, "System is the phone's own driver. A custom one can make a game run faster or look right, and another game worse. "
-                + (gameTitleId != null ? "Your choice applies to this game on its next start." : "Your choice applies to games using the app default.")), 4);
+        boolean zh = AppLanguage.chinese(this);
+        int scope = gameTitleId != null ? R.string.settings_driver_game : R.string.settings_driver_global;
+        PUi.add(content, PUi.body(this, AppLanguage.get(this, R.string.settings_driver_intro, AppLanguage.get(this, scope))), 4);
 
         List<DriverPort.Driver> drivers = new ArrayList<>();
         String chosen = null;
@@ -184,8 +185,8 @@ public final class DriverActivity extends Activity {
             } else {
                 chosen = DriverPort.gameChoice(this, gameTitleId);
                 String recommended = DriverPort.gameRecommendation(this, gameTitleId);
-                defaultTitle = recommended == null ? "Default (" + driverName(drivers, appChoice) + ")"
-                        : "Recommended (" + driverName(drivers, recommended) + ")";
+                defaultTitle = recommended == null ? AppLanguage.get(this, R.string.settings_driver_default, driverName(drivers, appChoice))
+                        : AppLanguage.get(this, R.string.settings_driver_recommended, driverName(drivers, recommended));
             }
         }
         catch (ReflectiveOperationException | RuntimeException e) { Log.w(TAG, "gpu drivers: " + e); }
@@ -197,22 +198,23 @@ public final class DriverActivity extends Activity {
         if (gameTitleId != null)
             list.addView(choice(defaultTitle, "Follow the recommendation for this game or the app default.", useDefault, null, true));
         boolean useSystem = !useDefault && pickedDriver(drivers, chosen) == null;
-        list.addView(choice("System", gpu != null ? "The phone's own driver for its " + gpu + "." : "The phone's own driver.", useSystem, null, false));
+        list.addView(choice("System", gpu != null ? AppLanguage.get(this, R.string.settings_system_gpu, gpu) : "The phone's own driver.", useSystem, null, false));
         for (DriverPort.Driver d : drivers) list.addView(choice(d.name, withProblem(about(d), problem(d)), d.dir.getName().equals(chosen), d, false));
 
         PUi.add(content, PUi.section(this, "Add a driver"), PUi.SECTION_GAP);
         String family = DriverMatch.family(gpu);
-        if (gpu != null) PUi.add(content, PUi.small(this, "This phone's GPU is " + gpu + ". "
-                + (family == null ? "Check each release's supported GPUs."
-                : family.equals(DriverMatch.MALI) ? MaliDriver.hint()
-                : "Look for drivers made for Adreno " + family + ".")), 8);
+        if (gpu != null) {
+            String hint = family == null ? "Check each release's supported GPUs."
+                    : family.equals(DriverMatch.MALI) ? MaliDriver.hint() : AppLanguage.get(this, R.string.settings_adreno, family);
+            PUi.add(content, PUi.small(this, AppLanguage.get(this, R.string.settings_gpu_hint, gpu, AppLanguage.text(this, hint))), 8);
+        }
         LinearLayout sources = PUi.add(content, PUi.listCard(this), 8);
         String[][] all = new String[0][];
         try { all = DriverPort.sources(); } catch (ReflectiveOperationException | RuntimeException e) { Log.w(TAG, "driver sources: " + e); }
         View focus = null;
         for (String[] s : all) {
             String about = ABOUT.get(s[0]);
-            LinearLayout r = row(s[1], (about != null ? about + "\n" : "") + "github.com/" + s[0], v -> openSource(s));
+            LinearLayout r = row(AppLanguage.literal(s[1]), (about != null ? AppLanguage.text(this, about) + "\n" : "") + "github.com/" + s[0], v -> openSource(s));
             r.addView(chevron());
             sources.addView(r);
             if (s[0].equals(focusSource)) focus = r;
@@ -247,9 +249,9 @@ public final class DriverActivity extends Activity {
         return null;
     }
 
-    private static String driverName(List<DriverPort.Driver> drivers, String folder) {
+    private String driverName(List<DriverPort.Driver> drivers, String folder) {
         DriverPort.Driver d = pickedDriver(drivers, folder);
-        return d == null ? "System" : d.name;
+        return d == null ? AppLanguage.text(this, "System").toString() : d.name;
     }
 
     /** A known bad build's line for this phone (KnownDrivers through DriverPort.problem), null for none */
@@ -269,25 +271,27 @@ public final class DriverActivity extends Activity {
     }
 
     /** A driver's line under its name: version and author, and the app's recommendation */
-    private static String about(DriverPort.Driver d) {
-        StringBuilder s = new StringBuilder();
-        if (!d.version.isEmpty()) s.append("Version ").append(d.version);
-        if (!d.author.isEmpty()) s.append(s.length() > 0 ? ", by " : "By ").append(d.author);
-        if (s.length() > 0) s.append('.');
-        if (d.recommended) s.append(s.length() > 0 ? " " : "").append("Recommended for this phone.");
-        return s.toString();
+    private String about(DriverPort.Driver d) {
+        boolean zh = AppLanguage.chinese(this);
+        String s = d.version.isEmpty() ? "" : AppLanguage.get(this, R.string.settings_driver_version, d.version);
+        if (!d.author.isEmpty()) s = s.isEmpty() ? AppLanguage.get(this, R.string.settings_driver_author, d.author)
+                : AppLanguage.get(this, R.string.settings_driver_both, s, d.author);
+        if (!s.isEmpty()) s += zh ? "。" : ".";
+        if (d.recommended) s += (s.isEmpty() || zh ? "" : " ") + AppLanguage.text(this, "Recommended for this phone.");
+        return s;
     }
 
     /** A driver to pick: a radio, its name over its line, Remove beside a custom one */
     private LinearLayout choice(String title, CharSequence line, boolean on, DriverPort.Driver d, boolean useDefault) {
-        LinearLayout r = row(title, line, v -> pick(d, useDefault));
+        CharSequence label = d == null ? AppLanguage.text(this, title) : AppLanguage.literal(title);
+        LinearLayout r = row(label, line, v -> pick(d, useDefault));
         RadioButton radio = new RadioButton(this);
         radio.setChecked(on);
         radio.setClickable(false);
         radio.setFocusable(false);
         radio.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         r.addView(radio, 0);
-        r.setContentDescription(title + (on ? ", in use" : ""));
+        r.setContentDescription(on ? AppLanguage.get(this, R.string.settings_driver_active, label) : label);
         if (d != null) r.addView(PUi.button(this, "Remove", PUi.Kind.QUIET, v -> remove(d)));
         return r;
     }

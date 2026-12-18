@@ -58,14 +58,13 @@ public final class ControllerSettings {
         return k;
     }
 
-    /** Buttons shown's value: "15 of 17", and that Home and Capture are off while both are */
-    public static String shownLabel(List<ControlsDoc.Control> cs) {
+    public static boolean homeAndCaptureOff(List<ControlsDoc.Control> cs) {
         boolean home = false, capture = false;
         for (ControlsDoc.Control c : cs) {
             if (ControlsDoc.HOME.equals(c.kind)) home = c.shown;
             if (ControlsDoc.CAPTURE.equals(c.kind)) capture = c.shown;
         }
-        return shown(cs) + " of " + cs.size() + (home || capture ? "" : ". Home and Capture are off");
+        return !home && !capture;
     }
 
     /**

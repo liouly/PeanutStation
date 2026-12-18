@@ -67,7 +67,7 @@ public final class ThemePage extends Activity {
             return;
         }
         content.addView(PUi.header(this, PUi.back(this, v -> finish()), "Theme", "The background, the colours and the look of every part. Games never change.", files(false)));
-        PUi.add(content, glassRow(now), 12);
+        if (!Themes.console(this)) PUi.add(content, glassRow(now), 12);
         boolean wide = getResources().getConfiguration().screenWidthDp >= 600;
         GridLayout grid = new GridLayout(this);
         grid.setColumnCount(wide ? 4 : 1);   // a phone held upright: one theme a row, its picture beside its words; more themes are more rows
@@ -438,6 +438,7 @@ public final class ThemePage extends Activity {
         private final int bg, tint, text, accent, banana;
         private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Drawable peanut;
+        private final Drawable tide;
         private final boolean glass;
 
         Preview(Context c, String k) {
@@ -453,6 +454,7 @@ public final class ThemePage extends Activity {
             accent = r.getColor(R.color.bn_accent, th);
             banana = r.getColor(R.color.bn_banana, th);
             peanut = Themes.CLASSIC.equals(k) ? c.getDrawable(R.drawable.ic_banana) : null;
+            tide = Themes.PS5.equals(k) ? c.getDrawable(R.drawable.console_tide) : null;
             glass = ThemeParts.lookOf(c, k).of(ThemeParts.Part.CARD) == ThemeParts.Material.GLASS;
             setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
             Backdrop.watch(this);   // Game art's picture arrives after the first draw
@@ -462,12 +464,16 @@ public final class ThemePage extends Activity {
             int w = getWidth(), h = getHeight();
             float d = getResources().getDisplayMetrics().density, vw = w / d, vh = h / d;
             c.drawColor(bg);
+            if (Themes.isNS(key)) { NsArt.preview(c,p,w,h,Themes.NS_DARK.equals(key)); return; }
             if (peanut != null) {   // Classic: a few of its peanuts, as faint as on Home (BananaBackgroundView: 40 at night, 72 by day)
                 int s = Math.round(26 * d);
                 int layer = c.saveLayerAlpha(0, 0, w, h, Color.luminance(bg) < 0.5f ? 40 : 72);
                 for (int y = -s / 3, row = 0; y < h; y += s, row++)
                     for (int x = (row % 2) * s / 2 - s / 3; x < w; x += s) { peanut.setBounds(x, y, x + s, y + s); peanut.draw(c); }
                 c.restoreToCount(layer);
+            } else if (tide != null) {
+                tide.setBounds(0, 0, w, h);
+                tide.draw(c);
             } else Backdrop.paint(c, getContext(), key, 0, 0, vw, vh, vh * 0.62f, vw, vh, d, 0);
             float u = d;
             p.setColor(text);

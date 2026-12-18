@@ -19,13 +19,13 @@ public final class ControllerSettingsJvmTest {
         for (boolean land : new boolean[] {true, false}) {
             List<ControlsDoc.Control> d = Defaults.controls(land);
             check(ControllerSettings.shown(d) == 15, "15 shown");
-            check(ControllerSettings.shownLabel(d).equals("15 of 17. Home and Capture are off"), "the row's value: " + ControllerSettings.shownLabel(d));
+            check(ControllerSettings.shown(d) == 15 && d.size() == 17 && ControllerSettings.homeAndCaptureOff(d), "the row's count and hint");
         }
         List<ControlsDoc.Control> cs = Defaults.controls(true);
         cs.get(9).shown = false;   // A hidden
-        check(ControllerSettings.shownLabel(cs).equals("14 of 17. Home and Capture are off"), "one hidden");
+        check(ControllerSettings.shown(cs) == 14 && cs.size() == 17 && ControllerSettings.homeAndCaptureOff(cs), "one hidden");
         for (ControlsDoc.Control c : cs) if (ControlsDoc.HOME.equals(c.kind)) c.shown = true;
-        check(ControllerSettings.shownLabel(cs).equals("15 of 17"), "Home on: not said to be off");
+        check(ControllerSettings.shown(cs) == 15 && !ControllerSettings.homeAndCaptureOff(cs), "Home on: not said to be off");
 
         // ---- Spacing and offset: zero changes nothing
         List<ControlsDoc.Control> p1 = Defaults.controls(true), same = ControllerSettings.shifted(p1, 0, 0, 0, 0);

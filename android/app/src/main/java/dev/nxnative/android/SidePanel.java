@@ -1,5 +1,7 @@
 package dev.nxnative.android;
 
+import dev.peanuts.ui.AppLanguage;
+
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.graphics.Color;
@@ -282,7 +284,7 @@ final class SidePanel extends FrameLayout {
         for (int i = 0; i < TAB_NAMES.length; i++) {
             int k = i;
             boolean on = i == tab;
-            TextView t = new TextView(act);
+            TextView t = new dev.peanuts.ui.AppLanguage.Label(act);
             t.setText(TAB_NAMES[i]);
             t.setGravity(Gravity.CENTER);
             t.setMaxLines(1);
@@ -295,7 +297,7 @@ final class SidePanel extends FrameLayout {
             t.setSelected(on);
             t.setFocusable(true);
             t.setOnClickListener(v -> showTab(k));
-            t.setContentDescription(TAB_NAMES[i] + " tab, " + (i + 1) + " of " + TAB_NAMES.length + (on ? ", selected" : ""));
+            t.setContentDescription(AppLanguage.get(act, on ? R.string.panel_tab_selected : R.string.panel_tab, AppLanguage.text(act, TAB_NAMES[i]), i + 1, TAB_NAMES.length));
             tabs.addView(t, new LinearLayout.LayoutParams(0, h, 1f));
         }
         TextView x = new TextView(act);
@@ -305,7 +307,7 @@ final class SidePanel extends FrameLayout {
         x.setTextColor(0xFFE8EAED);
         x.setFocusable(true);
         x.setOnClickListener(v -> close());
-        x.setContentDescription("Close the panel, back to the game");
+        x.setContentDescription(AppLanguage.text(act, "Close the panel, back to the game"));
         tabs.addView(x, new LinearLayout.LayoutParams(h, h));
         ModsPanel.afterLayout(tabs, this::tabTextSize);   // PEANUTS: once the bar is laid out, also at the panel's first opening (a post ran before it: no fit, which five tabs need)
     }
@@ -376,7 +378,7 @@ final class SidePanel extends FrameLayout {
     }
 
     private TextView head(String t) {
-        TextView h = new TextView(act);
+        TextView h = new dev.peanuts.ui.AppLanguage.Label(act);
         h.setText(t);
         h.setTypeface(Typeface.DEFAULT_BOLD);
         h.setTextSize(15);
@@ -386,7 +388,7 @@ final class SidePanel extends FrameLayout {
     }
 
     private TextView note(String t) {
-        TextView n = new TextView(act);
+        TextView n = new dev.peanuts.ui.AppLanguage.Label(act);
         n.setText(t);
         n.setTextSize(12);
         n.setTextColor(Color.LTGRAY);
@@ -413,7 +415,7 @@ final class SidePanel extends FrameLayout {
         if (ScreenMode.fixed(game()) == null) {
             head("Console mode");
             RadioGroup cm = new RadioGroup(act);
-            for (int k = 0; k < 2; k++) { RadioButton b = new RadioButton(act); b.setId(ID_CONSOLE + k); b.setText(ScreenMode.NAMES[k]); cm.addView(b); }
+            for (int k = 0; k < 2; k++) { RadioButton b = new RadioButton(act); b.setId(ID_CONSOLE + k); b.setText(dev.peanuts.ui.AppLanguage.text(b.getContext(), ScreenMode.NAMES[k])); cm.addView(b); }
             cm.check(ID_CONSOLE + ScreenMode.mode(act, game()));
             cm.setOnCheckedChangeListener((gr, id) -> {
                 int m = id - ID_CONSOLE;
@@ -432,7 +434,7 @@ final class SidePanel extends FrameLayout {
             int cur = Prefs.paceCap(act, game()), hz = Prefs.displayMaxHz(act);
             for (int i = 0; i < choices.length; i++) {
                 RadioButton b = new RadioButton(act);
-                b.setId(3000 + i); b.setText(Prefs.paceLabel(choices[i]));
+                b.setId(3000 + i); b.setText(dev.peanuts.ui.AppLanguage.text(b.getContext(), Prefs.paceLabel(choices[i])));
                 b.setEnabled(FrameRateCaps.contains(allowed, choices[i]));
                 if (choices[i] == cur) b.setChecked(true);
                 caps.addView(b);
@@ -458,7 +460,7 @@ final class SidePanel extends FrameLayout {
                 RadioButton b = new RadioButton(act);
                 b.setId(2000 + i);
                 b.setEnabled(FrameRateCaps.contains(Prefs.offeredCaps(act, game()), v));   // PEANUTS: until refresh has the host's answer, what Game settings enables
-                b.setText(v == 0 ? "Game owned" : v + " fps");
+                b.setText(dev.peanuts.ui.AppLanguage.text(b.getContext(), v == 0 ? "Game owned" : v + " fps"));
                 if (v == cur || v == 0 && cur < 0) b.setChecked(true);   // a cap the launcher does not offer (40, 45 from env.txt or DM_CTL): none checked, the line below says it
                 caps.addView(b);
             }
@@ -478,14 +480,14 @@ final class SidePanel extends FrameLayout {
         if (Prefs.limited(game()) && Prefs.fpsVariant(game())) note(Prefs.FPS_VARIANT_NOTE);   // PEANUTS: the cap starts another version of the game (Profile.fpsVariant)
         if (Prefs.paced(game())) {   // Full game speed at low frame rates: sead's controller at the measured rate (Game settings has the same), live in the host
             android.widget.CheckBox full = new android.widget.CheckBox(act);
-            full.setText("Full game speed at low frame rates");
+            full.setText(dev.peanuts.ui.AppLanguage.text(full.getContext(), "Full game speed at low frame rates"));
             full.setChecked(Prefs.decouple(act, game()));
             full.setOnCheckedChangeListener((b, on) -> { Prefs.decouple(act, game(), on); Native.decoupleSet(on); });
             box.addView(full);
         }
         if (Prefs.steps(game())) {   // Hold 60 fps: one step a frame at the cap of 60 (Game settings has the same), live in the host
             android.widget.CheckBox hold = new android.widget.CheckBox(act);
-            hold.setText("Hold 60 fps: never drop to 30, no frame holds");
+            hold.setText(dev.peanuts.ui.AppLanguage.text(hold.getContext(), "Hold 60 fps: never drop to 30, no frame holds"));
             hold.setChecked(Prefs.hold60(act, game()));
             hold.setOnCheckedChangeListener((b, on) -> { Prefs.hold60(act, game(), on); Native.hold60Set(on); });
             box.addView(hold);
@@ -541,7 +543,7 @@ final class SidePanel extends FrameLayout {
         rows.controls(box);
         // Rumble: the game's vibration on the controller or the phone, this game's setting (Game settings › Rumble), applied at once (GameActivity.rumble)
         android.widget.CheckBox rum = new android.widget.CheckBox(act);
-        rum.setText("Rumble (the game's vibration)");
+        rum.setText(dev.peanuts.ui.AppLanguage.text(rum.getContext(), "Rumble (the game's vibration)"));
         rum.setChecked(Prefs.rumble(act, game()));
         rum.setOnCheckedChangeListener((b, on) -> { if (act instanceof GameActivity) ((GameActivity) act).rumble(on); else Prefs.rumble(act, game(), on); });
         box.addView(rum);
@@ -562,8 +564,8 @@ final class SidePanel extends FrameLayout {
         if (!(act instanceof GameActivity)) return;
         java.util.List<Cheats.Entry> list = ((GameActivity) act).cheats();
         if (list.isEmpty()) return;
-        head(act.getString(R.string.cheats_title));
-        note(act.getString(R.string.cheats_caution));
+        head(dev.peanuts.ui.AppLanguage.get(act, R.string.cheats_title));
+        note(dev.peanuts.ui.AppLanguage.get(act, R.string.cheats_caution));
         java.util.Set<String> on = Prefs.cheatsOn(act, game());
         String sec = null;
         for (Cheats.Entry e : list) {
@@ -589,18 +591,18 @@ final class SidePanel extends FrameLayout {
         panelRows();
         if (!ModsPanel.shows()) cheatRows();   // PEANUTS: the cheat switches are in the Mods tab when it shows
 
-        Button pause = new Button(act);   // the game suspended (clock, graphics, threads, audio) until a tap on the screen, or A / Start: GameActivity.pause
+        Button pause = new dev.peanuts.ui.AppLanguage.Action(act);   // the game suspended (clock, graphics, threads, audio) until a tap on the screen, or A / Start: GameActivity.pause
         pause.setText("Pause the game");
         pause.setOnClickListener(v -> { close(); if (act instanceof GameActivity) ((GameActivity) act).pause(); });
         LinearLayout.LayoutParams pl = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         pl.topMargin = Math.round(24 * getResources().getDisplayMetrics().density);
         box.addView(pause, pl);
         android.widget.CheckBox ret = new android.widget.CheckBox(act);
-        ret.setText("Pause when the game comes back from the background");
+        ret.setText(AppLanguage.text(act, "Pause when the game comes back from the background"));
         ret.setChecked(Prefs.pauseOnReturn(act, game()));
         ret.setOnCheckedChangeListener((b, on) -> Prefs.pauseOnReturn(act, game(), on));
         box.addView(ret);
-        Button stop = new Button(act);
+        Button stop = new dev.peanuts.ui.AppLanguage.Action(act);
         stop.setText("Stop the game");
         stop.setOnClickListener(v -> padDialog(new dev.peanuts.ui.Sheet(act).setTitle("Stop the game?").setMessage("The game ends; unsaved progress is lost. The log stays for Share log.")
                 .setPositiveButton("Stop", (d, w) -> { Native.note("stopped by the user"); ExitWatch.stopped(); dev.peanuts.online.OnlineBeat.end(act); /* PEANUTS: the online start's end to Nextendo */ dev.peanuts.launch.PlayTime.stopped(act); /* PEANUTS: the kill skips onDestroy, so the play time and Last run are written here */ if (act instanceof GameActivity) ((GameActivity) act).backToFrontend(); android.os.Process.killProcess(android.os.Process.myPid()); })
@@ -608,7 +610,7 @@ final class SidePanel extends FrameLayout {
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         lp.topMargin = Math.round(24 * getResources().getDisplayMetrics().density);
         box.addView(stop, lp);
-        Button done = new Button(act);
+        Button done = new dev.peanuts.ui.AppLanguage.Action(act);
         done.setText("Back to the game");
         done.setOnClickListener(v -> close());
         box.addView(done, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
@@ -656,7 +658,7 @@ final class SidePanel extends FrameLayout {
         String[] modes = p.modes();
         if (modes != null) {   // a game with one docked and one handheld row (Profile.modes): those two radio buttons only, drawn as the Frame rate cap's
             RadioGroup g = new RadioGroup(act);
-            for (int k = 0; k < 2; k++) { RadioButton b = new RadioButton(act); b.setId(ID_RES + 1 + k); b.setText(p.modeLabel(k)); g.addView(b); }
+            for (int k = 0; k < 2; k++) { RadioButton b = new RadioButton(act); b.setId(ID_RES + 1 + k); b.setText(dev.peanuts.ui.AppLanguage.text(b.getContext(), p.modeLabel(k))); g.addView(b); }
             if (p.modeOf(cur) >= 0) g.check(ID_RES + 1 + p.modeOf(cur));   // Original shows as Docked (Profile.modeOf)
             g.setOnCheckedChangeListener((gr, id) -> {
                 Prefs.gameWindow(act, game(), modes[id - ID_RES - 1]);   // the game's own setting: the next start takes it too
@@ -705,20 +707,20 @@ final class SidePanel extends FrameLayout {
         boolean canFill = noFill == null;   // PEANUTS: Display > Fill for a game whose view follows the screen's shape (GameSettings.fillable)
         boolean fillRun = ga != null && ga.runFill();   // PEANUTS: whether this run started with Fill
         String[] names = canFill ? new String[] {"Fit", "Stretch", "Fill"} : new String[] {"Fit", "Stretch"};   // PEANUTS: Fill
-        for (int i = 0; i < names.length; i++) { RadioButton b = new RadioButton(act); b.setId(ID_FIT + i); b.setText(names[i]); fit.addView(b); }
+        for (int i = 0; i < names.length; i++) { RadioButton b = new RadioButton(act); b.setId(ID_FIT + i); b.setText(dev.peanuts.ui.AppLanguage.text(b.getContext(), names[i])); fit.addView(b); }
         fit.check(ID_FIT + (canFill && GameSettings.filling(act, game()) ? 2 : st ? 1 : 0));   // PEANUTS: Fill
         box.addView(fit);
-        TextView sl = new TextView(act);
+        TextView sl = new dev.peanuts.ui.AppLanguage.Label(act);
         SeekBar ss = new SeekBar(act);
         ss.setMax(PictureFit.steps());
         ss.setProgress(PictureFit.stepOfSize(sz));
         ss.setKeyProgressIncrement(1);   // the D-pad's left / right: 5 % a press
-        Runnable label = () -> sl.setText("Size " + PictureFit.sizeOfStep(ss.getProgress()) + " %" + (ss.getProgress() == PictureFit.steps() ? " (full)" : ""));
+        Runnable label = () -> sl.setText(AppLanguage.get(act, ss.getProgress() == PictureFit.steps() ? R.string.panel_size_full : R.string.panel_size, PictureFit.sizeOfStep(ss.getProgress())));
         label.run();
         Runnable send = () -> { if (ga != null) ga.picture(fit.getCheckedRadioButtonId() == ID_FIT + 1, PictureFit.sizeOfStep(ss.getProgress())); };
         // PEANUTS begin: Fill is kept at once and applies at the next start (the game's own shape number is set before its code is sealed: aspect_plan.h);
         // Fit and Stretch after Fill clear it. One line says when this run and the stored choice differ
-        TextView fillNow = new TextView(act);
+        TextView fillNow = new dev.peanuts.ui.AppLanguage.Label(act);
         Runnable fillNote = () -> {
             boolean want = canFill && GameSettings.filling(act, game());
             fillNow.setVisibility(canFill && want != fillRun ? VISIBLE : GONE);
@@ -764,7 +766,7 @@ final class SidePanel extends FrameLayout {
             head(grp.label);
             RadioGroup rg = new RadioGroup(act);
             for (int k = 0; k <= members.size() && k < 16; k++) {
-                RadioButton b = new RadioButton(act); b.setId(base + k); b.setText(k == 0 ? "Default" : members.get(k - 1).label); rg.addView(b);
+                RadioButton b = new RadioButton(act); b.setId(base + k); b.setText(dev.peanuts.ui.AppLanguage.text(b.getContext(), k == 0 ? "Default" : members.get(k - 1).label)); rg.addView(b);
                 if (k > 0 && members.get(k - 1) == cur) rg.check(base + k);
             }
             if (cur == null) rg.check(base);
@@ -785,10 +787,10 @@ final class SidePanel extends FrameLayout {
         String[] what = {"Size", "Text size"};
         int[] ids = {ID_SIZE, ID_TEXT}, cur = {Prefs.panelSize(act), Prefs.panelText(act)};
         for (int k = 0; k < 2; k++) {
-            TextView l = new TextView(act); l.setText(what[k]); box.addView(l);
+            TextView l = new dev.peanuts.ui.AppLanguage.Label(act); l.setText(what[k]); box.addView(l);
             RadioGroup g = new RadioGroup(act);
             g.setOrientation(RadioGroup.HORIZONTAL);
-            for (int i = 0; i < PanelLook.NAMES.length; i++) { RadioButton b = new RadioButton(act); b.setId(ids[k] + i); b.setText(PanelLook.NAMES[i]); g.addView(b); }
+            for (int i = 0; i < PanelLook.NAMES.length; i++) { RadioButton b = new RadioButton(act); b.setId(ids[k] + i); b.setText(dev.peanuts.ui.AppLanguage.text(b.getContext(), PanelLook.NAMES[i])); g.addView(b); }
             g.check(ids[k] + cur[k]);
             int base = ids[k];
             g.setOnCheckedChangeListener((gr, id) -> {
@@ -840,7 +842,7 @@ final class SidePanel extends FrameLayout {
      * D-pad can focus it.
      */
     private Button row(int id, String label, String value) {
-        Button map = new Button(act);
+        Button map = new dev.peanuts.ui.AppLanguage.Action(act);
         map.setId(id);
         map.setAllCaps(false);
         TypedValue bg = new TypedValue();
@@ -907,8 +909,8 @@ final class SidePanel extends FrameLayout {
             boolean heat = f.length > 4 && f[4].equals("1");   // PEANUTS: held for heat (the thermal cap; a profile's thermal_cap)
             fpsNow.setVisibility(heat || restart || other || runs != null ? VISIBLE : GONE);   // PEANUTS: heat
             if (heat) fpsNow.setText(Prefs.HEAT_TEXT);   // PEANUTS
-            else if (restart) fpsNow.setText("Restart the game to apply " + Prefs.paceLabel(chosen) + ".");
-            else if (other) fpsNow.setText("This game moves in whole frames: " + chosen + " fps runs at " + held + " fps, at full game speed.");
+            else if (restart) fpsNow.setText(AppLanguage.get(act, R.string.panel_restart, AppLanguage.text(act, Prefs.paceLabel(chosen))));
+            else if (other) fpsNow.setText(AppLanguage.get(act, R.string.panel_whole_frames, chosen, held));
             else if (runs != null) fpsNow.setText(runs);
         } else {
             // PEANUTS: the caps the host holds now, 40 and 45 too (Prefs.offeredCaps, the stats page and adb take the same); its answer counts once the game presents

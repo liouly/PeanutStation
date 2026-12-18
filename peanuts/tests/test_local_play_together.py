@@ -114,7 +114,8 @@ class Wiring(unittest.TestCase):
 
     def test_p1_counts_this_titles_rooms(self):
         sheet = body(src('PlayTogether.java'), 'static void sheet(', '\n    }\n')
-        self.assertIn('LocalText.nearby(RoomBrowser.nearby(rooms, titleId))', sheet)
+        self.assertIn('int count = RoomBrowser.nearby(rooms, titleId);', sheet)
+        self.assertIn('count > 1 ? dev.peanuts.ui.AppLanguage.get(a, R.string.local_nearby, count) : LocalText.nearby(count)', sheet)
         self.assertIn('d[0].setOnDismissListener(x -> browse.stop());', sheet)
         self.assertIn('browse.start();', sheet)
         self.assertIn('PUi.chip(a, LdnGames.tested(titleId) ? "Tested" : "Not tested yet")', sheet)
@@ -192,13 +193,13 @@ class Controller(unittest.TestCase):
         details = body(p, 'private static final class Details', '\n    }\n')
         show = body(details, 'void show(', '\n        }\n')
         self.assertLess(show.index('if (r.open()) {'), show.index('RoomBrowser.reachable(r.host, r.port)'))   # T3's focus probe only for an open room
-        self.assertIn('} else PUi.add(box, PUi.small(a, LocalText.notOpen(LdnGames.play(g.titleId), r.name)), 8);', show)
+        self.assertIn('} else PUi.add(box, PUi.small(a, LocalText.notOpen(LdnGames.play(g.titleId), r.name, dev.peanuts.ui.AppLanguage.local(a))), 8);', show)
         pick = body(p, 'void pick() {', '\n        }\n')
         self.assertLess(pick.index('if (!r.open()) {'), pick.index('p.busy(true);'))   # T3's A: no probe, no wait
         self.assertIn('if (to != null) start(a, p, g, to, p::close);', pick)
         room = body(p, 'private static void room(', '\n    }\n')
         self.assertIn('if (reached) PUi.add(card, LocalPage.check(a, LocalText.REACHED, LocalText.JUST_NOW), 12);', room)
-        self.assertIn('else PUi.add(card, PUi.small(a, LocalText.notOpen(LdnGames.play(g.titleId), r.name)), 12);', room)
+        self.assertIn('else PUi.add(card, PUi.small(a, LocalText.notOpen(LdnGames.play(g.titleId), r.name, dev.peanuts.ui.AppLanguage.local(a))), 12);', room)
         self.assertIn('room(a, g, list, RoomsView.find(list, to.host(), to.port), true, to, closeJoin)', p)   # a code that answered is reached
         self.assertIn('.setNeutralButton("Start anyway", (x, w) -> start(a, p, g, to, closeJoin))', p)   # a code that does not answer keeps its choice
 
@@ -206,9 +207,13 @@ class Controller(unittest.TestCase):
 @unittest.skipUnless(shutil.which('javac') and shutil.which('java'), 'no JDK')
 class Jvm(unittest.TestCase):
     def test_local_text(self):
+        if __package__:
+            from .ui_resources import resource_source
+        else:
+            from ui_resources import resource_source
         srcs = [LOCAL / n for n in ('LocalText.java', 'RoomCompat.java', 'RoomTxt.java', 'RoomState.java', 'LdnGames.java')] + [JVM / 'LocalTextJvmTest.java']
         with tempfile.TemporaryDirectory() as t:
-            r = subprocess.run(['javac', '-Xlint:all', '-Werror', '-encoding', 'UTF-8', '-d', t, *map(str, srcs)], capture_output=True, text=True)
+            r = subprocess.run(['javac', '-Xlint:all', '-Werror', '-encoding', 'UTF-8', '-d', t, str(resource_source(t)), *map(str, srcs)], capture_output=True, text=True)
             self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
             r = subprocess.run(['java', '-cp', t, 'dev.peanuts.local.LocalTextJvmTest'], capture_output=True, text=True)
             self.assertEqual(r.returncode, 0, r.stdout + r.stderr)

@@ -146,7 +146,7 @@ public final class RoomsView {
             TextView et = PUi.text(a, LocalText.NO_ROOMS, 17, R.color.bn_text, 700);
             et.setGravity(Gravity.CENTER);
             PUi.add(empty, et, 10, PUi.wrap());
-            emptyText = PUi.small(a, LocalText.empty("this game"));
+            emptyText = PUi.small(a, dev.peanuts.ui.AppLanguage.get(a, R.string.local_empty, dev.peanuts.ui.AppLanguage.get(a, R.string.local_this_game)));
             emptyText.setGravity(Gravity.CENTER);
             PUi.add(empty, emptyText, 6);
             empty.setVisibility(View.GONE);
@@ -181,7 +181,7 @@ public final class RoomsView {
                     here = l;
                     names = n;
                     built = b;
-                    emptyText.setText(LocalText.empty(gameName(titleId, "this game")));
+                    emptyText.setText(dev.peanuts.ui.AppLanguage.get(a, R.string.local_empty, gameName(titleId, dev.peanuts.ui.AppLanguage.get(a, R.string.local_this_game))));
                     browser.start();
                     render();
                 });
@@ -212,7 +212,7 @@ public final class RoomsView {
         LocalText.Why why(Room r) {
             boolean ours = r.here != null && r.here.titleId.equals(r.titleId);
             return LocalText.why(r.compat, r.name, r.game, r.titleId != null && names.containsKey(r.titleId), r.titleId != null && built.contains(r.titleId),
-                    r.display, ours ? r.here.display : null, r.count, r.max, newer(r));
+                    r.display, ours ? r.here.display : null, r.count, r.max, newer(r), dev.peanuts.ui.AppLanguage.local(a));
         }
 
         Room room(RoomBrowser.Found f) { return new Room(f, RoomCompat.of(f.txt, here), gameName(f.txt.titleId, null), here); }
@@ -243,8 +243,8 @@ public final class RoomsView {
         View row(RoomBrowser.Found f) {
             Room room = room(f);
             boolean ours = titleId.equals(f.txt.titleId), inLibrary = f.txt.titleId != null && names.containsKey(f.txt.titleId);
-            String title = LocalText.room(f.txt.name);
-            String players = LocalText.players(f.txt.count, f.txt.max);
+            String title = LocalText.room(f.txt.name, dev.peanuts.ui.AppLanguage.local(a));
+            String players = LocalText.players(f.txt.count, f.txt.max, dev.peanuts.ui.AppLanguage.local(a));
             String sub;
             if (room.compat == RoomCompat.OTHER_PROTOCOL || !ours && !inLibrary) sub = room.game != null ? room.game : players;   // P3: a game not in your games by its name alone
             else if (ours || room.game == null) sub = players;
@@ -300,7 +300,9 @@ public final class RoomsView {
                 case OTHER_PROTOCOL: return newer(room) ? "Needs a newer Peanuts" : "Host needs to update Peanuts";
                 case OTHER_GAME: return !inLibrary ? "Not in your games" : built.contains(room.titleId) ? "Other game" : "Build first";
                 case NOT_BUILT: return "Build first";
-                case OTHER_VERSION: return LocalText.otherVersion(room.display, here.display);
+                case OTHER_VERSION:
+                    return room.display != null && here.display != null && !room.display.equals(here.display)
+                            ? dev.peanuts.ui.AppLanguage.get(a, R.string.local_other_version, room.display, here.display) : LocalText.otherVersion(room.display, here.display);
                 case OTHER_MODS: return "Different mods";
                 default: return room.joinable() ? null : "Full";
             }

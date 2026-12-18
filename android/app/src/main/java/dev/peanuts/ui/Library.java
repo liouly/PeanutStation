@@ -87,6 +87,22 @@ public final class Library {
     private static List<LibraryScanner.Title> lastTitles = new ArrayList<>();
     /** The newest scan's titles (Settings › Library › Free up space reads them) */
     static List<LibraryScanner.Title> titlesNow() { return lastTitles; }
+    static Set<String> libraryIds() {
+        Set<String> ids = new HashSet<>();
+        if (current != null) for (Row r : current.rows()) ids.add(r.id());
+        return ids;
+    }
+
+    static void reloadMetadata() {
+        if (current != null) TitleMetadata.load(current.a);
+    }
+
+    static void metadataChanged() {
+        if (current == null) return;
+        current.shown = null;
+        gen++;
+        if (current.box != null && current.box.isAttachedToWindow()) current.render();
+    }
     /** Each scan for Peanuts Local's rooms (dev.peanuts.local.ScannedGames): Home shows the games the scan finds, and many of them are in no
      *  other list. Title ID upper case, the name (the title ID when the scan has none), the pack folder where there is one */
     private static void handToRooms(List<LibraryScanner.Title> titles) {
@@ -476,6 +492,7 @@ public final class Library {
     public static <G> void fill(Activity a, LinearLayout box, List<G> games, View ondeviceCard, Predicate<G> shows, Function<G, View> card, Consumer<G> manage, Runnable refresh) {
         box.post(() -> LayoutChoice.offer(a));   // how the in-game menus look, asked at the app's start until it is picked (twice at most)
         if (current == null || current.a != a) current = new Library(a);
+        TitleMetadata.load(a);
         Library l = current;
         l.box = box; l.games = new ArrayList<>(games); l.ondeviceCard = ondeviceCard; gen++;
         if (l.everScannedHere) l.kits();   // the app's own list changed (a game added or built): its games' kits too
@@ -566,6 +583,7 @@ public final class Library {
                     icons.put(id, b);
                     BottomScreen.icon(id, b);
                     Library l = current; TextView tile = l == null ? null : l.tiles.get(id);
+                    if (l != null && l.console != null) l.console.art(id);
                     if (tile != null) Motion.cover(tile, b);   // a tile on screen crossfades to its art; a tile built from now on has it at once
                 });
             }
@@ -608,7 +626,13 @@ public final class Library {
                 File f = LibraryScanner.icon(a, x);
                 Bitmap b = f == null ? null : BitmapFactory.decodeFile(f.getPath());
                 if (b == null) continue;
-                UI.post(() -> { icons.put(x.titleId, b); BottomScreen.icon(x.titleId, b); TextView tile = tiles.get(x.titleId); if (tile != null) Motion.cover(tile, b); });
+                UI.post(() -> {
+                    icons.put(x.titleId, b);
+                    BottomScreen.icon(x.titleId, b);
+                    if (console != null) console.art(x.titleId);
+                    TextView tile = tiles.get(x.titleId);
+                    if (tile != null) Motion.cover(tile, b);
+                });
             }
             GamePictures.sync(a, t, list);   // the frontend's covers and banners (Settings › Library › Frontend pictures), after the game's own are kept
             if (!catalogFetched) {
@@ -886,7 +910,11 @@ public final class Library {
 
     static final String[] FILTER_NAMES = {"all", "building", "ready", "build", "not_in_app"};   // by ALL, BUILDING, READY, BUILD, NO_PROFILE
 
-    /** The library of this activity, null when its Home was never drawn */
+    static void libraryArtChanged(String titleId) {
+        Library l = current;
+        if (l != null && l.console != null) l.console.art(titleId);
+    }
+
     /** Game options › Pictures (GamePictures): a game's cover was chosen again; Home's tile and the bottom screen's card take it at once. Any thread */
     static void coverChanged(String titleId, Bitmap b) {
         new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> {
@@ -894,6 +922,7 @@ public final class Library {
             BottomScreen.icon(titleId, b);
             Library l = current;
             TextView tile = l == null ? null : l.tiles.get(titleId);
+            if (l != null && l.console != null) l.console.art(titleId);
             if (tile != null && b != null) Motion.cover(tile, b);
         });
     }
@@ -907,7 +936,7 @@ public final class Library {
     static List<CompanionPort.Item> catalogNow() { return catalog; }
     String filterName() { return FILTER_NAMES[filter]; }
     String findText() { return find; }
-    String viewName() { return HomeViews.KEYS[view]; }
+    String viewName() { return console != null ? ConsoleHome.MODE : HomeViews.KEYS[view]; }
     String chosenTitle() { return chosenId; }
     boolean hiddenShown() { return showHidden; }
     boolean scanningNow() { return scanning; }
@@ -928,7 +957,8 @@ public final class Library {
         final Object game; final Upstream.Entry entry; final LibraryScanner.Title title;
         Row(Object game, Upstream.Entry entry, LibraryScanner.Title title) { this.game = game; this.entry = entry; this.title = title; }
         String id() { return title != null ? title.titleId : entry.titleId; }
-        String name() { return title != null ? title.name : entry.name; }
+        String originalName() { return title != null ? title.name : entry.name; }
+        String name() { return TitleMetadata.name(id(), originalName()); }
         boolean directMissing() {
             if (title != null && title.base != null && title.base.isDirect())
                 return !dev.peanuts.build.NspDirect.missingFiles(title.base.file).isEmpty();
@@ -1363,8 +1393,15 @@ public final class Library {
      */
     private void render() {
         if (box == null) return;
+        if (pages != null && pages.getParent() != frame()) {
+            detailTitle = console.expanded() ? chosenId : null;
+            pages = null;
+            console = null;
+            shown = null;
+        }
         dev.peanuts.ctl.Ctl.screen();   // the control interface's status file follows the filter, Find and what builds
         if (SetupPage.needed(a)) {   // the first-run setup: its own page in place of the library (SetupPage keeps it, and builds a step again only when what it shows changed)
+            removeConsole();
             Motion.clear();
             if (lazy != null) { lazy.stop(); lazy = null; }
             tiles.clear(); keyed.clear(); coverOf.clear(); gridPos.clear(); showNow = Collections.emptyList(); shown = null; lastCells = 0; hadNote = false;
@@ -1391,7 +1428,8 @@ public final class Library {
         int all = rows.size(), ready = 0, toBuild = 0, noProfile = 0;
         List<Row> bl = new ArrayList<>(), rd = new ArrayList<>(), bd = new ArrayList<>(), np = new ArrayList<>();
         for (Row r : rows) {
-            boolean shown = find.isEmpty() || r.name().toLowerCase(Locale.ROOT).contains(find.toLowerCase(Locale.ROOT));
+            boolean shown = find.isEmpty() || r.name().toLowerCase(Locale.ROOT).contains(find.toLowerCase(Locale.ROOT))
+                    || r.originalName().toLowerCase(Locale.ROOT).contains(find.toLowerCase(Locale.ROOT));
             if (isBuilding(r)) { if (shown) bl.add(r); continue; }   // the other filters never show it
             switch (r.status()) {
                 case READY: ready++; if (shown) rd.add(r); break;
@@ -1429,9 +1467,10 @@ public final class Library {
 
         // nothing visible changed: the views stay, with their focus, their scroll position and whatever is animating
         String sig = signature(show, pc, b, buildCard, building, all, ready, toBuild, noProfile, hidden, cols) + queueSignature();
+        if (sig != null) sig += "|" + PeanutsPrefs.homeView(a);
         boolean user = animateNext;
         animateNext = false;
-        if (sig != null && sig.equals(shown) && box.getChildCount() > 0) {
+        if (sig != null && sig.equals(shown) && (box.getChildCount() > 0 || console != null)) {
             if (b != null) updateBuildCard(b, false);
             focusGrid = false;
             return;
@@ -1458,6 +1497,18 @@ public final class Library {
         if (ondeviceCard != null && ondeviceCard.getParent() instanceof ViewGroup) ((ViewGroup) ondeviceCard.getParent()).removeView(ondeviceCard);
         shown = sig;
 
+        if (console != null) detailTitle = console.expanded() ? chosenId : null;
+        removeConsole();
+        boolean useConsole = Themes.console(a) && ConsoleHome.MODE.equals(PeanutsPrefs.homeView(a)) && !show.isEmpty() && frame() != null
+                && a instanceof dev.nxnative.android.MainActivity;
+        if (useConsole) {
+            tools(Collections.emptyList(), false);
+            LetterRail.show(frame(), null, 0, 0, null);
+            consoleHome(show, detailTitle, building);
+            return;
+        }
+        detailTitle = null;
+
         // the library's buttons (the header's, or the dock's on a phone upright) and the tabs
         boolean any = !rows.isEmpty();
         tools(rows, any);
@@ -1470,7 +1521,7 @@ public final class Library {
         }
         if (chipsOn[READY]) chip(chipRow, "Ready " + ready, READY);
         if (chipsOn[BUILD]) chip(chipRow, "Build needed " + toBuild, BUILD);
-        if (chipsOn[NO_PROFILE]) chip(chipRow, a.getString(R.string.not_supported_yet) + " " + noProfile, NO_PROFILE);
+        if (chipsOn[NO_PROFILE]) chip(chipRow, dev.peanuts.ui.AppLanguage.get(a, R.string.not_supported_yet) + " " + noProfile, NO_PROFILE);
         if (hidden > 0) {
             // Found in review: lets the player see and remove a confirmed-missing (or currently unreachable) game themselves, through upstream's
             // own "Game file gone → Remove" dialog, instead of this code ever deleting the record on its own
@@ -1523,8 +1574,9 @@ public final class Library {
             note = PUi.add(box, PUi.small(a, "Looking in " + n + (n == 1 ? " folder…" : " folders…")), 8);
         } else if (rows.isEmpty() && pc == null) {
             List<String> dirs = PeanutsPrefs.gameDirs(a);
-            note = PUi.add(box, PUi.small(a, (dirs.size() == 1 ? "No games found in " + dirs.get(0) + ". Put NSP, NSZ, XCI, XCZ, .nup files or dump folders there"
-                    : "No games found in your " + dirs.size() + " game folders. Put NSP, NSZ, XCI, XCZ, .nup files or dump folders in one of them") + ", then Rescan (Settings › Library)."), 8);
+            note = PUi.add(box, PUi.small(a, dirs.size() == 1
+                    ? AppLanguage.get(a, R.string.library_empty_folder, dirs.get(0))
+                    : AppLanguage.get(a, R.string.library_empty_folders, dirs.size())), 8);
         }
         if (note != null && !hadNote) Motion.fadeIn(note);
         hadNote = note != null;
@@ -1684,7 +1736,7 @@ public final class Library {
     private View pinnedTabs(int all, int building, int ready, int toBuild, int noProfile, boolean[] chipsOn) {
         LinearLayout row = PUi.row(a);
         int[] which = {ALL, BUILDING, READY, BUILD, NO_PROFILE};
-        CharSequence[] words = {"All " + all, "Building " + building, "Ready " + ready, "Build needed " + toBuild, a.getString(R.string.not_supported_yet) + " " + noProfile};
+        CharSequence[] words = {"All " + all, "Building " + building, "Ready " + ready, "Build needed " + toBuild, dev.peanuts.ui.AppLanguage.get(a, R.string.not_supported_yet) + " " + noProfile};
         for (int i = 0; i < which.length; i++) {
             boolean shows = which[i] == BUILDING ? building > 0 : chipsOn[which[i]];
             if (!shows) continue;
@@ -1763,7 +1815,7 @@ public final class Library {
         c.setBackground(PUi.ripple(a, PUi.round(PUi.col(a, R.color.bn_warn_tint), PUi.dp(a, 20), 0, 0)));
         c.setFocusable(true);
         c.setOnClickListener(Haptics.on(Haptics.Word.TICK, v -> LibrarySettings.openAccessSettings(a)));
-        c.setContentDescription("Allow file access: dump folders need it, .nup files do not. Opens Android's settings");
+        c.setContentDescription(AppLanguage.text(a, "Allow file access: dump folders need it, .nup files do not. Opens Android's settings"));
         focusRing(c, PUi.col(a, R.color.bn_warn_tint));
         track(c, "access", null);
         Drawable icon = Icons.get(a, "lock", Icons.Ink.NORMAL);   // null in a build without the Peanuts icons
@@ -2017,7 +2069,8 @@ public final class Library {
         for (int i = 0; i < LibrarySort.MODES.length; i++) {
             android.widget.RadioButton rb = new android.widget.RadioButton(a);
             rb.setId(View.generateViewId());
-            rb.setText(LibrarySort.HINTS[i] == null ? LibrarySort.LABELS[i] : PUi.joined(LibrarySort.LABELS[i], LibrarySort.HINTS[i]));
+            CharSequence label = AppLanguage.text(a, LibrarySort.LABELS[i]);
+            rb.setText(LibrarySort.HINTS[i] == null ? label : PUi.joined(label, AppLanguage.text(a, LibrarySort.HINTS[i])));
             rb.setMinHeight(PUi.dp(a, 48));
             rb.setTag(LibrarySort.MODES[i]);
             g.addView(rb);
@@ -2025,7 +2078,7 @@ public final class Library {
         }
         wrap.group(g);
         android.widget.Switch apart = new android.widget.Switch(a);
-        apart.setText("Keep Ready, Build needed and Not supported yet apart");
+        apart.setText(AppLanguage.text(a, "Keep Ready, Build needed and Not supported yet apart"));
         apart.setChecked(PeanutsPrefs.librarySortGrouped(a));
         apart.setMinHeight(PUi.dp(a, 48));
         wrap.group(apart);
@@ -2042,7 +2095,7 @@ public final class Library {
 
     private void findDialog() {
         EditText e = new EditText(a);
-        e.setHint("A game's name");
+        e.setHint(AppLanguage.text(a, "A game's name"));
         e.setText(find);
         e.setSingleLine(true);
         e.setSelection(find.length());
@@ -2139,7 +2192,7 @@ public final class Library {
         LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(PUi.dp(a, cover), PUi.dp(a, cover));
         tp.gravity = Gravity.CENTER_HORIZONTAL;
         paneBox.addView(tile, tp);
-        TextView n = PUi.text(a, k.name, 22, R.color.bn_text, 800);
+        TextView n = PUi.text(a, AppLanguage.literal(k.name), 22, R.color.bn_text, 800);
         n.setMaxLines(3);
         n.setEllipsize(TextUtils.TruncateAt.END);
         PUi.add(paneBox, n, 14);
@@ -2191,7 +2244,10 @@ public final class Library {
     /** The bottom screen's card shows the focused game's total, read again after a game (playTimesAgain) */
     private void playTimesAgain() {
         playTimes = dev.peanuts.launch.PlayTime.all(a);
-        for (Map.Entry<String, dev.peanuts.launch.PlayLedger.Entry> e : playTimes.entrySet()) BottomScreen.playTime(e.getKey(), e.getValue());
+        for (Map.Entry<String, dev.peanuts.launch.PlayLedger.Entry> e : playTimes.entrySet()) {
+            BottomScreen.playTime(e.getKey(), e.getValue());
+            if (console != null) console.playTime(e.getKey(), e.getValue().ms, e.getValue().last);
+        }
     }
 
     /** The title's play time for the bottom screen's card, null when the game was never played with this app */
@@ -2275,7 +2331,7 @@ public final class Library {
         boolean fileGone = vs == LibraryScanner.VersionState.FILE_GONE, wrongVersion = vs == LibraryScanner.VersionState.UNSUPPORTED;
         String buildWords = fileGone ? "File gone" : wrongVersion ? "Wrong version" : "Build needed";
         k.state = k.building ? (k.stopped || k.queueStopped ? "Build stopped" : k.queued ? queuedWords(k.qi) : PUi.joined("Building", k.ownBuild ? b.percent + " %" : "in progress"))
-                : st == READY ? "Ready" : st == BUILD ? buildWords : a.getString(R.string.not_supported_yet);
+                : st == READY ? "Ready" : st == BUILD ? buildWords : dev.peanuts.ui.AppLanguage.get(a, R.string.not_supported_yet);
         k.stateColor = k.building ? (k.stopped || k.queueStopped ? R.color.bn_danger : k.queued ? R.color.bn_text_2 : R.color.bn_accent)
                 : st == READY ? R.color.bn_text : st == BUILD ? (fileGone || wrongVersion ? R.color.bn_danger : R.color.bn_accent) : R.color.bn_danger;   // Ready reads by its green check
         // a newer update or new add-ons beside a built game's .nup (issue #120): the cover says so, and a tap asks before it takes them in ("Not now" asks no more for these)
@@ -2494,7 +2550,7 @@ public final class Library {
         int nameColor = !k.building && r.status() == NO_PROFILE ? R.color.bn_text_2 : R.color.bn_text;
         TextView n = null;
         if (named) {
-            n = PUi.text(a, k.name, 14, nameColor, 600);
+            n = PUi.text(a, AppLanguage.literal(k.name), 14, nameColor, 600);
             n.setMaxLines(2);
             n.setEllipsize(TextUtils.TruncateAt.END);
             n.setBreakStrategy(Layout.BREAK_STRATEGY_SIMPLE);
@@ -2572,7 +2628,7 @@ public final class Library {
         LinearLayout words = new LinearLayout(a);
         words.setOrientation(LinearLayout.VERTICAL);
         words.setPadding(PUi.dp(a, 14), 0, PUi.dp(a, 10), 0);
-        TextView n = PUi.text(a, k.name, 16, !k.building && r.status() == NO_PROFILE ? R.color.bn_text_2 : R.color.bn_text, 600);
+        TextView n = PUi.text(a, AppLanguage.literal(k.name), 16, !k.building && r.status() == NO_PROFILE ? R.color.bn_text_2 : R.color.bn_text, 600);
         n.setSingleLine(true);
         n.setEllipsize(TextUtils.TruncateAt.END);
         words.addView(n);
@@ -2854,7 +2910,7 @@ public final class Library {
             keyHint("A", p, primary, k.plays);
             keyHint("Y", q, second, false);
         }
-        TextView n = PUi.text(a, k.name, upright ? 24 : dual ? 18 : 21, R.color.bn_text, 800);
+        TextView n = PUi.text(a, AppLanguage.literal(k.name), upright ? 24 : dual ? 18 : 21, R.color.bn_text, 800);
         n.setMaxLines(upright ? 2 : 1);   // a wide screen's stage keeps its height whatever the name
         n.setEllipsize(TextUtils.TruncateAt.END);
         n.setGravity(along);
@@ -3122,17 +3178,112 @@ public final class Library {
      * The five views at once (the View button held, Settings › App › Look › Home view): the one in use is ticked; a choice is kept and Home shows it at once.
      * after: once a view was chosen (Settings writes its row again)
      */
+    private ConsolePages.Games console;
+    private ConsolePages pages;
+    private final ConsolePages.State pageState = new ConsolePages.State();
+    private String detailTitle;
+
+    public static boolean ownsFocus(View v) {
+        for (View at = v; at != null; at = at.getParent() instanceof View ? (View) at.getParent() : null)
+            if (at instanceof ConsolePages) return true;
+        return false;
+    }
+
+    public static void leaveForMenu(Activity a, View background) {
+        Library l = of(a);
+        if (l != null && l.console != null && l.console.isShown()) l.console.leaveForMenu(background);
+    }
+
+    public static void gameStarted() {
+        TitleArtwork.pause(true);
+        if (current != null && current.console != null) current.console.gameStarted();
+        if (current != null && current.a instanceof dev.nxnative.android.MainActivity)
+            ((dev.nxnative.android.MainActivity) current.a).consoleGameStarted();
+    }
+
+    public static boolean consoleKey(Activity a, KeyEvent e) {
+        Library l = of(a);
+        if (l == null || l.pages == null || !l.pages.isShown()) return false;
+        return LaunchLift.active(a) ? KeyEvent.isGamepadButton(e.getKeyCode()) || e.getKeyCode() == KeyEvent.KEYCODE_ENTER
+                || e.getKeyCode() == KeyEvent.KEYCODE_DPAD_CENTER : l.pages.key(e);
+    }
+
+    public static void artworkPlaying(boolean playing) { TitleArtwork.pause(playing); }
+
+    public static boolean consoleBack(Activity a) {
+        Library l = of(a);
+        return l != null && l.pages != null && l.pages.isShown() && l.pages.back();
+    }
+
+    private void removeConsole() {
+        if (console == null) return;
+        if (pages.getParent() instanceof ViewGroup) ((ViewGroup) pages.getParent()).removeView(pages);
+        pages = null;
+        if (page() != null) page().setVisibility(View.VISIBLE);
+        console = null;
+    }
+
+    private void consoleHome(List<Row> rows, String detailId, int building) {
+        List<ConsoleHome.Game> items = new ArrayList<>();
+        int selected = 0;
+        for (Row r : rows) {
+            Cover k = cover(r, 102, 0, false);
+            if (k.frame.getChildCount() > 1) k.frame.removeViews(1, k.frame.getChildCount()-1);
+            k.tile.setAlpha(1f);
+            k.tile.setLayerType(View.LAYER_TYPE_NONE, null);
+            for (int i = 0; i < k.frame.getChildCount(); i++)
+                k.frame.getChildAt(i).setLayoutParams(new FrameLayout.LayoutParams(-1, -1));
+            ConsoleHome.Game g = new ConsoleHome.Game();
+            g.id = r.id();
+            g.name = r.name();
+            g.version = r.title == null ? "" : r.title.versionText();
+            g.publisher = r.title == null || r.title.base == null ? "" : r.title.base.publisher;
+            g.cover = k.frame;
+            g.state = AppLanguage.chinese(a) ? AppLanguage.words(a).gameState(k.state.toString()) : k.state.toString();
+            String action = k.primaryLabel();
+            g.action = AppLanguage.text(a, action == null || "Details".equals(action) ? "Manage" : action).toString();
+            g.separateManage = k.tap != k.hold && (k.building || k.plays || k.askFound || k.kitFix);
+            g.ready = k.plays && !k.askFound && !k.kitFix;
+            g.primary = k.tap;
+            g.manage = k.hold;
+            g.select = () -> chosenId = r.id();
+            g.card = () -> bottom(r, k.tap, k.hold);
+            g.time = playMs(r);
+            dev.peanuts.launch.PlayLedger.Entry e = play(r.id());
+            g.last = e != null && e.last > 0 ? e.last : r.used();
+            if (g.id.equals(chosenId)) selected = items.size();
+            items.add(g);
+        }
+        page().setVisibility(View.INVISIBLE);
+        Runnable settings = ((dev.nxnative.android.MainActivity)a)::consoleSettings;
+        Runnable views = () -> chooseView(a, () -> { shown = null; render(); });
+        Runnable tasks = building > 0 ? () -> BuildsPage.open(a, chosenId) : null;
+        Runnable access = accessNeeded ? () -> LibrarySettings.openAccessSettings(a) : null;
+        console = Themes.ns(a)
+                ? new NsHome(a,items,selected,pageState,settings,this::findDialog,this::sortDialog,views,tasks,access)
+                : new ConsoleHome(a,items,selected,items.get(selected).id.equals(detailId),
+                        settings,this::findDialog,this::sortDialog,views,tasks,access,!find.isEmpty());
+        pages = new ConsolePages(a,pageState,console,settings);
+        frame().addView(pages,new FrameLayout.LayoutParams(-1,-1));
+    }
+
+    static String viewLabel(Activity a) {
+        String key = PeanutsPrefs.homeView(a);
+        return ConsoleHome.MODE.equals(key) ? (AppLanguage.get(a, R.string.ui_console_home)) : HomeViews.NAMES[HomeViews.of(key)];
+    }
+
     static void chooseView(Activity a, Runnable after) {
-        int cur = HomeViews.of(PeanutsPrefs.homeView(a));
+        int cur = ConsoleHome.MODE.equals(PeanutsPrefs.homeView(a)) ? -1 : HomeViews.of(PeanutsPrefs.homeView(a));
         Sheet.Body wrap = new Sheet.Body(a);
         android.widget.RadioGroup g = new android.widget.RadioGroup(a);
-        for (int i = 0; i < HomeViews.COUNT; i++) {
+        for (int i = Themes.console(a) ? -1 : 0; i < HomeViews.COUNT; i++) {
             android.widget.RadioButton rb = new android.widget.RadioButton(a);
             rb.setId(View.generateViewId());
-            rb.setText(HomeViews.NAMES[i]);
+            rb.setText(i < 0 ? (AppLanguage.get(a, R.string.ui_console_home)) : AppLanguage.text(a, HomeViews.NAMES[i]));
+            rb.setTextColor(PUi.col(a, R.color.bn_text));
             rb.setMinHeight(PUi.dp(a, 48));
             rb.setTag(i);
-            Drawable d = CoverMarks.icon(a, HomeViews.ICONS[i], PUi.col(a, R.color.bn_text));
+            Drawable d = CoverMarks.icon(a, i < 0 ? "console" : HomeViews.ICONS[i], PUi.col(a, R.color.bn_text));
             if (d != null) { rb.setCompoundDrawablesRelativeWithIntrinsicBounds(null, null, d, null); rb.setCompoundDrawablePadding(PUi.dp(a, 12)); }
             g.addView(rb, new android.widget.RadioGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
             if (i == cur) rb.setChecked(true);
@@ -3143,7 +3294,8 @@ public final class Library {
             View v = g.findViewById(id);
             if (v == null) return;
             Haptics.play(v, Haptics.Word.CLICK);
-            PeanutsPrefs.homeView(a, HomeViews.KEYS[(Integer) v.getTag()]);
+            int pick = (Integer) v.getTag();
+            PeanutsPrefs.homeView(a, pick < 0 ? ConsoleHome.MODE : HomeViews.KEYS[pick]);
             if (after != null) after.run();
             if (dlg[0] != null) v.postDelayed(dlg[0]::dismiss, 160);
         });
@@ -3405,7 +3557,7 @@ public final class Library {
             k.found = vs == LibraryScanner.VersionState.FILE_GONE ? "Its file is no longer where it was found." : found(r.title);
             k.primary = tap; k.primaryLabel = "Build…"; k.primaryIcon = R.drawable.ic_build;   // the sheet, as the tap
         } else {
-            k.kind = BottomScreen.Card.K_NO_PROFILE; k.state = a.getString(R.string.not_supported_yet);
+            k.kind = BottomScreen.Card.K_NO_PROFILE; k.state = dev.peanuts.ui.AppLanguage.get(a, R.string.not_supported_yet);
             if (r.game != null) { k.second = hold; k.secondLabel = "Game page"; }
         }
         String unsignedMark = dev.peanuts.build.Kits.mark(a, r.id(), markPack(r));   // as on the cover
@@ -3662,6 +3814,7 @@ public final class Library {
 
     /** The build's state into the card and the cover that show it; fresh: the views were just built (a bar shows its value as it is, later values animate their fill) */
     private void updateBuildCard(Build b, boolean fresh) {
+        if (console != null) console.buildProgress(b.titleId, b.percent, b.failed);
         if (coverPill != null && !b.failed) coverPill.percent(b.percent);   // the building cover's pill, Compact's words and the large cover's line (the Building filter not chosen)
         for (TextView w : new TextView[] {coverWords, factsBuild}) {
             if (w == null) continue;

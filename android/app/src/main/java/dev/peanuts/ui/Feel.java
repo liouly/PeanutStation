@@ -140,7 +140,7 @@ public final class Feel {
 
     private static View selected(View root, View not, String label) {
         if (root == null || root == not) return null;
-        if (root instanceof TextView) return root.isSelected() && label.contentEquals(((TextView) root).getText()) ? root : null;
+        if (root instanceof TextView) return root.isSelected() && label.contentEquals(AppLanguage.source(((TextView) root))) ? root : null;
         if (!(root instanceof ViewGroup)) return null;
         ViewGroup g = (ViewGroup) root;
         for (int i = 0; i < g.getChildCount(); i++) { View f = selected(g.getChildAt(i), not, label); if (f != null) return f; }

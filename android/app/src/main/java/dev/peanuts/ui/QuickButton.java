@@ -1,5 +1,7 @@
 package dev.peanuts.ui;
 
+import dev.nxnative.android.R;
+
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Context;
@@ -25,7 +27,7 @@ public final class QuickButton {
     /** The row's value: the button, or that none is set */
     public static String label(Context c) {
         int k = key(c);
-        return k == 0 ? "Not set: hold Home (on the AYN Thor: Back) for the quick menu" : "Opens the quick menu in a game: " + name(k);
+        return k == 0 ? "Not set: hold Home (on the AYN Thor: Back) for the quick menu" : AppLanguage.get(c, R.string.settings_quick_key, AppLanguage.text(c, name(k)));
     }
 
     /** A button's name as players know it */

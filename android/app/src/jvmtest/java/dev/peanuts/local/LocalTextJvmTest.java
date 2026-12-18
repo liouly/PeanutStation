@@ -1,6 +1,8 @@
 // PEANUTS: a test of the fork's own classes (Peanuts Local: the words of the Play together sheet and its pages)
 package dev.peanuts.local;
 
+import dev.nxnative.android.R;
+
 /** LocalText on the JVM (no argument; prints "ok" or throws): the canvas boards' words, and which explanation each room's state gets */
 public final class LocalTextJvmTest {
     private static void eq(Object got, Object want, String what) {
@@ -12,6 +14,15 @@ public final class LocalTextJvmTest {
     public static void main(String[] args) {
         LdnGames.profile = id -> MK8D.equals(id) ? "tested Mario Kart|Wireless Play|race" : "";   // its game.tsv local_play row (test_local_ldn_games.py checks it)
         String[] mk = LdnGames.play(MK8D);
+        LocalText.Strings zh = (id, values) -> String.format(java.util.Locale.ROOT, R.ZH[id], values);
+        LocalText.Strings en = (id, values) -> String.format(java.util.Locale.ROOT, R.EN[id], values);
+        eq(LocalText.hostInstructions(mk, true, en).contains("Mario Kart: Wireless Play"), true, "English host");
+        eq(LocalText.hostInstructions(mk, false, zh).contains("Mario Kart 的「Wireless Play」"), true, "game and mode names");
+        eq(LocalText.joinSteps(null, "Play", "Ready", zh)[2], "选择Play 的房间。你的游戏昵称是 Ready。", "nicknames");
+        eq(LocalText.players(2, 8, zh), "2/8 人", "player count");
+        eq(LocalText.players(0, 0, zh), "房间尚未开放", "not open");
+        eq(LocalText.why(RoomCompat.OTHER_VERSION, "Lena", null, true, true, "4.0.1", "4.0.0", 1, 8, false, zh)
+                .text.startsWith("房主版本为 4.0.1，你的版本为 4.0.0。"), true, "both versions");
 
         // P1: the sheet
         eq(LocalText.where("Mario Kart 8 Deluxe"), "Mario Kart 8 Deluxe, on this Wi-Fi", "under the title");

@@ -1,5 +1,8 @@
 package dev.peanuts.ingame;
 
+import dev.nxnative.android.R;
+import dev.peanuts.ui.AppLanguage;
+
 import android.app.AlertDialog;
 import android.content.Context;
 import android.graphics.Typeface;
@@ -208,7 +211,7 @@ public final class PlayersTab extends LinearLayout {
                 t.setAccessibilityLiveRegion(ACCESSIBILITY_LIVE_REGION_POLITE);
                 add(t);
             }
-            TextView n = new TextView(c);   // a note as SidePanel.note makes it (PanelPolish gives it the panel's note look)
+            TextView n = new dev.peanuts.ui.AppLanguage.Label(c);   // a note as SidePanel.note makes it (PanelPolish gives it the panel's note look)
             n.setText(PlayersList.note(r));
             n.setTextSize(12);
             n.setTextColor(android.graphics.Color.LTGRAY);
@@ -256,7 +259,7 @@ public final class PlayersTab extends LinearLayout {
         code.setClickable(true);
         code.setTag("code");
         code.setOnClickListener(v -> askCode(c));
-        code.setContentDescription(LocalText.CODE_BUTTON + ". " + LocalText.CODE_SUB);
+        code.setContentDescription(AppLanguage.text(c, LocalText.CODE_BUTTON) + "\n" + AppLanguage.text(c, LocalText.CODE_SUB));
         add(code);
         if (codeLine != null) {
             TextView l = text(c, codeLine, 13, codeBad ? Look.BAD : Look.TAN, false);
@@ -279,7 +282,7 @@ public final class PlayersTab extends LinearLayout {
         TextView l = text(c, line, 12, Look.TAN, false);
         l.setPadding(0, Look.dp(c, 3), 0, 0);
         card.addView(l);
-        card.setContentDescription(title + ". " + line);
+        card.setContentDescription(AppLanguage.text(c, title) + "\n" + l.getText());
         card.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_YES);
         card.setAccessibilityLiveRegion(ACCESSIBILITY_LIVE_REGION_POLITE);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -290,11 +293,11 @@ public final class PlayersTab extends LinearLayout {
 
     /** A room nearby, as a player's row: the host's initial, the room, its players, and a mark whether it shows up in the game */
     private View nearbyRow(Context c, RoomBrowser.Found f) {
-        String name = f.txt.name, room = LocalText.room(name), players = LocalText.players(f.txt.count, f.txt.max);
+        String name = f.txt.name, room = LocalText.room(name, dev.peanuts.ui.AppLanguage.local(c)), players = LocalText.players(f.txt.count, f.txt.max, dev.peanuts.ui.AppLanguage.local(c));
         LinearLayout r = entry(c, initial(name), room, false, f.txt.max > 0 ? players : null);
         RoomCompat k = LocalGame.compat(f);
         boolean open = f.txt.max > 0, full = open && f.txt.count >= f.txt.max;
-        String mark = k == null ? null : k != RoomCompat.OK ? LocalText.mark(k) : !open ? LocalText.MARK_NOT_OPEN : full ? LocalText.MARK_FULL : LocalText.MARK_OPEN;
+        String mark = k == null ? null : k != RoomCompat.OK ? LocalText.mark(k) : !open ? LocalText.MARK_NOT_OPEN : full ? LocalText.MARK_FULL : dev.peanuts.ui.AppLanguage.get(c, R.string.local_open);
         boolean go = k == RoomCompat.OK && open && !full;
         if (mark != null) r.addView(pill(c, mark, go ? Look.YELLOW : Look.CHIP, go ? Look.ON_YELLOW : k == RoomCompat.OK ? Look.QUIET : Look.BAD));
         r.setFocusable(true);   // the controller steps through the list
@@ -309,7 +312,7 @@ public final class PlayersTab extends LinearLayout {
      */
     private void askCode(Context c) {
         EditText in = new EditText(c);
-        in.setHint(LocalText.CODE_FIELD);
+        in.setHint(dev.peanuts.ui.AppLanguage.text(in.getContext(), LocalText.CODE_FIELD));
         in.setSingleLine(true);
         in.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);   // a room code: no names or passwords offered over it
         in.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
@@ -318,10 +321,10 @@ public final class PlayersTab extends LinearLayout {
         pad.setPadding(Look.dp(c, 20), Look.dp(c, 4), Look.dp(c, 20), 0);
         pad.addView(in);
         AlertDialog d = new AlertDialog.Builder(c)
-                .setTitle(LocalText.CODE_BUTTON)
+                .setTitle(AppLanguage.text(c, LocalText.CODE_BUTTON))
                 .setView(pad)
-                .setPositiveButton(LocalText.JOIN_BUTTON, (x, w) -> typed(in.getText().toString()))
-                .setNegativeButton("Cancel", null)
+                .setPositiveButton(AppLanguage.text(c, LocalText.JOIN_BUTTON), (x, w) -> typed(in.getText().toString()))
+                .setNegativeButton(AppLanguage.text(c, "Cancel"), null)
                 .create();
         in.setOnEditorActionListener((v, action, e) -> {
             if (action != EditorInfo.IME_ACTION_GO) return false;
@@ -405,7 +408,7 @@ public final class PlayersTab extends LinearLayout {
     // ---- Views in the panel's look (Look; ModsTab's rows) ----
 
     private TextView text(Context c, String s, float sp, int color, boolean medium) {
-        TextView t = new TextView(c);
+        TextView t = new dev.peanuts.ui.AppLanguage.Label(c);
         t.setText(s);
         t.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp);
         t.setTextColor(color);
@@ -454,7 +457,10 @@ public final class PlayersTab extends LinearLayout {
         t.setEllipsize(TextUtils.TruncateAt.END);
         h.addView(t, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
         if (count != null) h.addView(text(c, count, 12, Look.QUIET, true));
-        h.setContentDescription(count != null ? title + ", " + count + " " + unit : title);
+        int unitId = "players".equals(unit) ? R.string.panel_heading_players
+                : "room".equals(unit) ? R.string.panel_heading_room : R.string.panel_heading_rooms;
+        h.setContentDescription(count == null ? t.getText() : AppLanguage.get(c, R.string.panel_heading_count,
+                t.getText(), count, AppLanguage.get(c, unitId)));
         h.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_YES);
         h.setAccessibilityHeading(true);
         return h;

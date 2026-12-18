@@ -171,7 +171,7 @@ class Wiring(unittest.TestCase):
         self.assertIn('<uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />   <!-- PEANUTS:', read(APP / 'main/AndroidManifest.xml'))
         lib = read(UI / 'LibrarySettings.java')
         self.assertIn('"Only while charging", null).value("A new build starts only while the phone charges")', lib)
-        self.assertIn('"Overnight", null).value("Builds start from " + dev.peanuts.build.BuildQueue.nightHours())', lib)
+        self.assertIn('"Overnight", null).value(AppLanguage.get(a, R.string.night_hours, dev.peanuts.build.BuildQueue.nightHours()))', lib)
         self.assertEqual(lib.count('dev.peanuts.build.BuildPipeline.lookAgain(a);'), 2, 'a changed switch: the wait looks again now')
         self.assertIn('dev.peanuts.build.BuildPipeline.lookAgain(a); if (on) askAlarms(a); });', lib, 'Overnight on: Android 14+ asks for exact alarms')
         self.assertIn('new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:" + a.getPackageName()))', lib)

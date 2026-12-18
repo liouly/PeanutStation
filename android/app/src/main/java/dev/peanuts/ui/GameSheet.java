@@ -142,7 +142,7 @@ public final class GameSheet {
     /** The Build tile's line: what happens now, else what was found or how it is built */
     CharSequence tileLine() {
         if (title == null) return "Rebuild, import again";
-        if (unknown()) return a.getString(R.string.not_supported_yet);
+        if (unknown()) return dev.peanuts.ui.AppLanguage.get(a, R.string.not_supported_yet);
         Library lib = Library.now();
         if (lib != null && lib.building(titleId)) {
             BuildSteps.Now n = BuildSteps.now(a);

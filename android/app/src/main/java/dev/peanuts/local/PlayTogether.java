@@ -96,7 +96,7 @@ public final class PlayTogether {
         TextView title = PUi.text(a, LocalText.PLAY_TOGETHER, 19, R.color.bn_text, 700);
         title.setAccessibilityHeading(true);
         words.addView(title);
-        words.addView(PUi.small(a, LocalText.where(g.name)));
+        words.addView(PUi.small(a, dev.peanuts.ui.AppLanguage.get(a, R.string.local_where, g.name)));
         PUi.add(words, PUi.chip(a, LdnGames.tested(titleId) ? "Tested" : "Not tested yet"), 6, PUi.wrap());
         head.addView(words, PUi.weight());
         box.group(head);
@@ -112,7 +112,8 @@ public final class PlayTogether {
         LocalPage.keys(d[0]);
         // P1's "1 room nearby": a short browse while the sheet shows, this title's rooms of protocol 1 whatever their version (the list says why one cannot be joined)
         RoomBrowser browse = new RoomBrowser(a, rooms -> {
-            String n = LocalText.nearby(RoomBrowser.nearby(rooms, titleId));
+            int count = RoomBrowser.nearby(rooms, titleId);
+            String n = count > 1 ? dev.peanuts.ui.AppLanguage.get(a, R.string.local_nearby, count) : LocalText.nearby(count);
             nearby.setText(n == null ? "" : n);
             nearby.setVisibility(n == null ? View.GONE : View.VISIBLE);
         });
@@ -159,7 +160,7 @@ public final class PlayTogether {
             big.setTextIsSelectable(true);
             PUi.add(code, big, 6);
             PUi.add(code, PUi.small(a, p.wide ? LocalText.CODE_LINE_WIDE : LocalText.CODE_LINE), 8);
-            PUi.add(code, PUi.small(a, LocalText.address(at.host())), 6);
+            PUi.add(code, PUi.small(a, dev.peanuts.ui.AppLanguage.get(a, R.string.local_address, at.host())), 6);
         } else {
             code.addView(PUi.body(a, LocalStart.NO_WIFI));
         }
@@ -177,10 +178,10 @@ public final class PlayTogether {
             TextView ready = PUi.text(a, LocalText.READY_TO_HOST, 18, R.color.bn_text, 700);
             ready.setAccessibilityHeading(true);
             p.side.addView(ready);
-            PUi.add(p.side, PUi.small(a, LocalText.hostNow(play)), 8);
+            PUi.add(p.side, PUi.small(a, LocalText.hostInstructions(play, true, dev.peanuts.ui.AppLanguage.local(a))), 8);
             PUi.add(p.side, PUi.small(a, LocalText.KEEP_ON), 8);
         } else {
-            PUi.add(p.main, PUi.small(a, LocalText.hostSteps(play)), 12);
+            PUi.add(p.main, PUi.small(a, LocalText.hostInstructions(play, false, dev.peanuts.ui.AppLanguage.local(a))), 12);
         }
         PUi.Action start = p.button(p.keys, "A", LocalText.START, PUi.Kind.PRIMARY, Feel.heavy(v -> start(a, p, g, null, p::close)));
         start.setEnabled(at != null);
@@ -194,7 +195,7 @@ public final class PlayTogether {
             RoomCompat.Local here = RoomBrowser.local(a, g.titleId);
             UI.post(() -> {
                 if (!p.d.isShowing()) return;
-                ((TextView) mods.getChildAt(1)).setText(LocalText.modsOn(here.modsOn));
+                ((TextView) mods.getChildAt(1)).setText(here.modsOn <= 0 ? LocalText.modsOn(0) : dev.peanuts.ui.AppLanguage.get(a, R.string.local_mods, here.modsOn));
                 mods.setVisibility(View.VISIBLE);
                 Feel.appeared(mods);
             });
@@ -253,7 +254,7 @@ public final class PlayTogether {
         field.setTextColor(PUi.col(a, R.color.bn_text));
         field.setPadding(PUi.dp(a, 16), 0, PUi.dp(a, 16), 0);
         field.setBackground(PUi.round(PUi.col(a, R.color.bn_bg), PUi.dp(a, 16), PUi.col(a, R.color.bn_banana), PUi.dp(a, 2)));
-        field.setContentDescription(LocalText.CODE_FIELD);
+        field.setContentDescription(dev.peanuts.ui.AppLanguage.text(a, LocalText.CODE_FIELD));
         PUi.add(code, field, 10, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, PUi.dp(a, 54)));
         TextView error = PUi.small(a, "");
         error.setTextColor(PUi.col(a, R.color.bn_danger));
@@ -328,17 +329,17 @@ public final class PlayTogether {
             if (r == null) return;
             shown = r;
             box.removeAllViews();
-            TextView t = PUi.text(a, LocalText.room(r.name), 18, R.color.bn_text, 700);
+            TextView t = PUi.text(a, LocalText.room(r.name, dev.peanuts.ui.AppLanguage.local(a)), 18, R.color.bn_text, 700);
             t.setSingleLine(true);
             t.setEllipsize(TextUtils.TruncateAt.END);
             box.addView(t);
             String game = r.game != null ? r.game : g.name;
-            box.addView(PUi.small(a, game + ", " + LocalText.players(r.count, r.max).toLowerCase(java.util.Locale.ROOT)));
+            box.addView(PUi.small(a, game + ", " + LocalText.players(r.count, r.max, dev.peanuts.ui.AppLanguage.local(a)).toLowerCase(java.util.Locale.ROOT)));
             LocalText.Why why = RoomsView.why(list, r);
             if (r.joinable()) {
                 String version = r.display != null ? r.display : r.here.display;
                 if (version != null) PUi.add(box, LocalPage.check(a, LocalText.SAME_VERSION, version), 12);
-                PUi.add(box, LocalPage.check(a, LocalText.SAME_MODS, LocalText.modsOn(r.here.modsOn)), 8);
+                PUi.add(box, LocalPage.check(a, LocalText.SAME_MODS, r.here.modsOn <= 0 ? LocalText.modsOn(0) : dev.peanuts.ui.AppLanguage.get(a, R.string.local_mods, r.here.modsOn)), 8);
                 if (r.open()) {
                     LinearLayout reached = PUi.add(box, LocalPage.check(a, LocalText.REACHED, LocalText.JUST_NOW), 8);
                     reached.setVisibility(View.GONE);
@@ -346,8 +347,8 @@ public final class PlayTogether {
                         boolean ok = RoomBrowser.reachable(r.host, r.port);
                         UI.post(() -> { if (ok && shown == r) { reached.setVisibility(View.VISIBLE); Feel.appeared(reached); } });
                     }, "pn-local-reach").start();
-                } else PUi.add(box, PUi.small(a, LocalText.notOpen(LdnGames.play(g.titleId), r.name)), 8);   // no probe: nothing answers before it opens
-                PUi.add(box, PUi.small(a, LocalText.joinNow(LdnGames.play(g.titleId), r.name)), 12);
+                } else PUi.add(box, PUi.small(a, LocalText.notOpen(LdnGames.play(g.titleId), r.name, dev.peanuts.ui.AppLanguage.local(a))), 8);   // no probe: nothing answers before it opens
+                PUi.add(box, PUi.small(a, LocalText.joinNow(LdnGames.play(g.titleId), r.name, dev.peanuts.ui.AppLanguage.local(a))), 12);
             } else if (why != null) {
                 PUi.add(box, PUi.text(a, why.title, 15, R.color.bn_text, 600), 12);
                 PUi.add(box, PUi.small(a, why.text), 6);
@@ -409,17 +410,17 @@ public final class PlayTogether {
      * answered just now; false for a room of the list the host's game has not opened yet (nothing answers there before)
      */
     private static void room(Activity a, Game g, View list, RoomsView.Room r, boolean reached, RoomCode.Endpoint to, Runnable closeJoin) {
-        String title = r != null ? LocalText.room(r.name) : LocalText.codeRoom(RoomCode.encode(to.ip, to.port));
-        String sub = r != null ? (r.game != null ? r.game : g.name) + ", " + LocalText.players(r.count, r.max).toLowerCase(java.util.Locale.ROOT) : g.name;
+        String title = r != null ? LocalText.room(r.name, dev.peanuts.ui.AppLanguage.local(a)) : LocalText.codeRoom(RoomCode.encode(to.ip, to.port));
+        String sub = r != null ? (r.game != null ? r.game : g.name) + ", " + LocalText.players(r.count, r.max, dev.peanuts.ui.AppLanguage.local(a)).toLowerCase(java.util.Locale.ROOT) : g.name;
         LocalPage p = new LocalPage(a, title, sub, false);
         LinearLayout card = PUi.card(a);
         if (r != null && r.joinable()) {
             PUi.add(card, LocalPage.check(a, LocalText.SAME_GAME, LocalText.READY), 0);
             String version = r.display != null ? r.display : r.here.display;
             if (version != null) PUi.add(card, LocalPage.check(a, LocalText.SAME_VERSION, version), 12);
-            PUi.add(card, LocalPage.check(a, LocalText.SAME_MODS, LocalText.modsOn(r.here.modsOn)), 12);
+            PUi.add(card, LocalPage.check(a, LocalText.SAME_MODS, r.here.modsOn <= 0 ? LocalText.modsOn(0) : dev.peanuts.ui.AppLanguage.get(a, R.string.local_mods, r.here.modsOn)), 12);
             if (reached) PUi.add(card, LocalPage.check(a, LocalText.REACHED, LocalText.JUST_NOW), 12);
-            else PUi.add(card, PUi.small(a, LocalText.notOpen(LdnGames.play(g.titleId), r.name)), 12);
+            else PUi.add(card, PUi.small(a, LocalText.notOpen(LdnGames.play(g.titleId), r.name, dev.peanuts.ui.AppLanguage.local(a))), 12);
         } else {   // a code: only that the room answered (and what the list knows against it); the game checks the rest at the join
             PUi.add(card, LocalPage.check(a, LocalText.REACHED, LocalText.JUST_NOW), 0);
             LocalText.Why why = r == null ? null : RoomsView.why(list, r);
@@ -430,7 +431,7 @@ public final class PlayTogether {
             PUi.add(card, PUi.small(a, LocalText.CHECKED_AT_JOIN), 12);
         }
         p.main.addView(card, PUi.fill());
-        String[] steps = LocalText.joinSteps(LdnGames.play(g.titleId), r != null ? r.name : null, user(a).name);
+        String[] steps = LocalText.joinSteps(LdnGames.play(g.titleId), r != null ? r.name : null, user(a).name, dev.peanuts.ui.AppLanguage.local(a));
         for (int i = 0; i < steps.length; i++) PUi.add(p.main, LocalPage.step(a, i + 1, null, steps[i], false), i == 0 ? 16 : 8);
         PUi.Action start = p.button(p.keys, "A", LocalText.START, PUi.Kind.PRIMARY, Feel.heavy(v -> start(a, p, g, to, () -> { p.close(); closeJoin.run(); })));
         p.backButton(p.keys);

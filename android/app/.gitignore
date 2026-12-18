@@ -3,6 +3,8 @@ build/
 .cxx/
 out/
 local.properties
+src/themes/ns/local/
+src/themes/ps5/res/raw/
 *.iml
 .idea/
 # PEANUTS: dev/peanuts/build is a source package, not a build dir

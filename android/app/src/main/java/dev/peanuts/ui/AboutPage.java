@@ -378,7 +378,7 @@ final class AboutPage {
         LinearLayout col = new LinearLayout(a);
         col.setOrientation(LinearLayout.VERTICAL);
         col.setPadding(PUi.dp(a, 10), 0, 0, 0);
-        TextView name = PUi.text(a, g.name, 14, R.color.bn_text, 600);
+        TextView name = PUi.text(a, AppLanguage.literal(g.name), 14, R.color.bn_text, 600);
         name.setSingleLine(true);
         name.setEllipsize(TextUtils.TruncateAt.END);
         col.addView(name);

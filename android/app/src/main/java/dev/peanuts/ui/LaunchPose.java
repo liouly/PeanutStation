@@ -8,7 +8,7 @@ package dev.peanuts.ui;
  * nothing moves: everything is at its place and fades in. No Android class: the JVM test drives it (peanuts/tests/test_launch_lift.py).
  */
 final class LaunchPose {
-    static final int LIFT_MS = 130, GROW_MS = 320, GROUND_MS = 180, MARK_AT = 330, MARK_MS = 180, LETTER_AT = 270, END_MS = 510;
+    static final int LIFT_MS = 72, GROW_MS = 378, GROUND_MS = 290, MARK_AT = 300, MARK_MS = 210, LETTER_AT = 270, END_MS = 510;
     /** How far the cover lifts: from the focused tile's 103.5 % to 108 % of its place */
     static final float LIFTED = 1.08f;
     private static final float Z_LOW_DP = 1, Z_HIGH_DP = 12, Z_REST_DP = 6, RISE_DP = 8;
@@ -51,7 +51,8 @@ final class LaunchPose {
         p.radius = t <= LIFT_MS ? f.radius * size / f.size : f.radius * LIFTED + (restRadius - f.radius * LIFTED) * grow;
         p.z = (t <= LIFT_MS ? Z_LOW_DP + (Z_HIGH_DP - Z_LOW_DP) * lift : Z_HIGH_DP + (Z_REST_DP - Z_HIGH_DP) * grow) * density;
         p.cover = 1;
-        p.ground = IN.at(clamp(t / (float) GROUND_MS));
+        float fade = clamp(t / (float) GROUND_MS);
+        p.ground = fade * fade * (3 - 2 * fade);
         p.mark = OUT.at(clamp((t - MARK_AT) / (float) MARK_MS));
         p.rise = RISE_DP * density * (1 - p.mark);
         p.letter = 1 - OUT.at(clamp((t - LETTER_AT) / (float) MARK_MS));

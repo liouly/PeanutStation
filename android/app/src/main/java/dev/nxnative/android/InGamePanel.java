@@ -180,7 +180,7 @@ public final class InGamePanel {
             else if (act == MotionEvent.ACTION_UP || act == MotionEvent.ACTION_CANCEL) downX[0] = -1;
             return true;
         });
-        left.setContentDescription("Open the game menu");
+        left.setContentDescription(dev.peanuts.ui.AppLanguage.get(left.getContext(), R.string.ui_open_the_game_menu));
         left.setFocusable(false);   // never the controller's focus (its default highlight would show over the game)
         left.setDefaultFocusHighlightEnabled(false);
         left.setOnClickListener(v -> openGame(a, false));
@@ -259,7 +259,7 @@ public final class InGamePanel {
     private static View rightHandle(FrameLayout root) {
         for (int i = 0; i < root.getChildCount(); i++) {
             View v = root.getChildAt(i);
-            if ("Open the in-game panel".contentEquals(v.getContentDescription() == null ? "" : v.getContentDescription())) return v;
+            if (v.getId() == R.id.ingame_panel_handle) return v;
         }
         return null;
     }
@@ -707,10 +707,13 @@ public final class InGamePanel {
             for (int i = box.getChildCount() - 1; i >= 0; i--) {
                 View v = box.getChildAt(i);
                 if (!(v instanceof TextView)) continue;
-                String s = String.valueOf(((TextView) v).getText());
+                String s = String.valueOf(dev.peanuts.ui.AppLanguage.source((TextView) v));
                 if (s.equals("Pause the game") || s.equals("Stop the game") || s.equals("Back to the game") || s.startsWith("The game runs on behind this panel")) box.removeViewAt(i);
                 else if (s.equalsIgnoreCase("Panel")) ((TextView) v).setText("Menu");
-                else if (s.startsWith("Pause when the game comes back") && i > 0) box.addView(head(p, "This game"), i);
+                else if (s.startsWith("Pause when the game comes back") && i > 0) {
+                    ((TextView) v).setText(dev.peanuts.ui.AppLanguage.text(v.getContext(), s));
+                    box.addView(head(p, "This game"), i);
+                }
             }
             feelSwitches(p, box);
             layoutSetting(p, box);
@@ -720,7 +723,7 @@ public final class InGamePanel {
                 int i = box.indexOfChild(map);
                 box.removeViewAt(i);
                 View before = i > 0 ? box.getChildAt(i - 1) : null;   // "Next start" with nothing under it
-                if (before instanceof TextView && "Next start".contentEquals(((TextView) before).getText()) && i - 1 == box.getChildCount() - 1) box.removeViewAt(i - 1);
+                if (before instanceof TextView && "Next start".contentEquals(dev.peanuts.ui.AppLanguage.source(((TextView) before))) && i - 1 == box.getChildCount() - 1) box.removeViewAt(i - 1);
             }
         }
         dev.peanuts.ui.PanelPolish.apply(box);
@@ -739,13 +742,13 @@ public final class InGamePanel {
         int at = box.getChildCount();
         for (int i = 0; i < box.getChildCount(); i++) {
             View v = box.getChildAt(i);
-            if (v instanceof TextView && !(v instanceof android.widget.CompoundButton) && "This game".contentEquals(((TextView) v).getText())) { at = i; break; }
+            if (v instanceof TextView && !(v instanceof android.widget.CompoundButton) && "This game".contentEquals(dev.peanuts.ui.AppLanguage.source(((TextView) v)))) { at = i; break; }
         }
         android.widget.CheckBox vib = new android.widget.CheckBox(c), snd = new android.widget.CheckBox(c);
-        vib.setText("Vibrate on each step");
+        vib.setText(dev.peanuts.ui.AppLanguage.text(vib.getContext(), "Vibrate on each step"));
         vib.setChecked(dev.peanuts.ui.MenuFeel.haptics(c));
         vib.setOnCheckedChangeListener((b, on) -> { dev.peanuts.ui.MenuFeel.haptics(c, on); if (on) dev.peanuts.ui.MenuFeel.select(b); });
-        snd.setText("Menu sounds");
+        snd.setText(dev.peanuts.ui.AppLanguage.text(snd.getContext(), "Menu sounds"));
         snd.setChecked(dev.peanuts.ui.MenuFeel.sounds(c));
         snd.setOnCheckedChangeListener((b, on) -> { dev.peanuts.ui.MenuFeel.sounds(c, on); if (on) dev.peanuts.ui.MenuFeel.select(b); });
         box.addView(vib, at);
@@ -755,7 +758,7 @@ public final class InGamePanel {
     }
 
     private static TextView head(SidePanel p, String s) {
-        TextView h = new TextView(p.getContext());
+        TextView h = new dev.peanuts.ui.AppLanguage.Label(p.getContext());
         h.setText(s);
         h.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
         h.setTextSize(15);
@@ -983,14 +986,14 @@ public final class InGamePanel {
             android.widget.RadioButton b = new android.widget.RadioButton(a);
             ids[i] = View.generateViewId();
             b.setId(ids[i]);
-            b.setText(names[i]);
+            b.setText(dev.peanuts.ui.AppLanguage.text(b.getContext(), names[i]));
             g.addView(b);
         }
         int now = dev.peanuts.PeanutsPrefs.menuLayout(a);
         if (now == dev.peanuts.PeanutsPrefs.LAYOUT_BOTTOM && !second) now = dev.peanuts.PeanutsPrefs.LAYOUT_RIGHT;
         g.check(ids[now]);
         box.addView(g);
-        TextView n = new TextView(a);
+        TextView n = new dev.peanuts.ui.AppLanguage.Label(a);
         n.setText(notes[now]);
         n.setTextSize(12);
         n.setTextColor(android.graphics.Color.LTGRAY);

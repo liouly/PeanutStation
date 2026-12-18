@@ -1,5 +1,8 @@
 package dev.peanuts.ingame;
 
+import dev.peanuts.ui.AppLanguage;
+import dev.nxnative.android.R;
+
 import android.content.Context;
 import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
@@ -120,10 +123,10 @@ public final class Rail {
         b.setFocusable(true);
         b.setClickable(true);
         b.setDefaultFocusHighlightEnabled(false);   // the panel's yellow frame alone shows the focus (no grey veil over the button)
-        b.setContentDescription("Back");
+        b.setContentDescription(AppLanguage.text(c, "Back"));
         b.setOnClickListener(v -> back.run());
         head.addView(b, new LinearLayout.LayoutParams(Look.dp(c, 36), Look.dp(c, 32)));
-        title = new TextView(c);
+        title = new dev.peanuts.ui.AppLanguage.Label(c);
         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
         title.setTextColor(Look.TEXT);
         title.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
@@ -185,7 +188,7 @@ public final class Rail {
         item.setFocusable(true);
         item.setClickable(true);
         item.setDefaultFocusHighlightEnabled(false);   // the yellow frame alone, over the peanut block
-        item.setContentDescription(name);
+        item.setContentDescription(AppLanguage.text(c, name));
         item.setId(View.generateViewId());
         return item;
     }
@@ -224,7 +227,7 @@ public final class Rail {
         dot.setColor(Look.TEXT);
         k.setBackground(dot);
         a.addView(k, new LinearLayout.LayoutParams(Look.dp(c, 24), Look.dp(c, 24)));
-        TextView t = new TextView(c);
+        TextView t = new dev.peanuts.ui.AppLanguage.Label(c);
         t.setText(label);
         t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
         t.setTextColor(Look.TEXT);
@@ -234,7 +237,7 @@ public final class Rail {
         a.addView(t);
         a.setFocusable(false);
         a.setClickable(true);
-        a.setContentDescription(label);
+        a.setContentDescription(AppLanguage.text(c, label));
         a.setOnClickListener(v -> run.run());
         head.addView(a, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         action = a;
@@ -324,7 +327,7 @@ public final class Rail {
             int h = itemHeight();
             for (int i = 0; i < names.length; i++) {
                 int k = i;
-                View item = item(iconOf(names[i]), titleOf(names[i]) + " tab, " + (i + 1) + " of " + names.length);
+                View item = item(iconOf(names[i]), AppLanguage.get(c, R.string.panel_tab, AppLanguage.text(c, titleOf(names[i])), i + 1, names.length));
                 item.setOnClickListener(v -> { if (this.show != null && (k != selected || onGame)) pick(k); });
                 items.add(item);
                 if (i == names.length - 1) {   // the menu's own settings, at the bottom of the rail

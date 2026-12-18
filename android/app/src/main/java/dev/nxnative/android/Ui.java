@@ -76,7 +76,7 @@ final class Ui {
     // ---- Text ----
 
     static TextView text(Context c, CharSequence s, float sp, int colorRes, int weight) {
-        TextView t = new TextView(c);
+        TextView t = new dev.peanuts.ui.AppLanguage.Label(c);
         t.setText(s);
         t.setTextSize(sp);
         t.setTextColor(col(c, colorRes));
@@ -122,8 +122,8 @@ final class Ui {
     }
 
     static void status(TextView t, CharSequence s, int colorRes) {
-        t.setText("●  " + s);
-        t.setContentDescription(s);   // the dot is decoration: a screen reader says the state only
+        t.setText("●  " + dev.peanuts.ui.AppLanguage.text(t.getContext(), s));
+        t.setContentDescription(dev.peanuts.ui.AppLanguage.text(t.getContext(), s));   // the dot is decoration: a screen reader says the state only
         t.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);   // the state changes while the screen shows (Checking… → Ready): said when it does
         t.setTextColor(col(t.getContext(), colorRes));
     }
@@ -422,7 +422,7 @@ final class Ui {
      * PRIMARY banana yellow, TONAL the soft tint, SOFT an outline, DANGER red-orange on its tint, QUIET text only in the accent. Disabled ones fade
      */
     static Button button(Context c, CharSequence s, Kind k, View.OnClickListener l) {
-        Button b = new Button(c) {
+        Button b = new dev.peanuts.ui.AppLanguage.Action(c) {
             @Override public void setEnabled(boolean on) { super.setEnabled(on); setAlpha(on ? 1f : 0.42f); }
         };
         b.setText(s);
@@ -473,11 +473,11 @@ final class Ui {
             lp.leftMargin = dp(c, 10);
             addView(label, lp);
             setIcon(drawable);
-            setContentDescription(s);
+            setContentDescription(dev.peanuts.ui.AppLanguage.text(getContext(), s));
             setOnClickListener(l);
         }
 
-        void setText(CharSequence s) { label.setText(s); setContentDescription(s); }
+        void setText(CharSequence s) { label.setText(s); setContentDescription(dev.peanuts.ui.AppLanguage.text(getContext(), s)); }
 
         void setIcon(int drawable) {
             icon.setImageDrawable(drawable == 0 ? null : Ui.icon(getContext(), drawable, textColor(kind)));
@@ -496,7 +496,7 @@ final class Ui {
         v.setImageDrawable(icon(c, drawable, R.color.bn_text));
         v.setScaleType(ImageView.ScaleType.CENTER);
         style(c, v, k, 14);
-        v.setContentDescription(description);
+        v.setContentDescription(dev.peanuts.ui.AppLanguage.text(v.getContext(), description));
         v.setClickable(true);
         v.setFocusable(true);
         v.setOnClickListener(l);
@@ -785,7 +785,7 @@ final class Ui {
         android.text.SpannableString sp = new android.text.SpannableString("●  " + s);
         sp.setSpan(new android.text.style.ForegroundColorSpan(col(t.getContext(), R.color.bn_leaf)), 0, 1, 0);
         t.setText(sp);
-        t.setContentDescription(s);
+        t.setContentDescription(dev.peanuts.ui.AppLanguage.text(t.getContext(), s));
     }
 
     /** A small rounded tag (a row's "Recommended" or "Changed"): the accent on the tint, or with warn the danger colour on the warning tint; both read in light and dark */

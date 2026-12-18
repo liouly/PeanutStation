@@ -1,5 +1,7 @@
 package dev.peanuts.users;
 
+import dev.peanuts.ui.AppLanguage;
+
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Context;
@@ -103,7 +105,7 @@ public final class UsersPage {
         UserFace.rowIcon(a, card.getChildAt(0), "user");
         int miis = MiiStore.load(a.getFilesDir()).size();
         card.addView(new PUi.Setting(a, "", "Miis", Feel.row(v -> a.startActivity(new Intent().setClassName(a.getPackageName(), "dev.peanuts.mii.MiiActivity"))))
-                .value(miis == 0 ? "No Miis yet, shared by every user" : miis == 1 ? "1 Mii, shared by every user" : miis + " Miis, shared by every user").chevron(a).view);
+                .value(miis == 0 ? "No Miis yet, shared by every user" : AppLanguage.get(a, miis == 1 ? R.string.settings_mii_one : R.string.settings_mii_many, miis)).chevron(a).view);
         UserFace.rowIcon(a, card.getChildAt(1), "mii");
         if (tail != null) {
             if (tail.getParent() instanceof ViewGroup) ((ViewGroup) tail.getParent()).removeView(tail);
@@ -155,7 +157,7 @@ public final class UsersPage {
         c.setClickable(true);
         c.setContentDescription(u.name);
         c.addView(UserFace.box(a, u.name, UserPictures.of(a.getFilesDir(), u.uid, index), 84, 14, true));
-        TextView name = PUi.text(a, u.name, 15, R.color.bn_text, 600);
+        TextView name = PUi.text(a, AppLanguage.literal(u.name), 15, R.color.bn_text, 600);
         name.setSingleLine(true);
         name.setEllipsize(android.text.TextUtils.TruncateAt.END);
         name.setPadding(PUi.dp(a, 4), PUi.dp(a, 6), PUi.dp(a, 4), 0);
@@ -226,7 +228,7 @@ public final class UsersPage {
             } else card.addView(row);
         }
         if (users.size() < UsersPort.MAX) {
-            PUi.Setting add = new PUi.Setting(a, "", "Add a user", Feel.button(v -> addUser())).value("Up to " + UsersPort.MAX + ", each with saves of their own");
+            PUi.Setting add = new PUi.Setting(a, "", "Add a user", Feel.button(v -> addUser())).value(AppLanguage.get(a, R.string.settings_user_limit, UsersPort.MAX));
             add.view.setContentDescription("Add a user");
             UserFace.rowIcon(a, add.view, "add");
             card.addView(add.view);
@@ -247,7 +249,7 @@ public final class UsersPage {
         LinearLayout text = new LinearLayout(a);
         text.setOrientation(LinearLayout.VERTICAL);
         text.setPadding(PUi.dp(a, 14), 0, PUi.dp(a, 8), 0);
-        TextView name = PUi.text(a, u.name, open ? 18 : 16, R.color.bn_text, 600);
+        TextView name = PUi.text(a, AppLanguage.literal(u.name), open ? 18 : 16, R.color.bn_text, 600);
         name.setSingleLine(true);
         name.setEllipsize(android.text.TextUtils.TruncateAt.END);
         text.addView(name);
@@ -284,7 +286,7 @@ public final class UsersPage {
         View rename = PUi.button(a, "Rename", PUi.Kind.TONAL, Feel.button(v -> name("Rename", u.name, nn -> { UsersPort.rename(a, u.uid, nn); refresh(); })));
         View saves = mine.isEmpty() ? null : PUi.button(a, "Show saves", PUi.Kind.TONAL, Feel.button(v -> showSaves(u, mine)));   // each game's Saves tab, this user picked
         View switchTo = starts || users.size() < 2 ? null   // the user playing now: games start as them
-                : PUi.button(a, "Switch to " + u.name, PUi.Kind.SOFT, Feel.button(v -> { UsersPort.setDefault(a, u.uid); refresh(); }));
+                : PUi.button(a, AppLanguage.get(a, R.string.settings_user_switch, u.name), PUi.Kind.SOFT, Feel.button(v -> { UsersPort.setDefault(a, u.uid); refresh(); }));
         View remove = u.first() ? null : PUi.button(a, "Remove user", PUi.Kind.DANGER, Feel.button(v -> remove(u)));
         if (wide) {
             buttons(b, picture, rename, saves);
@@ -325,18 +327,18 @@ public final class UsersPage {
         who.setOrientation(LinearLayout.VERTICAL);
         who.setGravity(Gravity.CENTER_HORIZONTAL);
         who.addView(UserFace.box(c, u.name, UserPictures.of(a.getFilesDir(), u.uid, users.indexOf(u)), 160, 22, false));
-        TextView name = PUi.text(c, u.name, 26, R.color.bn_text, 800);
+        TextView name = PUi.text(c, AppLanguage.literal(u.name), 26, R.color.bn_text, 800);
         name.setSingleLine(true);
         name.setEllipsize(android.text.TextUtils.TruncateAt.END);
         name.setGravity(Gravity.CENTER);
         PUi.add(who, name, 10, PUi.wrap());
         List<dev.nxnative.android.UserSaves.Saved> mine = dev.nxnative.android.UserSaves.of(a, u.uid);
         if (u.uid.equals(UsersPort.defaultUid(a)) && users.size() > 1) PUi.add(who, PUi.chip(c, "Playing now"), 6, PUi.wrap());
-        PUi.add(who, PUi.chip(c, savesText(mine.size())), 6, PUi.wrap());
+        PUi.add(who, PUi.chip(c, savesText(c, mine.size())), 6, PUi.wrap());
         root.addView(who, new LinearLayout.LayoutParams(PUi.dp(c, 170), ViewGroup.LayoutParams.WRAP_CONTENT));
         LinearLayout right = new LinearLayout(c);
         right.setOrientation(LinearLayout.VERTICAL);
-        right.addView(PUi.section(c, u.name + "'s saves"));
+        right.addView(PUi.section(c, AppLanguage.get(a, R.string.settings_user_saves, u.name)));
         if (mine.isEmpty()) PUi.add(right, PUi.small(c, "No saves yet. Each game keeps a save for every user."), 8);
         else {
             ScrollView sv = new ScrollView(c);
@@ -344,7 +346,7 @@ public final class UsersPage {
             sv.addView(card);
             for (dev.nxnative.android.UserSaves.Saved s : mine) {
                 View row = new PUi.Setting(c, "", s.name, Feel.row(v -> {
-                    if (!dev.nxnative.android.UserSaves.open(a, s.titleId, u.uid)) dev.peanuts.ui.Toasts.makeText(a, s.name + " is not in the library", Toast.LENGTH_SHORT).show();
+                    if (!dev.nxnative.android.UserSaves.open(a, s.titleId, u.uid)) dev.peanuts.ui.Toasts.makeText(a, AppLanguage.get(a, R.string.settings_not_in_library, s.name), Toast.LENGTH_SHORT).show();
                 })).chevron(c).view;
                 android.graphics.Bitmap icon = android.graphics.BitmapFactory.decodeFile(new java.io.File(dev.peanuts.PeanutsPrefs.iconsDir(c), s.titleId + ".png").getPath());
                 if (icon != null) PUi.tileIcon((TextView) ((LinearLayout) row).getChildAt(0), icon);   // the game's own icon in the row's tile
@@ -363,10 +365,12 @@ public final class UsersPage {
 
     private String meta(UsersPort.User u) {
         if (u.uid.equals(UsersPort.defaultUid(a)) && users.size() > 1) return "Playing now";
-        return savesText(saves(a, u.uid));
+        return savesText(a, saves(a, u.uid));
     }
 
-    static String savesText(int n) { return n == 0 ? "No saves yet" : n == 1 ? "1 save" : n + " saves"; }
+    static String savesText(Context c, int n) {
+        return n == 0 ? "No saves yet" : AppLanguage.get(c, n == 1 ? R.string.settings_save_one : R.string.settings_save_many, n);
+    }
 
     /**
      * How many games of the library keep a save for this user: their folder of each game's save (UserSaves.of: the game's own save folder for the first user, the
@@ -381,11 +385,11 @@ public final class UsersPage {
             for (int i = 0; i < items.length; i++) items[i] = mine.get(i).name + "\n" + dev.nxnative.android.UserSaves.size(dev.nxnative.android.UserSaves.bytes(mine.get(i).dir));
             a.runOnUiThread(() -> {
                 if (a.isFinishing() || a.isDestroyed()) return;
-                AlertDialog d = new dev.peanuts.ui.Sheet(a).setTitle(u.name + "'s saves")
+                AlertDialog d = new dev.peanuts.ui.Sheet(a).setTitle(AppLanguage.get(a, R.string.settings_user_saves, u.name))
                         .setItems(items, (x, w) -> {
                             Feel.picked(x);
                             if (!dev.nxnative.android.UserSaves.open(a, mine.get(w).titleId, u.uid))
-                                dev.peanuts.ui.Toasts.makeText(a, mine.get(w).name + " is not in the library", Toast.LENGTH_SHORT).show();
+                                dev.peanuts.ui.Toasts.makeText(a, AppLanguage.get(a, R.string.settings_not_in_library, mine.get(w).name), Toast.LENGTH_SHORT).show();
                         })
                         .setNegativeButton("Cancel", null).create();
                 Feel.dialog(d);
@@ -396,7 +400,7 @@ public final class UsersPage {
     }
 
     private void remove(UsersPort.User u) {
-        PUi.confirmDanger(a, "Remove " + u.name + "?", "Games no longer offer this user. Their saves stay on the phone: each game's Saves tab shows them as a removed "
+        PUi.confirmDanger(a, AppLanguage.get(a, R.string.settings_user_remove, u.name), "Games no longer offer this user. Their saves stay on the phone: each game's Saves tab shows them as a removed "
                 + "user's, to back up, copy to another user or delete.", "Remove", () -> {
             UsersPort.remove(a, u.uid);
             if (dev.peanuts.online.Nextendo.on()) dev.peanuts.online.OnlineAccount.removed(a, u.uid);   // their Nextendo account: deleted here and revoked (parked: kept as it is)
@@ -491,7 +495,7 @@ public final class UsersPage {
         if (users.size() < 2) return "Asks when there are two or more users";
         if (UsersPrefs.whoMode(a) == WhoPlays.ASK) return "Asks when the app opens and before games from shortcuts";
         UsersPort.User d = find(UsersPort.defaultUid(a));
-        return "Don't ask, " + (d != null ? d.name : users.get(0).name) + " plays";
+        return AppLanguage.get(a, R.string.settings_user_default, d != null ? d.name : users.get(0).name);
     }
 
     private void whoPlays() {

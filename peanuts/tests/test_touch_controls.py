@@ -109,7 +109,7 @@ class Wiring(unittest.TestCase):
         self.assertIn('d.look = Colors.replace(d.look, look);', t)
         self.assertIn('d.look = Colors.replace(d.look, look);', (VIEW.parent / 'TouchColors.java').read_text(encoding='utf-8'))
         # a file of a later revision says what happens to what this version does not use
-        self.assertIn('if (b.revision > Pnc.REVISION) m.append(" Made by a newer Peanuts: what this version does not use is kept and goes out again with Export.");', page)
+        self.assertIn('if (b.revision > Pnc.REVISION) notes.add(AppLanguage.get(this, R.string.touch_import_newer));', page)
         # a .pnc's designs replacing one of the player's own are named before anything changes
         self.assertIn('List<String> designs = Pnc.replacedDesigns(b, prefs().getAll());', page)
 
@@ -190,7 +190,7 @@ class Wiring(unittest.TestCase):
         self.assertIn('"Colors", "For all games", null)', colors)
         # an import (Pnc: a .pnc, an ARMSX2 profile or skin, a RetroArch overlay, a skin) is read and its skins checked before the question, the prefs are
         # written only after yes, and the rows read their values again after it
-        read, ask, keep = page.index('b = Pnc.read(in, screen, wh[0], wh[1]);'), page.index('Ui.confirmDanger(this, title, m.toString(), yes, () -> keep(b));'), page.index('Pnc.edits(b, now, all, folders)')
+        read, ask, keep = page.index('b = Pnc.read(in, screen, wh[0], wh[1]);'), page.index(r'Ui.confirmDanger(this, title, String.join("\n", notes), yes, () -> keep(b));'), page.index('Pnc.edits(b, now, all, folders)')
         self.assertLess(read, page.index('SkinZip.Skin k = skin(root, s.getKey(), s.getValue());   // checked as the skin page checks one'))
         self.assertLess(read, ask)
         self.assertLess(ask, keep)

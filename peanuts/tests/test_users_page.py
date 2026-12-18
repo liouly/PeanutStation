@@ -116,7 +116,7 @@ class OneScreen(unittest.TestCase):
     def test_the_box_is_on_the_page(self):
         users = (USERS / 'UsersPage.java').read_text(encoding='utf-8')
         self.assertIn('View focus = wide ? cardsAndBox() : list();', users)   # a wide screen: cards and the box under them; a phone: the list, the chosen one open
-        for button in ('"Change picture"', '"Rename"', '"Show saves"', '"Switch to " + u.name', '"Remove user"'):
+        for button in ('"Change picture"', '"Rename"', '"Show saves"', 'R.string.settings_user_switch, u.name', '"Remove user"'):
             self.assertIn(button, users[users.index('private View box(UsersPort.User u)'):users.index('private void buttons(')])
         who = (USERS / 'WhoPlaysActivity.java').read_text(encoding='utf-8')
         self.assertIn('col.addView(alwaysHolder, alp);', who)   # Always under the cards, on every screen

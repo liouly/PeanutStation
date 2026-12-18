@@ -225,7 +225,7 @@ public final class ModsTab {
         };
         if (cheats >= SEARCH_FROM) {
             search = new EditText(a);
-            search.setHint("Search " + cheats + " cheats");
+            search.setHint(dev.peanuts.ui.AppLanguage.get(search.getContext(), R.string.cheat_search, cheats));
             search.setSingleLine(true);
             search.setTextSize(14);
             search.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
@@ -323,7 +323,7 @@ public final class ModsTab {
         cl.leftMargin = Math.round(6 * dp);
         line.addView(b.chip, cl);
         col.addView(line);
-        b.desc = new TextView(c);
+        b.desc = new dev.peanuts.ui.AppLanguage.Label(c);
         b.desc.setTextSize(12);
         b.desc.setTextColor(Color.LTGRAY);
         b.desc.setVisibility(View.GONE);
@@ -554,7 +554,7 @@ public final class ModsTab {
     /** A round − or + for touch (not focusable: the controller's left and right step the field) */
     private static TextView stepper(Context c, String sign, View.OnClickListener click) {
         float dp = c.getResources().getDisplayMetrics().density;
-        TextView t = new TextView(c);
+        TextView t = new dev.peanuts.ui.AppLanguage.Label(c);
         t.setText(sign);
         t.setTextSize(18);
         t.setTextColor(TEXT);
@@ -642,7 +642,7 @@ public final class ModsTab {
         Context c = db.getContext();
         long max = CheatValues.max(b.cheat.valueWidth);
         EditText e = new EditText(c);   // the field alone: Sheet puts it in its column, on the panel's edges
-        e.setHint("0 to " + max);   // no message line: in landscape the keyboard leaves room for the title, the field and the buttons only
+        e.setHint(dev.peanuts.ui.AppLanguage.get(e.getContext(), R.string.cheat_range, max));   // no message line: in landscape the keyboard leaves room for the title, the field and the buttons only
         e.setInputType(InputType.TYPE_CLASS_NUMBER);
         e.setImeOptions(EditorInfo.IME_ACTION_DONE | EditorInfo.IME_FLAG_NO_EXTRACT_UI | EditorInfo.IME_FLAG_NO_FULLSCREEN);
         e.setSingleLine(true);
@@ -800,19 +800,19 @@ public final class ModsTab {
         bar.setBackground(bg);
         LinearLayout col = new LinearLayout(c);
         col.setOrientation(LinearLayout.VERTICAL);
-        TextView t = new TextView(c);
+        TextView t = new dev.peanuts.ui.AppLanguage.Label(c);
         t.setText("Restart the game to apply");
         t.setTextSize(13);
         t.setTypeface(Typeface.DEFAULT_BOLD);
         t.setTextColor(0xFF2A1D0C);
         col.addView(t);
-        TextView n = new TextView(c);
+        TextView n = new dev.peanuts.ui.AppLanguage.Label(c);
         n.setText("Save in the game first");
         n.setTextSize(12);
         n.setTextColor(0xFF2A1D0C);
         col.addView(n);
         bar.addView(col, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-        Button go = new Button(c);
+        Button go = new dev.peanuts.ui.AppLanguage.Action(c);
         go.setText("Restart");
         go.setAllCaps(false);
         go.setTextColor(YELLOW);
@@ -846,7 +846,7 @@ public final class ModsTab {
 
     private static TextView chip(Context c, String s) {
         float dp = c.getResources().getDisplayMetrics().density;
-        TextView t = new TextView(c);
+        TextView t = new dev.peanuts.ui.AppLanguage.Label(c);
         t.setText(s);
         t.setTextSize(11);
         t.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
@@ -862,7 +862,7 @@ public final class ModsTab {
 
     /** A heading as SidePanel.head makes it (PanelPolish gives it the panel's heading look) */
     private static TextView head(Context c, String s) {
-        TextView h = new TextView(c);
+        TextView h = new dev.peanuts.ui.AppLanguage.Label(c);
         h.setText(s);
         h.setTypeface(Typeface.DEFAULT_BOLD);
         h.setTextSize(15);
@@ -872,7 +872,7 @@ public final class ModsTab {
 
     /** A note as SidePanel.note makes it */
     private static TextView note(Context c, String s) {
-        TextView n = new TextView(c);
+        TextView n = new dev.peanuts.ui.AppLanguage.Label(c);
         n.setText(s);
         n.setTextSize(12);
         n.setTextColor(Color.LTGRAY);
@@ -893,7 +893,7 @@ public final class ModsTab {
             TextView g = chip(c, x[0]);
             g.setTextColor(TEXT);
             l.addView(g);
-            TextView t = new TextView(c);
+            TextView t = new dev.peanuts.ui.AppLanguage.Label(c);
             t.setText(x[1]);
             t.setTextSize(11);
             t.setTextColor(QUIET);

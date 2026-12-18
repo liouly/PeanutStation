@@ -17,9 +17,13 @@ UP = APP / 'main/java/dev/nxnative/android'
 @unittest.skipUnless(shutil.which('javac') and shutil.which('java'), 'no JDK')
 class Jvm(unittest.TestCase):
     def test_jvm(self):
+        if __package__:
+            from .ui_resources import resource_source
+        else:
+            from ui_resources import resource_source
         with tempfile.TemporaryDirectory(prefix='settingssearch_') as t:
-            subprocess.run(['javac', '-encoding', 'UTF-8', '-Xlint:all', '-Werror', '-d', t] + [str(UI / f) for f in ('SettingsSections.java', 'DeviceScreens.java', 'SettingsHelp.java', 'SettingsSearch.java')]
-                           + [str(APP / 'jvmtest/java/dev/peanuts/ui/SettingsSearchJvmTest.java')], check=True)
+            subprocess.run(['javac', '-encoding', 'UTF-8', '-Xlint:all', '-Werror', '-d', t] + [str(UI / f) for f in ('SettingsSections.java', 'DeviceScreens.java', 'SettingsHelp.java', 'GameHelp.java', 'SettingsSearch.java', 'UiWords.java', 'SettingsText.java')]
+                           + [str(APP / 'jvmtest/java/dev/peanuts/ui/SettingsSearchJvmTest.java'), str(resource_source(t))], check=True)
             r = subprocess.run(['java', '-cp', t, 'dev.peanuts.ui.SettingsSearchJvmTest'], capture_output=True, text=True)
             self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
             self.assertRegex(r.stdout, r'^ok \d+')

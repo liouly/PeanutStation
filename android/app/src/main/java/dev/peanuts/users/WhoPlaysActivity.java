@@ -193,7 +193,7 @@ public final class WhoPlaysActivity extends Activity {
         TextView n = PUi.text(this, u.name, 18, R.color.bn_text, 700);
         n.setPadding(0, PUi.dp(this, 6), 0, 0);
         c.addView(n, PUi.wrap());
-        c.addView(PUi.small(this, game == null ? UsersPage.savesText(UsersPage.saves(this, u.uid)) : hasSave(u.uid) ? "Has a save" : "No save yet"), PUi.wrap());
+        c.addView(PUi.small(this, game == null ? UsersPage.savesText(this, UsersPage.saves(this, u.uid)) : hasSave(u.uid) ? "Has a save" : "No save yet"), PUi.wrap());
         cards.put(u.uid, c);
         if (u.uid.equals(picked)) { c.setScaleX(1.035f); c.setScaleY(1.035f); }
         c.setOnFocusChangeListener((v, has) -> { if (has) pick(u.uid); });
@@ -290,7 +290,7 @@ public final class WhoPlaysActivity extends Activity {
         text.addView(n);
         LinearLayout chips = new LinearLayout(c);
         chips.setPadding(0, PUi.dp(c, 8), 0, 0);
-        chips.addView(PUi.chip(c, UsersPage.savesText(UsersPage.saves(c, u.uid))));
+        chips.addView(PUi.chip(c, UsersPage.savesText(c, UsersPage.saves(c, u.uid))));
         text.addView(chips);
         card.addView(text, PUi.weight());
         col.addView(card, PUi.fill());

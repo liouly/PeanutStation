@@ -1,5 +1,7 @@
 package dev.peanuts.local;
 
+import dev.nxnative.android.R;
+
 /**
  * Peanuts Local's texts (CONTRACT C8, DESIGN 6, the canvas boards P1 to P10, T3 and T4), in one place for the Play together sheet, its pages, the rooms list and
  * the in-game Players tab. Where the shown words differ from the reach sentence's, the shown ones are used. Plain Java: LocalTextJvmTest.
@@ -29,6 +31,36 @@ public final class LocalText {
 
     /** "Lena's room" */
     public static String room(String hostName) { return hostName + "'s room"; }
+
+    @FunctionalInterface
+    public interface Strings { String get(int id, Object... args); }
+
+    public static String room(String hostName, Strings text) { return text.get(R.string.local_room, hostName); }
+
+    public static String players(int count, int max, Strings text) {
+        return max <= 0 ? text.get(R.string.ui_room_not_open_yet) : text.get(R.string.local_players, count, max);
+    }
+
+    private static String localMode(String[] play, Strings text) {
+        return play == null ? text.get(R.string.local_mode) : text.get(R.string.local_named_mode, play[0], play[1]);
+    }
+
+    public static String hostInstructions(String[] play, boolean wide, Strings text) {
+        return text.get(wide ? R.string.local_host_wide : R.string.local_host_steps, localMode(play, text));
+    }
+
+    public static String joinNow(String[] play, String host, Strings text) {
+        return text.get(R.string.local_join_now, localMode(play, text), room(host == null ? text.get(R.string.ui_host) : host, text));
+    }
+
+    public static String[] joinSteps(String[] play, String host, String me, Strings text) {
+        return new String[] {text.get(R.string.ui_start_the_game_here), text.get(R.string.local_join_find, localMode(play, text)),
+                text.get(R.string.local_join_pick, room(host == null ? text.get(R.string.ui_host) : host, text), me)};
+    }
+
+    public static String notOpen(String[] play, String host, Strings text) {
+        return text.get(R.string.local_wait, host, localMode(play, text));
+    }
 
     // ---- P1: the sheet ----
 
@@ -117,6 +149,34 @@ public final class LocalText {
      */
     public static Why why(RoomCompat compat, String host, String game, boolean inLibrary, boolean built, String theirs, String ours, int count, int max,
                           boolean newer) {
+        return why(compat, host, game, inLibrary, built, theirs, ours, count, max, newer, null);
+    }
+
+    public static Why why(RoomCompat compat, String host, String game, boolean inLibrary, boolean built, String theirs, String ours, int count, int max,
+                          boolean newer, Strings text) {
+        if (text != null) {
+            String title = game == null ? text.get(R.string.local_this_game) : game;
+            switch (compat) {
+                case OTHER_PROTOCOL:
+                    return newer ? new Why(text.get(R.string.local_old), text.get(R.string.ui_update_peanuts_on_this_device_then_join), false)
+                            : new Why(text.get(R.string.local_host_old), text.get(R.string.ui_the_host_needs_to_update_peanuts_first), false);
+                case OTHER_GAME:
+                case NOT_BUILT:
+                    if (compat == RoomCompat.NOT_BUILT || (inLibrary && !built))
+                        return new Why(text.get(R.string.local_build, title), text.get(R.string.local_build_note), false);
+                    if (!inLibrary) return new Why(text.get(R.string.local_missing, title), text.get(R.string.ui_everyone_in_a_room_needs_the_game_add_it), false);
+                    return new Why(text.get(R.string.local_other_game, title), text.get(R.string.local_other_note), false);
+                case OTHER_VERSION:
+                    boolean known = theirs != null && ours != null && !theirs.equals(ours);
+                    return new Why(text.get(R.string.ui_other_version), (known ? text.get(R.string.local_version_detail, theirs, ours) : "")
+                            + text.get(R.string.local_versions), false);
+                case OTHER_MODS:
+                    return new Why(text.get(R.string.local_diff_mods), text.get(R.string.ui_everyone_in_a_room_needs_the_same_mods_and), false);
+                default:
+                    return max > 0 && count >= max ? new Why(text.get(R.string.local_full),
+                            text.get(R.string.local_full_note, players(count, max, text)), false) : null;
+            }
+        }
         String room = room(host), what = game != null ? game : "this game";
         switch (compat) {
             case OTHER_PROTOCOL:

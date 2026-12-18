@@ -83,7 +83,7 @@ class Page(unittest.TestCase):
         card = read('ScreensCard.java')
         self.assertIn('SettingsPage.toGroup(b.group)', card)
         self.assertIn('t.setFocusable(true);', card, 'a controller reaches each screen')
-        self.assertIn('t.setContentDescription(b.says', card)
+        self.assertIn('t.setContentDescription(SettingsText.screenDescription(AppLanguage.words(c), AppLanguage.chinese(c), b))', card)
         to = body(read('SettingsPage.java'), 'static void toGroup(String group) {')
         self.assertIn('flash(card);', to)
         self.assertIn('firstClickable(card)', to)

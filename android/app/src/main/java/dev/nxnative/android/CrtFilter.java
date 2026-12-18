@@ -1,5 +1,7 @@
 package dev.nxnative.android;
 
+import dev.peanuts.ui.AppLanguage;
+
 import android.content.Context;
 import android.widget.LinearLayout;
 import android.widget.RadioButton;
@@ -53,12 +55,12 @@ final class CrtFilter {
     /** The in-game panel's rows (Display tab, under its "CRT filter" heading): one choice, applied at once and kept for this game */
     static void rows(Context c, LinearLayout box, String titleId) {
         RadioGroup g = new RadioGroup(c);
-        for (int i = 0; i < MODES.length; i++) { RadioButton b = new RadioButton(c); b.setText(MODES[i]); b.setId(3400 + i); g.addView(b); if (i == mode(c, titleId)) b.setChecked(true); }
+        for (int i = 0; i < MODES.length; i++) { RadioButton b = new RadioButton(c); b.setText(AppLanguage.text(c, MODES[i])); b.setId(3400 + i); g.addView(b); if (i == mode(c, titleId)) b.setChecked(true); }
         g.setOnCheckedChangeListener((gr, id) -> mode(c, titleId, id - 3400));
         box.addView(g);
         if (dev.peanuts.CompanionCrt.supported()) {   // the bottom screen's companion page, live (dev.peanuts.CompanionPage follows it)
             android.widget.CheckBox b = new android.widget.CheckBox(c);
-            b.setText("Also on the bottom screen (the companion)");
+            b.setText(AppLanguage.get(c, R.string.crt_second_display));
             b.setChecked(bottom(c));
             b.setOnCheckedChangeListener((v, on) -> bottom(c, on));
             box.addView(b);

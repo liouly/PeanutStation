@@ -9,6 +9,8 @@ import android.widget.RadioButton;
 import android.widget.RadioGroup;
 import android.widget.SeekBar;
 import android.widget.TextView;
+import dev.nxnative.android.R;
+import dev.peanuts.ui.AppLanguage;
 
 import java.util.Arrays;
 import java.util.HashSet;
@@ -16,7 +18,7 @@ import java.util.Set;
 
 /**
  * PEANUTS: the overlay's preset, style, position, size and bottom-stats choices under Overlay.rows, drawn as the picture's rows are (segmented choices, a size slider). A preset ticks the item switches that Overlay.rows already put
- * in the same box (found by their text), so upstream's own listeners write the preferences and the sheet shows it.
+ * in the same box (found by their preference keys), so upstream's own listeners write the preferences and the sheet shows it.
  */
 public final class HudSettings {
     private HudSettings() {}
@@ -35,7 +37,7 @@ public final class HudSettings {
             {"memory", "Memory: the game's and the phone's"},
             {"power", "Power draw (W)"},
     };
-    private static final String MASTER = "Show the overlay over the game";
+    private static final String MASTER = "master";
 
     /** The preset the row names before the player picked one: every item is on until then (Prefs.overlayItem and Hud.item default to true), which is Full */
     static final String DEFAULT_PRESET = "full";
@@ -100,7 +102,8 @@ public final class HudSettings {
         java.util.List<View> itemBoxes = new java.util.ArrayList<>();
         for (int i = 0; i < box.getChildCount(); i++) {
             View v = box.getChildAt(i);
-            if (v instanceof CheckBox && !String.valueOf(((CheckBox) v).getText()).startsWith(MASTER)) itemBoxes.add(v);
+            Object key = v.getTag(R.id.overlay_setting_key);
+            if (v instanceof CheckBox && key != null && !MASTER.equals(key)) itemBoxes.add(v);
         }
         for (View v : itemBoxes) box.removeView(v);
         // Style before Preset: a preset's items depend on the style (pillItems)
@@ -127,13 +130,12 @@ public final class HudSettings {
             boolean custom = "custom".equals(Hud.preset(p)), noDot = !"classic".equals(Hud.style(p));
             int on = 0, shown = 0;
             for (View v : itemBoxes) {
-                String text = String.valueOf(((CheckBox) v).getText());
-                boolean dot = noDot && LABELS[1][1].equals(text);
+                boolean dot = noDot && "throttle".equals(v.getTag(R.id.overlay_setting_key));
                 v.setVisibility(custom && open[0] && !dot ? View.VISIBLE : View.GONE);
                 if (!dot) { shown++; if (((CheckBox) v).isChecked()) on++; }
             }
             itemsRow.setVisibility(custom ? View.VISIBLE : View.GONE);
-            count[0].setText(on + " of " + shown + (open[0] ? " \u25BE" : " \u25B8"));
+            count[0].setText(AppLanguage.get(c, R.string.panel_item_count, on, shown) + (open[0] ? " \u25BE" : " \u25B8"));
         };
         sync[0].run();
         syncTag(c, p, box);
@@ -149,9 +151,9 @@ public final class HudSettings {
         int cur = p.getInt(Hud.SCALE, 100), at = 1;
         for (int i = 0; i < SIZES.length; i++) if (SIZES[i] == cur) at = i;
         bar.setProgress(at);
-        label.setText("Size " + SIZES[at] + " %");
+        label.setText(AppLanguage.get(c, R.string.panel_size, SIZES[at]));
         bar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
-            @Override public void onProgressChanged(SeekBar s, int v, boolean user) { label.setText("Size " + SIZES[v] + " %"); p.edit().putInt(Hud.SCALE, SIZES[v]).apply(); }
+            @Override public void onProgressChanged(SeekBar s, int v, boolean user) { label.setText(AppLanguage.get(c, R.string.panel_size, SIZES[v])); p.edit().putInt(Hud.SCALE, SIZES[v]).apply(); }
             @Override public void onStartTrackingTouch(SeekBar s) {}
             @Override public void onStopTrackingTouch(SeekBar s) {}
         });
@@ -163,7 +165,7 @@ public final class HudSettings {
     private static void syncTag(Context c, SharedPreferences p, LinearLayout box) {
         for (int i = 0; i < box.getChildCount(); i++) {
             View v = box.getChildAt(i);
-            if (v instanceof CheckBox && "Build tag".equals(String.valueOf(((CheckBox) v).getText()))) tagBox(p, (CheckBox) v, Hud.tagOn(c), "pill".equals(Hud.style(p)));
+            if (v instanceof CheckBox && "tag".equals(v.getTag(R.id.overlay_setting_key))) tagBox(p, (CheckBox) v, Hud.tagOn(c), "pill".equals(Hud.style(p)));
         }
     }
 
@@ -185,7 +187,7 @@ public final class HudSettings {
         float textPx = 14 * dp;
         for (int i = 0; i < box.getChildCount(); i++) {
             View v = box.getChildAt(i);
-            if (v instanceof CheckBox && String.valueOf(((CheckBox) v).getText()).startsWith(MASTER)) { textColor = ((CheckBox) v).getCurrentTextColor(); textPx = ((CheckBox) v).getTextSize(); break; }
+            if (v instanceof CheckBox && MASTER.equals(v.getTag(R.id.overlay_setting_key))) { textColor = ((CheckBox) v).getCurrentTextColor(); textPx = ((CheckBox) v).getTextSize(); break; }
         }
         LinearLayout row = new LinearLayout(c);
         row.setOrientation(LinearLayout.HORIZONTAL);
@@ -197,7 +199,7 @@ public final class HudSettings {
         TextView name = new TextView(c), val = new TextView(c);
         for (TextView t : new TextView[] {name, val}) { t.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, textPx); t.setSingleLine(true); }
         name.setTextColor(textColor);
-        name.setText("Items");
+        name.setText(AppLanguage.text(c, "Items"));
         val.setTextColor(0xFFFFD54F);   // the panel's accent (SidePanel.FOCUS)
         row.addView(name, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
         row.addView(val, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT));
@@ -217,7 +219,7 @@ public final class HudSettings {
     private static void choice(Context c, LinearLayout box, String title, String[] names, String[] values, Cur cur, Pick pick, int id) {
         if (title != null) {
             TextView t = new TextView(c);
-            t.setText(title);
+            t.setText(AppLanguage.text(c, title));
             box.addView(t);
         }
         RadioGroup g = new RadioGroup(c);
@@ -226,7 +228,7 @@ public final class HudSettings {
         for (int i = 0; i < names.length; i++) {
             RadioButton b = new RadioButton(c);
             b.setId(id + i);
-            b.setText(names[i]);
+            b.setText("full".equals(values[i]) ? AppLanguage.get(c, R.string.hud_preset_full) : AppLanguage.text(c, names[i]));
             g.addView(b);
         }
         g.check(id + at);
@@ -242,10 +244,10 @@ public final class HudSettings {
             View v = box.getChildAt(i);
             if (!(v instanceof CheckBox)) continue;
             CheckBox b = (CheckBox) v;
-            String text = String.valueOf(b.getText());
-            if (text.startsWith(MASTER)) { b.setChecked(true); continue; }
+            Object key = b.getTag(R.id.overlay_setting_key);
+            if (MASTER.equals(key)) { b.setChecked(true); continue; }
             // under the pill, only Full turns the build tag on (Hud.tagOn: off by default there)
-            for (String[] l : LABELS) if (l[1].equals(text)) {
+            for (String[] l : LABELS) if (l[0].equals(key)) {
                 boolean want = on.contains(l[0]) && !(pill && "tag".equals(l[0]) && !"full".equals(preset));
                 if ("tag".equals(l[0])) tagBox(p, b, want, pill); else b.setChecked(want);
             }

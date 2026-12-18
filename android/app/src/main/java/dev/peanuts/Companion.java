@@ -259,7 +259,7 @@ public final class Companion {
      */
     private static void cover(Activity game) {
         if (stopped || away || game.isFinishing() || game.isDestroyed()) return;
-        if (!(tvRun && Screens.onTv(game))) {
+        if (!((tvRun || PeanutsPrefs.tvBlackout(game)) && Screens.onTv(game))) {
             if (screenUp && !screenPage) { screenUp = false; CompanionScreen.close(); Log.i(TAG, "the game is on a screen of the device again: the black screen goes"); }
             return;
         }
@@ -459,14 +459,30 @@ public final class Companion {
             }
             @Override public void onDisplayRemoved(int id) {
                 Log.i(TAG, "display " + id + " went away");
+                boolean resumeTask = id == home && screenUp && !screenPage && CompanionScreen.inFront()
+                        && PeanutsPrefs.tvBlackout(game);
                 if (id == home && screenUp) { screenUp = false; CompanionScreen.close(); Log.i(TAG, "the game's display went away: the built-in screen is cleared before Android moves the game there"); }   // the black screen, or the page (shown again where it belongs, below)
                 if (id == home) home = Display.INVALID_DISPLAY;   // the clip-on screen or the TV came off: the game stays where Android puts it (the built-in display)
+                if (resumeTask) {
+                    // Some systems migrate the task behind the Android launcher. Keep the running instance.
+                    try {
+                        for (android.app.ActivityManager.AppTask task : game.getSystemService(android.app.ActivityManager.class).getAppTasks()) {
+                            if (task.getTaskInfo().taskId == game.getTaskId()) { task.moveToFront(); break; }
+                        }
+                    } catch (RuntimeException gone) { Log.w(TAG, "Game task unavailable after disconnect", gone); }
+                }
                 if (allowed && shown != null && shown.getDisplay().getDisplayId() == id) { shown = null; show(game, gameName, dm); }
                 if (!allowed) { GameScreen.close(); if (!away) openPage(game); }
                 CompanionBeside.update();   // the TV that had the companion went: beside the game again at once
                 ui.postDelayed(() -> { if (decidingGame == game) place(game); }, DISPLAY_SETTLE_MS);   // Android moves the game's task off that display: CompanionScreen must not stay under it
             }
-            @Override public void onDisplayChanged(int id) {}
+            @Override public void onDisplayChanged(int id) {
+                if (!PeanutsPrefs.tvBlackout(game) || id != home) return;
+                Display output = dm.getDisplay(id);
+                if (output == null || !output.isValid() || output.getState() == Display.STATE_OFF) {
+                    if (screenUp && !screenPage) { screenUp = false; CompanionScreen.close(); }
+                } else if (Screens.onTv(game)) cover(game);
+            }
         };
         dm.registerDisplayListener(listener, null);
         listenerDm = dm;
@@ -580,6 +596,7 @@ public final class Companion {
     /** Where the companion goes: with Companion on a TV (#1087) a TV or monitor while the game is on a screen of the device, else {@link #secondDisplay} */
     private static Display companionDisplay(Activity game, DisplayManager dm) {
         Display tv = companionOnTv(game) && !Screens.onTv(game) ? Screens.tv(game, displayOf(game)) : null;
+        if (PeanutsPrefs.tvBlackout(game) && Screens.onTv(game)) return Screens.deviceScreen(game, dm, displayOf(game));
         return tv != null ? tv : secondDisplay(game, dm);
     }
 

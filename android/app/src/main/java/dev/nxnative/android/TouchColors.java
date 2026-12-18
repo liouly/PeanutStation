@@ -1,5 +1,7 @@
 package dev.nxnative.android;
 
+import dev.peanuts.ui.AppLanguage;
+
 import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
@@ -82,7 +84,7 @@ public final class TouchColors extends Activity {
         for (Map.Entry<String, ControlsDoc.Look> e : designs().entrySet())
             mine.addView(TouchPage.row(this, "prism", e.getKey(), null, v -> new dev.peanuts.ui.Sheet(this).setTitle(e.getKey())
                     .setPositiveButton("Use", (d, b) -> use(e.getValue()))
-                    .setNeutralButton("Delete", (d, b) -> Ui.confirmDanger(this, "Delete " + e.getKey() + "?", "The design goes. The colors in use stay.", "Delete", () -> {
+                    .setNeutralButton("Delete", (d, b) -> Ui.confirmDanger(this, AppLanguage.get(this, R.string.touch_delete_named, e.getKey()), "The design goes. The colors in use stay.", "Delete", () -> {
                         LinkedHashMap<String, ControlsDoc.Look> ds = designs();
                         ds.remove(e.getKey());
                         prefs().edit().putString("designs", Colors.writeDesigns(ds)).commit();
@@ -144,7 +146,7 @@ public final class TouchColors extends Activity {
     private void saveDesign() {
         EditText name = new EditText(this);
         name.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
-        name.setHint("Name");
+        name.setHint(AppLanguage.get(this, R.string.ui_name));
         name.setSingleLine();
         new dev.peanuts.ui.Sheet(this).setTitle("Save these colors").setView(name)
                 .setPositiveButton("Save", (d, b) -> {

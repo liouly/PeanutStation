@@ -19,7 +19,9 @@ import android.view.View;
  * it is a still picture. Home's two ({@link #stopWhenIdle}) also stand still 15 s after the last input and move again on the next (dev.peanuts.ui.Ambient).
  * One banana bitmap is drawn per tile: no allocation per frame.
  */
-public final class BananaBackgroundView extends View implements Choreographer.FrameCallback, dev.peanuts.ui.Ambient.Sleeper {
+public final class BananaBackgroundView extends android.widget.FrameLayout implements Choreographer.FrameCallback, dev.peanuts.ui.Ambient.Sleeper {
+    private final dev.peanuts.ui.TideView tide;
+    public dev.peanuts.ui.TideView particles() { return tide; }
     private static final long POP_MS = 260, RESPAWN_MS = 5000, GROW_MS = 380;   // a popped banana bursts, stays away 5 s, then grows back
     private static final int SHARDS = 7;                                          // peel flecks flying out of a burst
     private static final long MIN_FRAME_NS = 15_000_000L;          // at most ~60 redraws a second on 90 / 120 Hz panels
@@ -37,6 +39,13 @@ public final class BananaBackgroundView extends View implements Choreographer.Fr
 
     public BananaBackgroundView(Context c) {
         super(c);
+        tide = dev.peanuts.ui.Themes.ps5(c) ? new dev.peanuts.ui.TideView(c) : null;
+        if (tide == null) setWillNotDraw(false);
+        else {
+            addView(tide, new LayoutParams(-1, -1));
+            tide.blurred(true);
+            tide.resumed(true);
+        }
         density = getResources().getDisplayMetrics().density;
         boolean night = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
         baseAlpha = night ? 40 : 72;   // low contrast: text and buttons stay readable
@@ -47,6 +56,7 @@ public final class BananaBackgroundView extends View implements Choreographer.Fr
 
     /** Animates while true and the system's animations are on (Settings: remove animations / animator duration scale 0 = still). */
     public void setRunning(boolean on) {
+        if (tide != null) { tide.resumed(on); return; }
         wanted = on;
         update();
     }
@@ -174,6 +184,7 @@ public final class BananaBackgroundView extends View implements Choreographer.Fr
     }
 
     @Override protected void onDraw(Canvas canvas) {
+        if (tide != null) return;
         if (dev.peanuts.ui.Backdrop.draw(this, canvas)) return;   // PEANUTS: the chosen theme's background (dev.peanuts.ui.Backdrop); Classic draws on here
         int w = getWidth(), h = getHeight();
         if (w == 0 || h == 0) return;

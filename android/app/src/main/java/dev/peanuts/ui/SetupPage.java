@@ -131,6 +131,8 @@ final class SetupPage {
         holdPageFocus(box);
         watchFocus(a);
         Step s = current(a);
+        if (a instanceof dev.nxnative.android.MainActivity)
+            ((dev.nxnative.android.MainActivity) a).consoleBackground(s == Step.WELCOME);
         SetupSteps.State st = state(a);
         android.content.res.Configuration cf = a.getResources().getConfiguration();
         boolean wide = cf.screenWidthDp >= WIDE_DP && cf.screenWidthDp > cf.screenHeightDp;   // side by side on a landscape screen; a tablet held upright stacks, as a phone
@@ -391,12 +393,22 @@ final class SetupPage {
             bl.setMarginEnd(PUi.dp(a, 10));
             head.addView(back, bl);
         }
-        head.addView(PUi.section(a, over));
+        TextView caption = PUi.section(a, over);
+        if (s == Step.WELCOME) caption.setTextColor(0xffffd598);
+        head.addView(caption);
+        head.addView(new android.widget.Space(a), new LinearLayout.LayoutParams(0,1,1));
+        head.addView(PUi.button(a, AppLanguage.get(a, R.string.ui_apps), PUi.Kind.TONAL, v -> LauncherMode.menu(a)));
         PUi.add(page, head, s == Step.WELCOME || wide ? 0 : 14);
         TextView q = PUi.text(a, question(a, s), s == Step.WELCOME ? 34 : 28, R.color.bn_text, 800);
         q.setAccessibilityHeading(true);
+        if (s == Step.WELCOME) q.setTextColor(Color.WHITE);
         PUi.add(page, q, 4);
-        PUi.add(page, PUi.text(a, line(a, s, st), 15, R.color.bn_text_2, 400), 8);
+        TextView summary = PUi.text(a, line(a, s, st), 15, R.color.bn_text_2, 400);
+        if (s == Step.WELCOME) {
+            summary.setTextColor(0xfff4f7ff);
+            summary.setShadowLayer(6,0,2,0xff030710);
+        }
+        PUi.add(page, summary, 8);
         LinearLayout body = new LinearLayout(a);
         body.setOrientation(LinearLayout.VERTICAL);
         PUi.add(page, body, 16, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
@@ -424,6 +436,7 @@ final class SetupPage {
         if (s == Step.DONE && wide) page.addView(new View(a), 0, new LinearLayout.LayoutParams(1, 0, 1));   // the end's words in the middle, as the welcome's
         if (s == Step.WELCOME) {
             TextView foot = PUi.text(a, "Keys, firmware and folders stay on this device.", 12, R.color.bn_text_2, 400);
+            foot.setTextColor(0xffd4dfef);
             if (!wide) foot.setGravity(Gravity.CENTER);
             PUi.add(page, foot, 12, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
             if (wide) page.addView(new View(a), new LinearLayout.LayoutParams(1, 0, 1));
@@ -440,7 +453,8 @@ final class SetupPage {
             default: {
                 int n = gamesFound();
                 Library lib = Library.now();
-                return n > 0 ? count(n, "game") + " found" : lib != null && lib.scanningNow() ? "Looking for your games" : "Your games are set up";
+                if (n > 0) return AppLanguage.get(a, n == 1 ? R.string.setup_game : R.string.setup_games, n);
+                return lib != null && lib.scanningNow() ? "Looking for your games" : "Your games are set up";
             }
         }
     }
@@ -453,12 +467,17 @@ final class SetupPage {
             case FIRMWARE: return "Games take their fonts from it, Miis their parts. The same version as your keys.";
             case GAMES: return "Every folder with NSP, NSZ, XCI, XCZ, .nup files or dump folders. Add each place you keep games.";
             default:
-                return "In " + count(st.gameFolders, "game folder") + (st.addonFolders > 0 ? ", with " + count(st.addonFolders, "update and DLC folder") : "")
-                        + ". Anything here can be changed later in Settings.";
+                String folders = AppLanguage.get(a, st.gameFolders == 1 ? R.string.setup_folder : R.string.setup_folders, st.gameFolders);
+                String addons = st.addonFolders > 0 ? AppLanguage.get(a,
+                        st.addonFolders == 1 ? R.string.setup_addon : R.string.setup_addons, st.addonFolders) : "";
+                return AppLanguage.get(a, R.string.setup_summary, folders, addons);
         }
     }
 
     private static void welcome(Activity a, LinearLayout body, List<View> buttons) {
+        View language = link(a, "language", AppLanguage.get(a, R.string.language_picker), v -> AppLanguage.choose(a));
+        language.setBackground(PUi.ripple(a, PUi.round(PUi.col(a, R.color.bn_card), PUi.dp(a, 12), 0, 0)));
+        body.addView(language, PUi.wrap());
         buttons.add(primary = main(a, "Set up", null, v -> go(a, SetupSteps.next(Step.WELCOME))));
     }
 
@@ -780,7 +799,7 @@ final class SetupPage {
         PUi.add(c, PUi.text(a, line, 13, R.color.bn_text_2, 400), 2);
         c.setFocusable(true);
         c.setClickable(true);
-        c.setContentDescription(title + ", " + line);
+        c.setContentDescription(AppLanguage.text(a, title) + ", " + AppLanguage.text(a, line));
         c.setOnClickListener(Haptics.on(Haptics.Word.TICK, l));
         c.setTag("choice:" + title);
         return c;

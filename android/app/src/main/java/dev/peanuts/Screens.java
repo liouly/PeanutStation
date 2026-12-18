@@ -42,6 +42,11 @@ public final class Screens {
     public static void startGame(Activity launcher, Intent intent) {
         if (dev.peanuts.users.WhoPlaysActivity.ask(launcher, intent)) return;   // Who's playing? first, with two or more users (Settings › Users); it starts the game
         int own = displayOf(launcher);
+        if (PeanutsPrefs.tvBlackout(launcher)) {
+            // Keep the game in its own task so a display connected mid-game can take it.
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            if (onTv(launcher)) intent.putExtra(TV, true);
+        }
         Display tv = PeanutsPrefs.tvPlay(launcher) && role(launcher, launcher.getDisplay()) != ScreenRole.TV ? tv(launcher, own) : null;
         if (tv != null && startOn(launcher, new Intent(intent).putExtra(TV, true), tv.getDisplayId())) {
             Log.i(Companion.TAG, "the game starts on the TV or monitor: " + describe(launcher, tv));
@@ -57,7 +62,12 @@ public final class Screens {
         boolean lift = dev.peanuts.ui.LaunchLift.go(launcher, intent);   // Home's cover lifts into the start screen while the game starts
         try { launcher.startActivity(intent); }
         catch (RuntimeException e) { if (lift) dev.peanuts.ui.LaunchLift.cancel(); throw e; }
+        gameStarted();
         if (lift) dev.peanuts.ui.LaunchLift.transition(launcher);
+    }
+
+    private static void gameStarted() {
+        dev.peanuts.ui.Library.gameStarted();
     }
 
     /**
@@ -72,6 +82,7 @@ public final class Screens {
             ActivityManager manager = launcher.getSystemService(ActivityManager.class);
             if (d != null && d.isValid() && manager != null && manager.isActivityStartAllowedOnDisplay(launcher, id, there)) {
                 launcher.startActivity(there, ActivityOptions.makeBasic().setLaunchDisplayId(id).toBundle());
+                gameStarted();
                 return true;
             }
         } catch (SecurityException | IllegalArgumentException e) {
@@ -106,7 +117,7 @@ public final class Screens {
     }
 
     /** The first valid TV or monitor besides display {@code not}; null when there is none */
-    static Display tv(Context c, int not) {
+    public static Display tv(Context c, int not) {
         try {
             DisplayManager dm = (DisplayManager) c.getSystemService(Context.DISPLAY_SERVICE);
             if (dm == null) return null;

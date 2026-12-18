@@ -74,6 +74,7 @@ public final class SettingsHelp {
         put(m, "Dual-screen companions", "Dual-screen companions are pages made for one game that show while you play, like its map, items or stats: on a second screen, beside the game or from the in-game menu. Install, update or remove them here, also from a .dsmod.zip file without the internet.", null);
         put(m, "Companion beside the game", "On a device with one screen, while a controller is connected, the game and its companion share the screen: the game at the left or on top, the companion beside it. Arrange screens in the in-game menu moves and resizes them. Without a controller the touch controls need the whole screen, so the game keeps it.", "On");
         put(m, "Companion on a TV", "While you play on this device, a TV or monitor connected by cable or wireless shows the game's companion. With Play on the TV the game goes to the TV, and its companion stays on this device.", "Off");
+        put(m, "Black out built-in screen", "On an independent external display, the launcher and games move there and the built-in screen goes black at minimum brightness. Disconnect to restore it.", "Off");
         put(m, "TV and monitors", "What a connected TV or monitor shows. System leaves it to Android and the device, as for any app. Play on the TV starts a game full screen there, and the screen it left goes black.", "System");
         put(m, "Screen rotation", "Whether a game keeps the screen in landscape (either side, or one fixed side), or turns with the phone.", "Landscape");
         put(m, "Keep the screen on while preparing", "Keeps the screen on while Home shows a game being prepared. Some phones stop a job once the screen goes off.", "On");
@@ -83,6 +84,11 @@ public final class SettingsHelp {
         put(m, "amiibo", "Lets games find your amiibo on Peanuts' own stand, no figure or keys needed. Off, a game finds no amiibo, as before. A game's own amiibo switch in its Game options comes first. From the next start.", "Off");
         put(m, "amiibo pictures", "Turning this on downloads each amiibo's picture from AmiiboAPI on GitHub (raw.githubusercontent.com) when a page shows it, while amiibo is on, and keeps it on this device. Off, the app downloads nothing for amiibo and shows its own card.", "Off");
         // App
+        put(m, "App language", "Changes the interface language only. Games keep their own language.", "简体中文");
+        put(m, "Sync game info", "Updates game details for the interface language. Pictures load as needed. If syncing fails, the previous data stays available.", null);
+        put(m, "Launcher mode", "Choose the default Android home app that opens when you press Home.", null);
+        put(m, "Home sound effects", "Plays sounds as you navigate the console home screen. NS and PS5 themes keep separate settings.", "On");
+        put(m, "Home music", "Plays background music while the PS5 home screen is visible.", "On");
         put(m, "Home view", "How Home shows your games: Grid, Row, Compact, Carousel or Covers. The View button on Home switches it too; hold it to choose.", "Grid");
         put(m, "Haptics", "The app's touch feedback. System follows Android's setting, Off turns the app's own feedback off.", "System");
         put(m, "Theme", "How the app looks: its background and its colours, on both screens. Games never change.", "Classic");

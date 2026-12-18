@@ -286,8 +286,11 @@ public final class PeanutsPrefs {
     public static boolean hapticsOff(Context c) { return of(c).getBoolean("haptics_off", false); }
     public static void hapticsOff(Context c, boolean off) { of(c).edit().putBoolean("haptics_off", off).apply(); }
     /** Settings > Library > Motion: false (default) = the launcher's animations follow the system's animator scale, true = fades and the progress fill only */
-    /** Settings › App › Look › Theme (dev.peanuts.ui.Themes): the theme's key, "classic" when none was chosen */
-    public static String theme(Context c) { return of(c).getString("theme", "classic"); }
+    /** Keep explicit choices and migrate the original console default. */
+    public static String theme(Context c) {
+        android.content.SharedPreferences prefs = of(c);
+        return prefs.getString("theme", "console".equals(prefs.getString("home_view", "console")) ? "ps5" : "classic");
+    }
     public static void theme(Context c, String key) { of(c).edit().putString("theme", key).commit(); }
     /** Game options › Pictures (dev.peanuts.ui.GamePictures): the game a picture is being picked for, so a pick survives Android making the app anew */
     public static String pictureFor(Context c) { return of(c).getString("picture_for", null); }
@@ -322,8 +325,16 @@ public final class PeanutsPrefs {
     public static boolean librarySortGrouped(Context c) { return of(c).getBoolean("library_sort_grouped", true); }
     public static void librarySortGrouped(Context c, boolean on) { of(c).edit().putBoolean("library_sort_grouped", on).apply(); }
     /** Home's view (the View button, Settings › App › Look › Home view): "grid" (default), "row", "compact", "carousel" or "covers" (dev.peanuts.ui.HomeViews) */
-    public static String homeView(Context c) { return of(c).getString("home_view", "grid"); }
-    public static void homeView(Context c, String key) { of(c).edit().putString("home_view", key).apply(); }
+    public static String homeView(Context c) {
+        if (dev.peanuts.ui.Themes.ns(c)) return of(c).getString("ns_home_view", "console");
+        if ("ps5".equals(theme(c))) return of(c).getString("ps5_home_view", "console");
+        String view = of(c).getString("home_view", "grid");
+        return "console".equals(view) ? "grid" : view;
+    }
+    public static void homeView(Context c, String key) {
+        of(c).edit().putString(dev.peanuts.ui.Themes.ns(c) ? "ns_home_view" :
+                "ps5".equals(theme(c)) ? "ps5_home_view" : "home_view", key).apply();
+    }
 
     /** Columns a pinch added to (or took from) a view's grid, by view key (Grid, Covers) */
     public static int homeZoom(Context c, String view) { return of(c).getInt("home_zoom_" + view, 0); }
@@ -331,7 +342,9 @@ public final class PeanutsPrefs {
 
     /** Settings › TV and monitors (dev.peanuts.Screens, #358): true a game plays on a connected TV or monitor; false (the default) the system decides what the TV
      *  shows (Android mirrors the screen, a handheld's firmware may turn its own screens off), and Peanuts only keeps its pages off the TV */
-    public static boolean tvPlay(Context c) { return of(c).getBoolean("tv_play", false); }
+    public static boolean tvBlackout(Context c) { return of(c).getBoolean("tv_blackout", false); }
+    public static void tvBlackout(Context c, boolean on) { of(c).edit().putBoolean("tv_blackout", on).apply(); }
+    public static boolean tvPlay(Context c) { return tvBlackout(c) || of(c).getBoolean("tv_play", false); }
     public static void tvPlay(Context c, boolean on) { of(c).edit().putBoolean("tv_play", on).apply(); }
     /** Settings › Screens › Companion on a TV (#1087): while a game plays on the device, its companion goes to a connected TV or monitor. Play on the TV
      *  ({@link #tvPlay}) comes first: with it on, the game goes to the TV and the companion stays on the device */

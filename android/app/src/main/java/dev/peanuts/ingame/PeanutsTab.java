@@ -1,5 +1,8 @@
 package dev.peanuts.ingame;
 
+import dev.peanuts.ui.AppLanguage;
+import dev.nxnative.android.R;
+
 import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
@@ -69,7 +72,7 @@ public final class PeanutsTab extends LinearLayout {
         // Battery target (#477)
         addView(head(a, "Battery target", null));
         RadioGroup prof = new RadioGroup(a);
-        for (int i = 0; i < Power.NAMES.length; i++) { RadioButton b = new RadioButton(a); b.setId(7100 + i); b.setText(Power.NAMES[i]); prof.addView(b); }
+        for (int i = 0; i < Power.NAMES.length; i++) { RadioButton b = new RadioButton(a); b.setId(7100 + i); b.setText(dev.peanuts.ui.AppLanguage.text(b.getContext(), Power.NAMES[i])); prof.addView(b); }
         int p = Power.profile(a);
         if (p >= 0) prof.check(7100 + p);
         addView(prof);
@@ -104,7 +107,7 @@ public final class PeanutsTab extends LinearLayout {
             RadioGroup page = new RadioGroup(a);
             String[] pages = {dev.peanuts.PeanutsPrefs.GAMES_STATS, dev.peanuts.PeanutsPrefs.GAMES_COVER, dev.peanuts.PeanutsPrefs.GAMES_OFF};
             String[] names = {"Stats", "Cover", "Off"};
-            for (int i = 0; i < pages.length; i++) { RadioButton b = new RadioButton(a); b.setId(7200 + i); b.setText(names[i]); page.addView(b); }
+            for (int i = 0; i < pages.length; i++) { RadioButton b = new RadioButton(a); b.setId(7200 + i); b.setText(dev.peanuts.ui.AppLanguage.text(b.getContext(), names[i])); page.addView(b); }
             int cur = java.util.Arrays.asList(pages).indexOf(dev.peanuts.ui.GameScreen.page(a));
             page.check(7200 + Math.max(0, cur));
             page.setOnCheckedChangeListener((gr, id) -> dev.peanuts.ui.GameScreen.page(a, pages[id - 7200]));
@@ -115,7 +118,7 @@ public final class PeanutsTab extends LinearLayout {
         // Save guard (beta)
         addView(head(a, "Save guard", "Beta"));
         CheckBox guard = new CheckBox(a);
-        guard.setText("Back up each time the game saves");
+        guard.setText(dev.peanuts.ui.AppLanguage.text(guard.getContext(), "Back up each time the game saves"));
         guard.setChecked(h.guardOn());
         addView(guard);
         TextView guardLine = note(a, guardText(h));
@@ -127,7 +130,7 @@ public final class PeanutsTab extends LinearLayout {
         // Smoother next start (experimental)
         addView(head(a, "Smoother next start", "Experimental"));
         CheckBox learn = new CheckBox(a);
-        learn.setText("Learn shaders while playing");
+        learn.setText(dev.peanuts.ui.AppLanguage.text(learn.getContext(), "Learn shaders while playing"));
         learn.setChecked(ShaderWatch.on(a, tid));
         addView(learn);
         TextView learnLine = note(a, learnText(a, tid));
@@ -201,13 +204,13 @@ public final class PeanutsTab extends LinearLayout {
             fps[1].setText(Float.isNaN(l) ? "" : String.format(Locale.ROOT, "1%% low %.0f", l));
             pow[0].setText(Session.charging() ? "Charging" : Float.isNaN(w) ? NONE : String.format(Locale.ROOT, "%.1f W", w));
             float avg = Session.average(true, 150);   // the last five minutes
-            pow[1].setText(Float.isNaN(avg) ? "" : String.format(Locale.ROOT, "%.1f W average", avg));
+            pow[1].setText(Float.isNaN(avg) ? "" : AppLanguage.get(a, R.string.panel_average, avg));
             int lv = Session.level(), left = Session.minutesLeft();
             bat[0].setText(lv < 0 ? NONE : lv + " %");
-            bat[1].setText(left > 0 ? GameStats.duration(left) + " left" : "");
+            bat[1].setText(left > 0 ? AppLanguage.get(a, R.string.panel_remaining, GameStats.duration(left)) : "");
             int s = Session.soc(), pk = Session.socPeak();
             soc[0].setText(s == dev.peanuts.overlay.SocTemp.NONE ? NONE : s + " °C");
-            soc[1].setText(pk == Integer.MIN_VALUE ? "" : "peak " + pk);
+            soc[1].setText(pk == Integer.MIN_VALUE ? "" : AppLanguage.get(a, R.string.panel_peak, pk));
         });
         return card;
     }
@@ -273,15 +276,15 @@ public final class PeanutsTab extends LinearLayout {
             avg[0].setText(Float.isNaN(f) ? NONE : String.format(Locale.ROOT, "%.0f fps", f));
             avg[1].setText(Float.isNaN(l) ? "" : String.format(Locale.ROOT, "1%% low %.0f", l));
             pow[0].setText(Float.isNaN(w) ? NONE : String.format(Locale.ROOT, "%.1f W", w));
-            pow[1].setText(String.format(Locale.ROOT, "%.1f Wh used", Session.whUsed()));
+            pow[1].setText(AppLanguage.get(a, R.string.panel_energy, Session.whUsed()));
             int pk = Session.socPeak();
             peak[0].setText(pk == Integer.MIN_VALUE ? NONE : pk + " °C");
             int st = ShaderWatch.status(a, tid).stutters;
-            peak[1].setText(st == 1 ? "1 stutter" : st + " stutters");
+            peak[1].setText(AppLanguage.get(a, st == 1 ? R.string.panel_stutter : R.string.panel_stutters, st));
             String drv = Session.driverNow(), set = Session.settingsNow();
             StringBuilder s = new StringBuilder();
-            if (drv != null) s.append("GPU driver: ").append(drv);
-            if (set != null && !set.isEmpty()) s.append(s.length() > 0 ? "\n" : "").append("Settings: ").append(set);
+            if (drv != null) s.append(AppLanguage.get(a, R.string.panel_driver, drv));
+            if (set != null && !set.isEmpty()) s.append(s.length() > 0 ? "\n" : "").append(AppLanguage.get(a, R.string.panel_settings, set));
             facts.setText(s);
             facts.setVisibility(s.length() > 0 ? VISIBLE : GONE);
         });
@@ -321,29 +324,34 @@ public final class PeanutsTab extends LinearLayout {
 
     private static String goalText(int minutes) { return minutes <= 0 ? "No goal" : GameStats.duration(minutes); }
 
-    private static String guardText(Host h) {
+    private String guardText(Host h) {
+        Context c = getContext();
         String why = h.guardNote();
-        if (h.guardOn() && why != null) return "On. The last backup did not finish: " + why;
+        if (h.guardOn() && why != null) return AppLanguage.get(c, R.string.panel_guard_error, AppLanguage.text(c, why));
         if (!h.guardOn()) return "Off. Keeps the newest 10 of its own backups. They come back with Restore saves on the game's page.";
         int n = h.guardCount();
         if (n == 0) return "On. Nothing backed up yet: the game has not saved since.";
         long min = (android.os.SystemClock.elapsedRealtime() - h.guardLast()) / 60000;
-        return "On. " + n + (n == 1 ? " backup" : " backups") + " this session, the last one " + (min < 1 ? "just now" : min + " min ago") + ".";
+        return AppLanguage.get(c, n == 1 ? R.string.panel_guard_one : R.string.panel_guard_many, n,
+                min < 1 ? AppLanguage.get(c, R.string.ui_just_now_2) : AppLanguage.get(c, R.string.panel_minutes_ago, min));
     }
 
     private static String learnText(Context c, String tid) {
         ShaderWatch.Status s = ShaderWatch.status(c, tid);
-        String st = "This session: " + s.stutters + (s.stutters == 1 ? " stutter" : " stutters");
-        if (!ShaderWatch.available(c, tid)) return st + ". Not available for this game yet.";
-        if (!ShaderWatch.on(c, tid)) return st + ". On: the shaders this game uses are made before its next start, so it stutters less.";
-        return st + (s.learned >= 0 ? ", " + s.learned + " shaders learned" : "") + "." + (s.ready > 0 ? " " + s.ready + " are ready for the next start." : "");
+        String st = AppLanguage.get(c, R.string.panel_session_hitches,
+                AppLanguage.get(c, s.stutters == 1 ? R.string.panel_stutter : R.string.panel_stutters, s.stutters));
+        String gap = AppLanguage.chinese(c) ? "" : " ";
+        if (!ShaderWatch.available(c, tid)) return st + gap + AppLanguage.get(c, R.string.panel_watch_unavailable);
+        if (!ShaderWatch.on(c, tid)) return st + gap + AppLanguage.get(c, R.string.panel_watch_hint);
+        return st + (s.learned >= 0 ? gap + AppLanguage.get(c, R.string.panel_watch_count, s.learned) : "")
+                + (s.ready > 0 ? gap + AppLanguage.get(c, R.string.panel_watch_ready, s.ready) : "");
     }
 
     // ---- Small views in the panel's conventions (PanelPolish styles them) ----
 
     /** A heading as SidePanel.head (bold 15 sp, an 18 dp gap above, no side padding), with a badge after it */
     private static View head(Context c, String s, String badge) {
-        TextView h = new TextView(c);
+        TextView h = new dev.peanuts.ui.AppLanguage.Label(c);
         h.setText(s);
         h.setTypeface(Typeface.DEFAULT_BOLD);
         h.setTextSize(15);
@@ -353,7 +361,7 @@ public final class PeanutsTab extends LinearLayout {
         row.setOrientation(HORIZONTAL);
         row.setGravity(Gravity.BOTTOM);
         row.addView(h);
-        TextView b = new TextView(c);
+        TextView b = new dev.peanuts.ui.AppLanguage.Label(c);
         b.setText(badge.toUpperCase(Locale.ROOT));
         b.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10);
         b.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
@@ -373,7 +381,7 @@ public final class PeanutsTab extends LinearLayout {
 
     /** A note as SidePanel.note (12 sp, light grey) */
     private static TextView note(Context c, String s) {
-        TextView n = new TextView(c);
+        TextView n = new dev.peanuts.ui.AppLanguage.Label(c);
         n.setText(s);
         n.setTextSize(12);
         n.setTextColor(android.graphics.Color.LTGRAY);
@@ -405,7 +413,7 @@ public final class PeanutsTab extends LinearLayout {
 
     private static TextView button(Context c, String s, boolean primary) {
         TextView b = text(c, 14, primary ? Look.ON_YELLOW : Look.TEXT, primary);
-        b.setText(s);
+        b.setText(dev.peanuts.ui.AppLanguage.text(b.getContext(), s));
         b.setGravity(Gravity.CENTER);
         b.setBackground(Look.round(primary ? Look.YELLOW : Look.CHIP, Look.dp(c, 10)));
         b.setFocusable(true);
@@ -427,7 +435,7 @@ public final class PeanutsTab extends LinearLayout {
     }
 
     private static TextView text(Context c, float sp, int color, boolean bold) {
-        TextView t = new TextView(c);
+        TextView t = new dev.peanuts.ui.AppLanguage.Label(c);
         t.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp);
         t.setTextColor(color);
         t.setTypeface(bold ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);

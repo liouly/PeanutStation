@@ -1,5 +1,7 @@
 package dev.nxnative.android;
 
+import dev.peanuts.ui.AppLanguage;
+
 import android.app.Activity;
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -81,10 +83,14 @@ public final class TouchPage extends Activity {
         titleId = getIntent().getStringExtra("title_id");
         String name = getIntent().getStringExtra("name");
         content.addView(titleId == null ? PUi.header(this, PUi.back(this, v -> finish()), "On-screen controller", "For all games", null)
-                : PUi.header(this, PUi.back(this, v -> finish()), "On-screen controller", name != null ? name + ": its own settings" : "This game's own settings", null));
+                : PUi.header(this, PUi.back(this, v -> finish()), "On-screen controller", name != null ? AppLanguage.get(this, R.string.touch_game_settings, name) : "This game's own settings", null));
         preview = TouchControls.withoutHost(this);
         if (titleId != null) preview.setGame(titleId);
-        preview.onLaidOut = () -> preview.post(() -> shownRow.value(ControllerSettings.shownLabel(preview.laidOut())));   // after the layout pass it runs in
+        preview.onLaidOut = () -> preview.post(() -> {
+            java.util.List<ControlsDoc.Control> controls = preview.laidOut();
+            shownRow.value(AppLanguage.get(this, ControllerSettings.homeAndCaptureOff(controls)
+                    ? R.string.touch_shown_hidden : R.string.touch_shown_count, ControllerSettings.shown(controls), controls.size()));
+        });
         preview.onTap = () -> { if (!oldLayoutWaits()) TouchEditor.open(this, titleId); };   // full screen: edit, or Try the controls there
         View box = previewBox(this, preview);
         PUi.add(content, box, 8, (LinearLayout.LayoutParams) box.getLayoutParams());   // its own params: centred
@@ -136,7 +142,7 @@ public final class TouchPage extends Activity {
             int[] secs = dev.peanuts.touch.AutoHide.AFTER;
             String[] names = new String[secs.length];
             int at = 0, now = prefs().getInt(r("hide_after"), ControllerSettings.HIDE_AFTER);
-            for (int k = 0; k < secs.length; k++) { names[k] = secs[k] == 0 ? "Off" : secs[k] + " s"; if (secs[k] == now) at = k; }
+            for (int k = 0; k < secs.length; k++) { names[k] = secs[k] == 0 ? "Off" : AppLanguage.get(this, R.string.touch_seconds, secs[k]); if (secs[k] == now) at = k; }
             new dev.peanuts.ui.Sheet(this).setTitle("Hide after no touch").setSingleChoiceItems(names, at, (d, w) -> {
                 prefs().edit().putInt(k("hide_after"), secs[w]).commit();
                 after.value(afterLabel(secs[w]));
@@ -233,7 +239,7 @@ public final class TouchPage extends Activity {
     }
 
     /** Games with their own layout's value: how many */
-    private static String gamesLabel(int n) { return n == 0 ? "None" : n == 1 ? "1 game" : n + " games"; }
+    private String gamesLabel(int n) { return n == 0 ? "None" : n == 1 ? AppLanguage.get(this, R.string.touch_one_game) : AppLanguage.get(this, R.string.touch_game_count, n); }
 
     /** Games with their own layout: each by name; open one to reset it, so it uses the layout for all games again */
     private void games() {
@@ -246,7 +252,7 @@ public final class TouchPage extends Activity {
         String[] names = new String[ids.size()];
         for (int k = 0; k < names.length; k++) names[k] = dev.peanuts.build.BuildLogShare.gameName(this, ids.get(k));
         new dev.peanuts.ui.Sheet(this).setTitle("Games with their own layout")
-                .setItems(names, (d, k) -> Ui.confirmDanger(this, "Reset " + names[k] + "'s layout?", "It uses the layout for all games again.", "Reset", () -> {
+                .setItems(names, (d, k) -> Ui.confirmDanger(this, AppLanguage.get(this, R.string.touch_reset_layout, names[k]), "It uses the layout for all games again.", "Reset", () -> {
                     prefs().edit().remove(GameLayouts.key(ids.get(k))).commit();   // only that game's own layout
                     gamesRow.value(gamesLabel(GameLayouts.games(prefs().getAll()).size()));
                 }))
@@ -271,7 +277,7 @@ public final class TouchPage extends Activity {
     }
 
     /** Hide after no touch's value */
-    private static String afterLabel(int s) { return s <= 0 ? "Off" : "After " + s + " s. Tap the screen to bring it back"; }
+    private String afterLabel(int s) { return s <= 0 ? "Off" : AppLanguage.get(this, R.string.touch_delay_note, s); }
 
     /** Show's value: what each choice does */
     private static String modeLabel(int m) {
@@ -294,7 +300,7 @@ public final class TouchPage extends Activity {
                 super.onMeasure(MeasureSpec.makeMeasureSpec(w, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(Math.round(gameH * s), MeasureSpec.EXACTLY));
             }
         };
-        box.setContentDescription("Preview of the on-screen controller");
+        box.setContentDescription(AppLanguage.get(a, R.string.ui_preview_of_the_on_screen_controller));
         box.setBackground(PUi.round(Color.BLACK, PUi.dp(a, 12), 0, 0));
         box.setClipToOutline(true);
         box.addView(preview, new FrameLayout.LayoutParams(gameW, gameH));
@@ -339,7 +345,7 @@ public final class TouchPage extends Activity {
         SeekBar sb = new SeekBar(this);
         sb.setMax((hi - lo) / SLIDER_STEP);
         sb.setProgress(Math.round((prefs().getFloat(r(key), dflt) * 100 - lo) / SLIDER_STEP));
-        sb.setContentDescription(title);
+        sb.setContentDescription(AppLanguage.text(this, title));
         Runnable value = () -> s.value((lo + sb.getProgress() * SLIDER_STEP) + " %");
         value.run();
         sliders.add(() -> sb.setProgress(Math.round((prefs().getFloat(r(key), dflt) * 100 - lo) / SLIDER_STEP)));
@@ -436,7 +442,7 @@ public final class TouchPage extends Activity {
                     byte[] f = bytes(u);
                     if (f == null) {   // over Pnc.MAX_FILE: only an ARMSX2 backup (save states and all) is read, streamed for its touch profiles
                         try (InputStream s = getContentResolver().openInputStream(u)) { f = s == null ? null : Pnc.armsx2Backup(s); }
-                        if (f == null) throw new IllegalArgumentException("It is larger than " + (Pnc.MAX_FILE >> 20) + " MB: not an on-screen controller's file.");
+                        if (f == null) throw new IllegalArgumentException(AppLanguage.get(this, R.string.touch_import_limit, Pnc.MAX_FILE >> 20));
                     }
                     in.add(new Pnc.Input(fileName(u), f));
                 }
@@ -446,7 +452,7 @@ public final class TouchPage extends Activity {
                     SkinZip.Skin k = skin(root, s.getKey(), s.getValue());   // checked as the skin page checks one, then thrown away until the answer
                     SkinZip.discard(root);
                     skins.put(s.getKey(), k);
-                    if (!k.unused.isEmpty()) b.left.add(k.name + "'s " + String.join(", ", k.unused));
+                    if (!k.unused.isEmpty()) b.left.add(k.name + " (" + String.join(", ", k.unused) + ")");
                 }
             } catch (IllegalArgumentException e) {
                 why = e.getMessage();
@@ -459,20 +465,20 @@ public final class TouchPage extends Activity {
             String w = why;
             runOnUiThread(() -> {
                 if (isDestroyed()) return;
-                if (w != null) failed("The file was not imported", w + " Nothing was changed.");
+                if (w != null) failed("The file was not imported", AppLanguage.get(this, R.string.touch_import_error, AppLanguage.text(this, w)));
                 else ask(got, skins);
             });
         }, "controls-import").start();
     }
 
     /** A skin of a bundle unpacked into the skins' .installing and checked (SkinZip, Skins.check); throws IllegalArgumentException with the reason */
-    private static SkinZip.Skin skin(File root, String key, Map<String, byte[]> files) throws IOException {
+    private SkinZip.Skin skin(File root, String key, Map<String, byte[]> files) throws IOException {
         try {
             SkinZip.Skin s = SkinZip.unpack(new ByteArrayInputStream(Pnc.skinZip(files)), root, key);
             Skins.check(new File(root, SkinZip.INSTALLING), s);
             return s;
         } catch (IllegalArgumentException e) {
-            throw new IllegalArgumentException("The skin " + key + " cannot be used: " + e.getMessage());
+            throw new IllegalArgumentException(AppLanguage.get(this, R.string.touch_bad_skin, key, e.getMessage()));
         }
     }
 
@@ -480,40 +486,38 @@ public final class TouchPage extends Activity {
     private void ask(Pnc.Bundle b, Map<String, SkinZip.Skin> skins) {
         File root = Skins.root(this);
         String from = b.source.get("from"), title, yes = "Use it";
-        StringBuilder m = new StringBuilder();
+        List<String> notes = new ArrayList<>();
         if (b.whole) {
             title = "Replace your layout and colors?";
             yes = "Replace";
             java.util.Set<String> games = new java.util.TreeSet<>(b.games.keySet());
             games.addAll(b.gameSettings.keySet());
-            m.append("The layout for all games, the colors and the settings become the file's");
-            if (!games.isEmpty()) m.append(games.size() == 1 ? ", and so do one game's own layout and settings" : ", and so do " + games.size() + " games' own layouts and settings");
-            m.append(". Other games keep theirs.");
+            notes.add(AppLanguage.get(this, R.string.touch_import_all));
+            if (!games.isEmpty()) notes.add(AppLanguage.get(this, R.string.touch_import_games, games.size()));
         } else if (b.layout != null && !b.screensOnly) {   // version 1
             title = "Replace your layout and colors?";
             yes = "Replace";
-            m.append("The layout for all games and the colors become the file's. Games with their own layout keep it.");
+            notes.add(AppLanguage.get(this, R.string.touch_the_layout_for_all_games_and_the));
         } else if (b.layout != null) {
             boolean ra = "RetroArch".equals(from);
-            title = ra ? "Use the RetroArch layout?" : "Use the " + from + " profile?";
-            m.append("The layout for all games on this screen becomes the ").append(ra ? "overlay's " : "profile's ").append(b.taken)
-                    .append(" controls; the ones it does not have are hidden. The colors, other screens and games with their own layout stay.");
+            title = ra ? "Use the RetroArch layout?" : AppLanguage.get(this, R.string.touch_import_profile, from);
+            notes.add(AppLanguage.get(this, R.string.touch_import_buttons, b.taken, from));
         } else {
-            title = skins.size() == 1 ? "Use the skin " + skins.values().iterator().next().name + "?" : "Use these skins?";
-            m.append("It is kept on this device and used for all games.");
+            title = skins.size() == 1 ? AppLanguage.get(this, R.string.touch_import_skin, skins.values().iterator().next().name) : "Use these skins?";
+            notes.add(AppLanguage.get(this, R.string.touch_it_is_kept_on_this_device_and));
         }
         List<String> names = new ArrayList<>();
         for (SkinZip.Skin s : skins.values()) names.add(s.name);
-        if (b.layout != null && !skins.isEmpty()) m.append(b.whole ? " Its skins come with it: " + String.join(", ", names) + "." : " Its skin " + String.join(", ", names) + " is kept on this device and used for all games.");
+        if (b.layout != null && !skins.isEmpty()) notes.add(AppLanguage.get(this, b.whole ? R.string.touch_import_included : R.string.touch_import_global_skin, String.join(", ", names)));
         for (SkinZip.Skin s : skins.values()) {
             SkinZip.Skin old = SkinZip.installed(root, s.folder) ? SkinZip.load(root, s.folder) : null;
-            if (old != null) m.append(" The skin ").append(old.name).append(" on this device is replaced.");
+            if (old != null) notes.add(AppLanguage.get(this, R.string.touch_import_replace_skin, old.name));
         }
         List<String> designs = Pnc.replacedDesigns(b, prefs().getAll());
-        if (!designs.isEmpty()) m.append(designs.size() == 1 ? " Your design " + designs.get(0) + " is replaced by the file's." : " Your designs " + String.join(", ", designs) + " are replaced by the file's.");
-        if (!b.left.isEmpty()) m.append(" Left out, as there is no place for them here: ").append(String.join(", ", b.left)).append('.');
-        if (b.revision > Pnc.REVISION) m.append(" Made by a newer Peanuts: what this version does not use is kept and goes out again with Export.");
-        Ui.confirmDanger(this, title, m.toString(), yes, () -> keep(b));
+        if (!designs.isEmpty()) notes.add(AppLanguage.get(this, R.string.touch_import_designs, String.join(", ", designs)));
+        if (!b.left.isEmpty()) notes.add(AppLanguage.get(this, R.string.touch_import_unused, String.join(", ", b.left)));
+        if (b.revision > Pnc.REVISION) notes.add(AppLanguage.get(this, R.string.touch_import_newer));
+        Ui.confirmDanger(this, title, String.join("\n", notes), yes, () -> keep(b));
     }
 
     /** The answer was yes: the skins installed, then the prefs written in one go */
@@ -552,7 +556,7 @@ public final class TouchPage extends Activity {
             String w = why;
             runOnUiThread(() -> {
                 if (isDestroyed()) return;
-                if (w != null) { failed("The file was not imported", "It could not be kept on this device (" + w + ")."); return; }
+                if (w != null) { failed("The file was not imported", AppLanguage.get(this, R.string.touch_cannot_keep, w)); return; }
                 refresh();
                 dev.peanuts.ui.Toasts.makeText(this, b.layout == null ? "Skin imported and in use" : "Layout imported", android.widget.Toast.LENGTH_SHORT).show();
             });
@@ -574,9 +578,9 @@ public final class TouchPage extends Activity {
     }
 
     /** The skins of a bundle fit on the device: twice their size (unpacked to check, then kept) and 64 MB to spare; else IllegalArgumentException */
-    private static void room(File root, Pnc.Bundle b) {
+    private void room(File root, Pnc.Bundle b) {
         long need = 2 * Pnc.skinBytes(b) + (64L << 20), free = (root.isDirectory() ? root : root.getParentFile()).getUsableSpace();
-        if (Pnc.skinBytes(b) > 0 && free < need) throw new IllegalArgumentException("There is not enough free storage for its skins (" + (need >> 20) + " MB needed).");
+        if (Pnc.skinBytes(b) > 0 && free < need) throw new IllegalArgumentException(AppLanguage.get(this, R.string.touch_import_storage, need >> 20));
     }
 
     /** A picked file's name ("" when the picker gives none) */

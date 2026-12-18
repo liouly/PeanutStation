@@ -91,7 +91,7 @@ final class ScreensCard {
         name.setAccessibilityHeading(true);
         words.addView(name);
         LinearLayout chips = PUi.row(a);
-        chips.addView(PUi.chip(a, kind.label));
+        chips.addView(PUi.chip(a, kind == DeviceScreens.Kind.HANDHELD ? AppLanguage.get(a, R.string.screen_handheld) : kind.label));
         tvChip = PUi.chip(a, "TV connected");
         LinearLayout.LayoutParams cl = PUi.wrap();
         cl.setMarginStart(PUi.dp(a, 6));
@@ -132,14 +132,14 @@ final class ScreensCard {
         if (a.isDestroyed()) return;
         DeviceScreens.State s = state(a);
         picture.show(DeviceScreens.picture(kind, s));
-        line.setText(DeviceScreens.line(kind, s));
+        line.setText(SettingsText.screenLine(AppLanguage.words(a), AppLanguage.chinese(a), kind, s));
         tvChip.setVisibility(s.tv ? View.VISIBLE : View.GONE);
     }
 
     /** The line at the end of Screens about the rows this device does not show; null on a device with a second screen */
     static View missing(Activity a, DeviceScreens.Kind kind) {
         String m = DeviceScreens.missing(kind);
-        return m == null ? null : PUi.small(a, m);
+        return m == null ? null : PUi.small(a, AppLanguage.get(a, R.string.screen_single, AppLanguage.chinese(a) ? AppLanguage.text(a, kind.label) : kind.noun));
     }
 
     /** The boxes of DeviceScreens.picture, each laid out at its fractions of a picture twice as wide as high */
@@ -210,7 +210,7 @@ final class ScreensCard {
             default: fill = PUi.col(c, R.color.bn_card); stroke = PUi.col(c, R.color.bn_card_stroke); ink = text2; break;   // ANDROID
         }
         TextView t = new TextView(c);
-        t.setText(b.word);
+        t.setText(AppLanguage.text(c, b.word));
         t.setTextColor(ink);
         t.setTypeface(PUi.face(700));
         t.setGravity(Gravity.CENTER);
@@ -224,7 +224,7 @@ final class ScreensCard {
         if (b.group != null) {
             t.setClickable(true);
             t.setFocusable(true);
-            t.setContentDescription(b.says + ". Goes to " + b.group + ".");
+            t.setContentDescription(SettingsText.screenDescription(AppLanguage.words(c), AppLanguage.chinese(c), b));
             t.setOnClickListener(Haptics.on(Haptics.Word.TICK, v -> SettingsPage.toGroup(b.group)));
         }
         return t;

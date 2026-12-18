@@ -62,29 +62,29 @@ public class Sheet extends AlertDialog.Builder {
 
     // ---- What the builder keeps for its own layout
 
-    @Override public Sheet setTitle(CharSequence t) { title = t; return this; }
+    @Override public Sheet setTitle(CharSequence t) { title = AppLanguage.text(getContext(), t); return this; }
     @Override public Sheet setTitle(int res) { return setTitle(getContext().getText(res)); }
-    @Override public Sheet setMessage(CharSequence m) { message = m; return this; }
+    @Override public Sheet setMessage(CharSequence m) { message = AppLanguage.text(getContext(), m); return this; }
     @Override public Sheet setMessage(int res) { return setMessage(getContext().getText(res)); }
     @Override public Sheet setView(View v) { view = v; return this; }
     @Override public Sheet setOnKeyListener(DialogInterface.OnKeyListener l) { keys = l; return this; }
 
-    @Override public Sheet setPositiveButton(CharSequence s, DialogInterface.OnClickListener l) { buttons = true; super.setPositiveButton(s, Feel.confirm(l)); return this; }
+    @Override public Sheet setPositiveButton(CharSequence s, DialogInterface.OnClickListener l) { buttons = true; super.setPositiveButton(AppLanguage.text(getContext(), s), Feel.confirm(l)); return this; }
     @Override public Sheet setPositiveButton(int res, DialogInterface.OnClickListener l) { return setPositiveButton(getContext().getText(res), l); }
-    @Override public Sheet setNegativeButton(CharSequence s, DialogInterface.OnClickListener l) { buttons = true; super.setNegativeButton(s, l); return this; }
+    @Override public Sheet setNegativeButton(CharSequence s, DialogInterface.OnClickListener l) { buttons = true; super.setNegativeButton(AppLanguage.text(getContext(), s), l); return this; }
     @Override public Sheet setNegativeButton(int res, DialogInterface.OnClickListener l) { return setNegativeButton(getContext().getText(res), l); }
-    @Override public Sheet setNeutralButton(CharSequence s, DialogInterface.OnClickListener l) { buttons = true; super.setNeutralButton(s, l); return this; }
+    @Override public Sheet setNeutralButton(CharSequence s, DialogInterface.OnClickListener l) { buttons = true; super.setNeutralButton(AppLanguage.text(getContext(), s), l); return this; }
     @Override public Sheet setNeutralButton(int res, DialogInterface.OnClickListener l) { return setNeutralButton(getContext().getText(res), l); }
 
-    @Override public Sheet setItems(CharSequence[] items, DialogInterface.OnClickListener l) { list = true; super.setItems(items, l); return this; }
+    @Override public Sheet setItems(CharSequence[] items, DialogInterface.OnClickListener l) { list = true; super.setItems(AppLanguage.labels(getContext(), items), l); return this; }
     @Override public Sheet setItems(int res, DialogInterface.OnClickListener l) { list = true; super.setItems(res, l); return this; }
     @Override public Sheet setAdapter(ListAdapter a, DialogInterface.OnClickListener l) { list = true; super.setAdapter(a, l); return this; }
     @Override public Sheet setCursor(Cursor c, DialogInterface.OnClickListener l, String label) { list = true; super.setCursor(c, l, label); return this; }
-    @Override public Sheet setSingleChoiceItems(CharSequence[] items, int checked, DialogInterface.OnClickListener l) { list = true; super.setSingleChoiceItems(items, checked, l); return this; }
+    @Override public Sheet setSingleChoiceItems(CharSequence[] items, int checked, DialogInterface.OnClickListener l) { list = true; super.setSingleChoiceItems(AppLanguage.labels(getContext(), items), checked, l); return this; }
     @Override public Sheet setSingleChoiceItems(int res, int checked, DialogInterface.OnClickListener l) { list = true; super.setSingleChoiceItems(res, checked, l); return this; }
     @Override public Sheet setSingleChoiceItems(ListAdapter a, int checked, DialogInterface.OnClickListener l) { list = true; super.setSingleChoiceItems(a, checked, l); return this; }
     @Override public Sheet setSingleChoiceItems(Cursor c, int checked, String label, DialogInterface.OnClickListener l) { list = true; super.setSingleChoiceItems(c, checked, label, l); return this; }
-    @Override public Sheet setMultiChoiceItems(CharSequence[] items, boolean[] checked, DialogInterface.OnMultiChoiceClickListener l) { list = true; super.setMultiChoiceItems(items, checked, l); return this; }
+    @Override public Sheet setMultiChoiceItems(CharSequence[] items, boolean[] checked, DialogInterface.OnMultiChoiceClickListener l) { list = true; super.setMultiChoiceItems(AppLanguage.labels(getContext(), items), checked, l); return this; }
     @Override public Sheet setMultiChoiceItems(int res, boolean[] checked, DialogInterface.OnMultiChoiceClickListener l) { list = true; super.setMultiChoiceItems(res, checked, l); return this; }
     @Override public Sheet setMultiChoiceItems(Cursor c, String checked, String label, DialogInterface.OnMultiChoiceClickListener l) { list = true; super.setMultiChoiceItems(c, checked, label, l); return this; }
 
@@ -118,6 +118,15 @@ public class Sheet extends AlertDialog.Builder {
         if (hasTitle) d.setTitle(title);   // the window's title, for TalkBack; Android's own title view stays hidden under the custom one
         PARTS.put(d, laid);
         d.create();
+        if (Themes.ps5(c) && d.getWindow() != null) {
+            android.view.Window window = d.getWindow();
+            android.view.WindowManager.LayoutParams attrs = window.getAttributes();
+            attrs.flags |= android.view.WindowManager.LayoutParams.FLAG_BLUR_BEHIND
+                    | android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND;
+            attrs.dimAmount = .46f;
+            attrs.setBlurBehindRadius(PUi.dp(c, 12));
+            window.setAttributes(attrs);
+        }
         buttonRow(d);
         Feel.dialog(d);   // a choice picked in the list clicks
         DialogInterface.OnKeyListener own = keys;
@@ -159,7 +168,7 @@ public class Sheet extends AlertDialog.Builder {
     // ---- The panel's parts
 
     private static TextView titleView(Context c, CharSequence s, boolean list) {
-        TextView t = new TextView(c);
+        TextView t = new AppLanguage.Label(c);
         t.setText(s);
         t.setTextSize(20);
         t.setTypeface(PUi.face(700));

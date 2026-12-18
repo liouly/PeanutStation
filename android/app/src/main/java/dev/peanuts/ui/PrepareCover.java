@@ -33,33 +33,59 @@ public final class PrepareCover extends FrameLayout {
     private final ProgressBar bar;
     private final TextView count;
     private final BananaBackgroundView back;
+    private final StartCover shared;
+    private final boolean station;
+    private final NsArt.Boot boot;
+    private TextView bootTitle;
+    private final String titleId;
+    private final Runnable revealBanner = this::showBanner;
+    private boolean finishing;
 
     private boolean skipped, closed;
 
     /** driver: the GPU driver's name as the settings show it, null for the system's; playAnyway: the step stops and the game starts; close: the game is left */
     public PrepareCover(Activity a, String titleId, String name, String driver, Runnable playAnyway, Runnable close) {
         super(a);
+        this.titleId = titleId;
         setClickable(true);   // nothing under it takes a touch
-        setBackgroundColor(PUi.col(a, R.color.bn_bg));
-        back = new BananaBackgroundView(a);
-        addView(back, new LayoutParams(-1, -1));
-        back.setRunning(true);
+        station = Themes.console(a);
+        boolean ns = Themes.ns(a);
+        shared = station ? StartCover.prepare(a) : null;
+        boot = !ns ? null : shared != null ? shared.nsBoot() : new NsArt.Boot(a,android.os.SystemClock.uptimeMillis());
+        if (station) {
+            back = null;
+            if (shared == null) {
+                long at = android.os.SystemClock.uptimeMillis();
+                if (ns) addView(boot,new LayoutParams(-1,-1));
+                else StartCover.launchGround(a, this, titleId, at);
+            }
+        } else {
+            setBackgroundColor(PUi.col(a, R.color.bn_bg));
+            back = new BananaBackgroundView(a);
+            addView(back, new LayoutParams(-1, -1));
+            back.setRunning(true);
+        }
 
         LinearLayout col = new LinearLayout(a);
         col.setOrientation(LinearLayout.VERTICAL);
         col.setGravity(Gravity.CENTER_HORIZONTAL);
-        int pad = PUi.dp(a, 24);
+        int pad = PUi.dp(a, ns ? 15 : 24);
+        if (ns) col.setGravity(Gravity.START);
         col.setPadding(pad, pad, pad, pad);
 
         // The cover, the peanut over its lower right corner (alone and larger when the game has no cover yet)
-        Bitmap icon = cover(a, titleId);
+        Bitmap icon = ns ? null : cover(a, titleId);
         int side = PUi.dp(a, 176), nut = PUi.dp(a, icon != null ? 104 : 140), out = PUi.dp(a, 44);
+        if (station) {
+            out = 0;
+            side = PUi.dp(a, Math.min(152, getResources().getConfiguration().screenHeightDp * .27f));
+        }
         FrameLayout art = new FrameLayout(a);
         if (icon != null) {
             ImageView img = new ImageView(a);
             img.setImageBitmap(icon);
             img.setScaleType(ImageView.ScaleType.CENTER_CROP);
-            final float r = PUi.dp(a, 18);
+            final float r = ns ? 0 : PUi.dp(a, 18);
             img.setOutlineProvider(new ViewOutlineProvider() { @Override public void getOutline(View v, Outline o) { o.setRoundRect(0, 0, v.getWidth(), v.getHeight(), r); } });
             img.setClipToOutline(true);
             img.setElevation(PUi.dp(a, 6));
@@ -71,19 +97,25 @@ public final class PrepareCover extends FrameLayout {
         // on a round card of its own, so it reads on any cover
         peanut.setBackground(PUi.round(PUi.col(a, R.color.bn_card), nut / 2f, PUi.col(a, R.color.bn_banana_deep), PUi.dp(a, 3)));
         peanut.setElevation(PUi.dp(a, 10));
-        art.addView(peanut, new LayoutParams(nut, nut, icon != null ? Gravity.BOTTOM | Gravity.END : Gravity.CENTER));
+        if (!station || icon == null && !ns) art.addView(peanut, new LayoutParams(nut, nut, icon != null ? Gravity.BOTTOM | Gravity.END : Gravity.CENTER));
         col.addView(art, new LinearLayout.LayoutParams(-2, -2));
 
         if (name != null && !name.isEmpty() && !"null".equals(name)) {
             TextView title = PUi.text(a, name, 22, R.color.bn_text, 700);
             title.setGravity(Gravity.CENTER);
+            if (ns) {
+                bootTitle=title;
+                title.setTextColor(0xffffffff);
+                title.setGravity(Gravity.START);
+                title.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            }
             title.setMaxLines(2);
-            LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(PUi.dp(a, 420), -2);
+            LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(ns ? -1 : PUi.dp(a, 420), -2);
             tp.topMargin = PUi.dp(a, 18);
             col.addView(title, tp);
         }
-        bar = Strip.of(a, PUi.col(a, R.color.bn_card_stroke), false);
-        LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(PUi.dp(a, 340), -2);
+        bar = Strip.of(a, ns ? 0x55ffffff : PUi.col(a, R.color.bn_card_stroke), false);
+        LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(ns ? -1 : PUi.dp(a, 340), -2);
         bp.topMargin = PUi.dp(a, 16);
         col.addView(bar, bp);
         count = PUi.text(a, "Preparing shaders", 15, R.color.bn_text, 500);
@@ -91,7 +123,7 @@ public final class PrepareCover extends FrameLayout {
         LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(-2, -2);
         cp.topMargin = PUi.dp(a, 10);
         col.addView(count, cp);
-        TextView drv = PUi.text(a, driver == null ? "For the system's graphics driver" : "For the graphics driver " + driver, 14, R.color.bn_text_2, 500);
+        TextView drv = PUi.text(a, driver == null ? "For the system's graphics driver" : AppLanguage.get(a, R.string.graphics_driver_name, driver), 14, R.color.bn_text_2, 500);
         drv.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams dp = new LinearLayout.LayoutParams(-2, -2);
         dp.topMargin = PUi.dp(a, 6);
@@ -100,19 +132,28 @@ public final class PrepareCover extends FrameLayout {
         once.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams op = new LinearLayout.LayoutParams(-2, -2);
         op.topMargin = PUi.dp(a, 14);
-        col.addView(once, op);
-
-        addView(col, new LayoutParams(-2, -2, Gravity.CENTER));
+        if (ns) {
+            count.setTextColor(0xffffffff);
+            drv.setTextColor(0xffdddddd);
+            int width = getResources().getConfiguration().screenWidthDp;
+            LayoutParams panel = new LayoutParams(PUi.dp(a,Math.min(450,width*.75f)),-2,Gravity.BOTTOM|Gravity.START);
+            panel.leftMargin = panel.bottomMargin = PUi.dp(a,10);
+            addView(col,panel);
+        } else {
+            col.addView(once, op);
+            addView(col, new LayoutParams(-2, -2, Gravity.CENTER));
+        }
 
         // Top right, as Home's header: Play anyway (what is prepared so far is kept, the rest at the next start) and Close
         LinearLayout actions = new LinearLayout(a);
+        if (ns) actions.setBackground(PUi.round(PUi.col(a,R.color.bn_bg),PUi.dp(a,4),0,0));
         actions.setOrientation(LinearLayout.HORIZONTAL);
         final View[] play = new View[1];
         play[0] = Library.headerAction(a, R.drawable.ic_play, "Play anyway", "Play anyway: start the game now and prepare the rest next time", null, v -> {
             if (skipped) return;
             skipped = true;
             play[0].setAlpha(0.4f);
-            count.setText("Finishing the shader in progress, then the game starts");   // (a large one can take most of a minute)
+            count.setText(AppLanguage.text(a, "Finishing the shader in progress, then the game starts"));
             playAnyway.run();
         });
         actions.addView(play[0], PUi.wrap());
@@ -131,11 +172,47 @@ public final class PrepareCover extends FrameLayout {
         if (done > total) done = total;
         bar.setMax(total);
         bar.setProgress(done);
-        count.setText(PUi.joined("Preparing shaders", String.format(Locale.US, "%,d of %,d", done, total), (int) (100L * done / total) + "%"));
+        count.setText(PUi.joined(AppLanguage.text(getContext(), "Preparing shaders").toString(), String.format(Locale.US, "%,d / %,d", done, total), (int) (100L * done / total) + "%"));
         peanut.open(done / (float) total);
     }
 
-    @Override protected void onDetachedFromWindow() { back.setRunning(false); super.onDetachedFromWindow(); }
+    @Override protected void onAttachedToWindow() {
+        super.onAttachedToWindow();
+        if (boot!=null) postDelayed(revealBanner,1500);
+        if (station && Motion.on()) {
+            setAlpha(0f);
+            animate().alpha(1f).setDuration(220).start();
+        }
+    }
+
+    private boolean preparingShaders() {
+        return isAttachedToWindow() && !finishing && !skipped && !closed && bar.getProgress()<bar.getMax();
+    }
+
+    private void showBanner() {
+        if (preparingShaders()) TitleArtwork.cachedBanner(getContext(),titleId,image -> {
+            if (image==null || !preparingShaders()) return;
+            if (bootTitle!=null) bootTitle.animate().alpha(0).setDuration(Motion.on() ? 220 : 0).start();
+            boot.reveal(image);
+        });
+    }
+
+    public void finish(FrameLayout parent) {
+        finishing=true;
+        removeCallbacks(revealBanner);
+        if (!station || !Motion.on()) { parent.removeView(this); return; }
+        setClickable(false);
+        setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+        setDescendantFocusability(FOCUS_BLOCK_DESCENDANTS);
+        animate().alpha(0f).setDuration(170).withEndAction(() -> parent.removeView(this)).start();
+    }
+
+    @Override protected void onDetachedFromWindow() {
+        removeCallbacks(revealBanner);
+        if (back != null) back.setRunning(false);
+        if (shared != null) shared.prepared();
+        super.onDetachedFromWindow();
+    }
 
     private static Bitmap cover(Context c, String titleId) {
         if (titleId == null || titleId.isEmpty() || "null".equals(titleId)) return null;

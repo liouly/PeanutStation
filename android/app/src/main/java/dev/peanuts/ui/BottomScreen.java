@@ -508,10 +508,17 @@ public final class BottomScreen {
                 UI.post(BottomScreen::show);
                 Cracked.settle(x);   // back from a game: its play time counts for Peanuts cracked
             }
-            @Override public void onActivityResumed(Activity x) { if (isMain(x) && x == owner) { resumed = true; if (!showing()) UI.post(BottomScreen::show); } }
+            @Override public void onActivityResumed(Activity x) {
+                if (isMain(x) && x == owner) {
+                    resumed = true;
+                    if (!showing()) UI.post(BottomScreen::show);
+                    UI.post(() -> { if (x == owner && resumed) ExternalHome.update(x); });
+                }
+            }
             @Override public void onActivityStopped(Activity x) {
                 if (AppScreens.isPage(x)) { pages.remove(AppScreens.key(x)); if (!inApp()) leaveSoon(); return; }
                 if (x != owner) return;
+                ExternalHome.stopped(x);
                 started = false;
                 rooms();
                 Launch l = launch;
@@ -545,9 +552,18 @@ public final class BottomScreen {
         if (dm == null) return;
         dev.peanuts.Screens.log(a, "the launcher starts");   // which display is which, for a report
         displays = new DisplayManager.DisplayListener() {
-            @Override public void onDisplayAdded(int id) { if (owner != null) dev.peanuts.Screens.log(owner, "display " + id + " came"); show(); screensChanged(); }
-            @Override public void onDisplayRemoved(int id) { if (panel != null && panel.getDisplay() != null && panel.getDisplay().getDisplayId() == id) dismiss(); show(); screensChanged(); }
+            @Override public void onDisplayAdded(int id) {
+                if (owner != null) dev.peanuts.Screens.log(owner, "display " + id + " came");
+                if (resumed) ExternalHome.update(owner);
+                show(); screensChanged();
+            }
+            @Override public void onDisplayRemoved(int id) {
+                ExternalHome.removed(id);
+                if (panel != null && panel.getDisplay() != null && panel.getDisplay().getDisplayId() == id) dismiss();
+                show(); screensChanged();
+            }
             @Override public void onDisplayChanged(int id) {
+                if (started && id != Display.DEFAULT_DISPLAY) ExternalHome.changed(owner, id, resumed);
                 BackgroundFlow.stale();
                 screensChanged();   // the second screen turned off or on: Row and Carousel take the facts to the cover, or give them back
                 Display d = panel != null ? panel.getDisplay() : null;

@@ -1,0 +1,36 @@
+<resources>
+    <style name="PeanutsColors.SwitchLight" parent="">
+        <item name="pnBg">#ebebeb</item>
+        <item name="pnCard">#ffffff</item>
+        <item name="pnCardStroke">#cccccc</item>
+        <item name="pnTint">#e1e1e1</item>
+        <item name="pnBanana">#006f80</item>
+        <item name="pnBananaDeep">#006174</item>
+        <item name="pnOnBanana">#ffffff</item>
+        <item name="pnText">#292929</item>
+        <item name="pnText2">#515151</item>
+        <item name="pnAccent">#006d80</item>
+        <item name="pnLeaf">#008579</item>
+        <item name="pnOnLeaf">#ffffff</item>
+        <item name="pnDanger">#b91d2c</item>
+        <item name="pnDangerTint">#ffe0e3</item>
+        <item name="pnWarnTint">#ffeacc</item>
+    </style>
+    <style name="PeanutsColors.SwitchDark" parent="">
+        <item name="pnBg">#2d2d2d</item>
+        <item name="pnCard">#383838</item>
+        <item name="pnCardStroke">#555555</item>
+        <item name="pnTint">#464646</item>
+        <item name="pnBanana">#31eed9</item>
+        <item name="pnBananaDeep">#00d4c9</item>
+        <item name="pnOnBanana">#112221</item>
+        <item name="pnText">#ffffff</item>
+        <item name="pnText2">#cccccd</item>
+        <item name="pnAccent">#45f0da</item>
+        <item name="pnLeaf">#64e6bb</item>
+        <item name="pnOnLeaf">#142623</item>
+        <item name="pnDanger">#ff8388</item>
+        <item name="pnDangerTint">#59292d</item>
+        <item name="pnWarnTint">#57432c</item>
+    </style>
+</resources>

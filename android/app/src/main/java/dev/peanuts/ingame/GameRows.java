@@ -1,5 +1,8 @@
 package dev.peanuts.ingame;
 
+import dev.peanuts.ui.AppLanguage;
+import dev.nxnative.android.R;
+
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.Outline;
@@ -84,7 +87,7 @@ public final class GameRows extends LinearLayout {
     public View footer() { return footer; }
 
     private static TextView text(Context c, float sp, int color, boolean bold) {
-        TextView t = new TextView(c);
+        TextView t = new dev.peanuts.ui.AppLanguage.Label(c);
         t.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp);
         t.setTextColor(color);
         t.setTypeface(bold ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
@@ -92,7 +95,7 @@ public final class GameRows extends LinearLayout {
         return t;
     }
 
-    public void game(String gameName, String ver, long started) { name.setText(gameName == null ? "" : gameName); version(ver); startedAt = started; time.setText(played()); }
+    public void game(String gameName, String ver, long started) { name.setText(dev.peanuts.ui.AppLanguage.literal(gameName)); version(ver); startedAt = started; time.setText(played()); }
     public void version(String ver) { version.setText(ver == null ? "" : ver); version.setVisibility(ver == null || ver.isEmpty() ? GONE : VISIBLE); }
     public void cover(Bitmap b) { if (b != null) cover.setImageBitmap(b); }
     public void refresh() { time.setText(played()); if (stopRow != null && stopRow.getParent() == null) { bottom.removeAllViews(); bottom.addView(stopRow); } }
@@ -147,7 +150,7 @@ public final class GameRows extends LinearLayout {
         }
         r.setFocusable(true);
         r.setClickable(true);
-        r.setContentDescription(it.title());
+        r.setContentDescription(t.getText());
         r.setOnClickListener(v -> press.run());
         return r;
     }
@@ -196,7 +199,7 @@ public final class GameRows extends LinearLayout {
         if (startedAt <= 0) return "";
         long min = (android.os.SystemClock.elapsedRealtime() - startedAt) / 60000;
         if (min < 1) return "Just started";
-        if (min < 60) return "Playing for " + min + " min";
-        return "Playing for " + (min / 60) + " h" + (min % 60 > 0 ? " " + (min % 60) + " min" : "");
+        if (min < 60) return AppLanguage.get(getContext(), R.string.panel_playing, min);
+        return AppLanguage.get(getContext(), min % 60 > 0 ? R.string.panel_playing_both : R.string.panel_playing_hours, min / 60, min % 60);
     }
 }

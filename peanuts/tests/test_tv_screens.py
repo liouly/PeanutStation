@@ -90,7 +90,7 @@ class PlayOnTheTv(unittest.TestCase):
     def test_built_in_screen_black_while_on_the_tv(self):
         comp = read('dev/peanuts/Companion.java')
         cover = comp[comp.index('private static void cover(Activity game)'):comp.index('private static void toTv(')]
-        self.assertIn('tvRun && Screens.onTv(game)', cover)
+        self.assertIn('(tvRun || PeanutsPrefs.tvBlackout(game)) && Screens.onTv(game)', cover)
         self.assertIn('screenPage = false;', cover)
         # the black screen goes as soon as the TV does, before Android moves the game under it
         removed = comp[comp.index('public void onDisplayRemoved(int id)'):comp.index('public void onDisplayChanged(int id)')]
@@ -100,6 +100,21 @@ class PlayOnTheTv(unittest.TestCase):
         # a companion takes the black screen's place on a phone
         show = comp[comp.index('private static void show(Activity game, String gameName, DisplayManager dm)'):comp.index('static Display secondDisplay(')]
         self.assertIn('screenUp && screenPage', show)
+
+    def test_blackout_is_optional_and_releases_the_window_on_disconnect(self):
+        prefs = read('dev/peanuts/PeanutsPrefs.java')
+        self.assertIn('getBoolean("tv_blackout", false)', prefs)
+        self.assertIn('tvBlackout(c) || of(c).getBoolean("tv_play", false)', prefs)
+        home = read('dev/peanuts/ui/ExternalHome.java')
+        self.assertIn('home.getDisplay().getDisplayId() == target && Screens.onTv(home)', home)
+        self.assertIn('ExternalHome.removed(id);', read('dev/peanuts/ui/BottomScreen.java'))
+        self.assertIn('if (id == target) restore(cover != null && cover.hasWindowFocus());', home)
+        self.assertLess(home.index('CompanionScreen.dim(cover.getWindow(),false)'), home.index('cover.finish()'))
+        game = read('dev/peanuts/CompanionScreen.java')
+        self.assertIn('BRIGHTNESS_OVERRIDE_NONE', game)
+        self.assertLess(game.index('dim(s.getWindow(),false)'), game.index('s.finish();'))
+        for source in (home,game):
+            self.assertNotIn('Settings.System.put', source)
 
     def test_black_screen_never_takes_the_controller(self):
         src = (PEANUTS / 'CompanionScreen.java').read_text(encoding='utf-8')
@@ -140,7 +155,7 @@ class PlayOnTheTv(unittest.TestCase):
 
     def test_row_text_follows_the_ui_rules(self):
         src = read('dev/peanuts/ui/LibrarySettings.java')
-        row = src[src.index('if (tvRow != null) tvRow.value('):]
+        row = src[src.index('tvRow.value('):]
         row = row[:row.index(';') + 1]
         texts = ''.join(re.findall(r'"([^"]*)"', row))
         self.assertIn('Play on the TV', texts)
@@ -150,7 +165,7 @@ class PlayOnTheTv(unittest.TestCase):
         self.assertIn('new PUi.Setting(a, "", "TV and monitors"', src)   # no emoji: the tile is an icon of Peanuts' set
         self.assertTrue((ROOT / 'android/app/src/peanuts/res/drawable/pi_tv.xml').is_file())
         sections = read('dev/peanuts/ui/SettingsSections.java')
-        self.assertIn('new Group("TV", r("TV and monitors", "tv"))', sections)   # Settings › Screens
+        self.assertIn('new Group("TV", r("TV and monitors", "tv"), r("Black out built-in screen", "sun"))', sections)
         self.assertIn('put(m, "TV and monitors",', read('dev/peanuts/ui/SettingsHelp.java'))
 
 

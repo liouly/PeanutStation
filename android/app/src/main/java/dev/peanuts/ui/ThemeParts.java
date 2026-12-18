@@ -162,7 +162,11 @@ public final class ThemeParts {
      * A theme's look, for its key (the Theme page's previews ask for one that is not chosen). The Theme page's Glass switch gives every theme with a
      * background to bend the glass look (Custom keeps its corners and focus); Custom's own panels choice works without it
      */
+    private static final Look PS5 = Look.of(Material.FROST, 1f, Focus.GLIDE, Feel.EASED, true);
+    private static final Look NS = Look.of(Material.SOLID, .35f, Focus.GLIDE, Feel.EASED, false);
     static Look lookOf(Context c, String k) {
+        if (Themes.isNS(k)) return NS;
+        if (Themes.PS5.equals(k)) return PS5;
         boolean glass = Themes.bends(k) && PeanutsPrefs.glassPanels(c);
         if (Themes.CUSTOM.equals(k)) return CustomTheme.look(c, glass);
         if (glass) return GLASS;
@@ -235,6 +239,7 @@ public final class ThemeParts {
 
     /** A part's corner radius in pixels for one a builder draws itself (a ring round a card, a cover's corners) */
     public static float radius(Context c, Part p, float builtPx) {
+        if (p == Part.COVER && Themes.ns(c)) return 0f;
         Look l = look(c);
         return l.built ? builtPx : l.radius(p, builtPx);
     }
