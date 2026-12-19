@@ -1141,6 +1141,9 @@
     <string name="ui_checking_space">"Checking space…"</string>
     <string name="ui_low_disk_space">"Low disk space"</string>
     <string name="ui_more_ways">"More ways"</string>
+    <string name="game_way_build">"The game may fail to start, crash or display incorrectly. You’ll be asked to confirm first. Game files and saves stay unchanged."</string>
+    <string name="game_way_reimport">"Recreate the .nup from your game files with the selected update and DLC. Review what will be deleted and kept before confirming."</string>
+    <string name="game_way_pack">"Use a pack built on a computer or exported from another device to skip building on this device."</string>
     <string name="ui_build_anyway">"Build anyway"</string>
     <string name="ui_import_again">"Import again…"</string>
     <string name="ui_installs_after_the_build">"Installs after the build"</string>

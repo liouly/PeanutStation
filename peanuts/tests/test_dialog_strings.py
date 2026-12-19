@@ -30,11 +30,23 @@ class DialogStringsTest(unittest.TestCase):
             resource_source(directory)
         en, zh = catalog('values'), catalog('values-zh-rCN')
         for key in en:
-            if key.startswith(('dialog_', 'dlg_')):
+            if key.startswith(('dialog_', 'dlg_', 'game_way_')):
                 if re.search('[a-zA-Z]', re.sub(r'%[1-9]\d*\$[ds]', '', en[key])):
                     self.assertRegex(zh[key], r'[\u4e00-\u9fff]', key)
                 for text in (en[key], zh[key]):
                     self.assertNotIn('%', re.sub(r'%[1-9]\d*\$[ds]|%%', '', text), key)
+
+    def test_more_ways_descriptions(self):
+        sheet = (RES.parent / 'java/dev/peanuts/ui/GameSheet.java').read_text(encoding='utf-8')
+        reasons = re.findall(r'quietWay\("[^"]+", R\.string\.(game_way_\w+)', sheet)
+        self.assertCountEqual(reasons, ['game_way_build', 'game_way_reimport', 'game_way_pack'])
+        self.assertIn('String why = AppLanguage.get(a, reasonId)', sheet)
+        self.assertIn('r.setContentDescription(action + "\\n" + why)', sheet)
+        zh = catalog('values-zh-rCN')
+        for key in reasons:
+            self.assertRegex(zh[key], r'[\u4e00-\u9fff]')
+        self.assertIn('.nup', zh['game_way_reimport'])
+        self.assertIn('DLC', zh['game_way_reimport'])
 
     def test_dialog_literals(self):
         en = catalog('values')

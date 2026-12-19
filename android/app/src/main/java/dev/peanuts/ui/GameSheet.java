@@ -1161,24 +1161,26 @@ public final class GameSheet {
         boolean any = unsupported && !building && probing == null || nupBase || PackImportUi.offered(title);
         if (!any) return;
         section("More ways");
-        if (unsupported && !building && probing == null && title.status != LibraryScanner.Status.READY) quietWay("Build anyway", "The game may not start, may crash or may draw parts wrongly. Asks "
-                + "first. Your game files and saves stay as they are.", v -> startBuild(), "build");
+        if (unsupported && !building && probing == null && title.status != LibraryScanner.Status.READY)
+            quietWay("Build anyway", R.string.game_way_build, v -> startBuild(), "build");
         if (nupBase) {
-            View again = quietWay("Import again…", "Makes the .nup again from your game files, with the update and DLC chosen above. Asks first, and says what it deletes and keeps.",
+            View again = quietWay("Import again…", R.string.game_way_reimport,
                     v -> importAgain(a, Library.now(), title, companion, this::refresh), "pack-in");
             again.setEnabled(!building);
         }
         // Import pack… before the first build (GitHub issue #44): a pack made on a PC or exported from another phone goes where this Build would put its own
         // (PackImportUi). A built game has it on its page's Files area (upstream's PackUi)
         if (PackImportUi.offered(title)) {
-            View imp = quietWay("Import pack…", "A pack made on a computer or exported from another phone, instead of building here.",
+            View imp = quietWay("Import pack…", R.string.game_way_pack,
                     v -> PackImportUi.offer(a, Library.now(), title, chosenUpdate), "pack-in");
             imp.setEnabled(!building && probing == null);
         }
     }
 
     /** A quiet button with its reason under it, as one focusable row */
-    private View quietWay(String label, String why, View.OnClickListener l, String icon) {
+    private View quietWay(String label, int reasonId, View.OnClickListener l, String icon) {
+        String why = AppLanguage.get(a, reasonId);
+        String action = AppLanguage.text(a, label).toString().replace("…", "");
         LinearLayout r = new LinearLayout(a);
         r.setOrientation(LinearLayout.VERTICAL);
         r.setPadding(PUi.dp(a, 12), PUi.dp(a, 8), PUi.dp(a, 12), PUi.dp(a, 8));   // the text where the cards' starts, clear of the focus ring
@@ -1190,10 +1192,10 @@ public final class GameSheet {
         r.addView(t);
         TextView w = PUi.small(a, why);
         PUi.add(r, w, 2);
-        r.setContentDescription(label + ". " + why);
+        r.setContentDescription(action + "\n" + why);
         PUi.add(box, r, 6);
         // (a label with an ellipsis: a step that asks or picks first)
-        explain(r, () -> show(start("way:" + label, icon, label.replace("…", ""), why, null), keys(new String[] {"A", label.replace("…", "")}, yKey(), new String[] {"B", "Back"})));
+        explain(r, () -> show(start("way:" + label, icon, action, why, null), keys(new String[] {"A", action}, yKey(), new String[] {"B", "Back"})));
         return r;
     }
 

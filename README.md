@@ -16,6 +16,7 @@ PeanutStation 是面向 Android 掌机和平板的游戏启动器。你可以用
 
 ## 本次更新
 
+- 0.2.2.3 修复游戏详情页“更多方式”下的三条说明。重新导入、导入转译包和仍要转译的说明、朗读文本及副屏提示会跟随应用语言。
 - PeanutStation 0.2.2.2 改进游戏导入、存档、转译和驱动设置等弹窗的中英文显示。文件名、路径和驱动名称保留原文。新增弹窗漏译和格式参数检查。
 - 内置 [TitleDB](https://github.com/blawar/titledb) 港区中文和美区英文完整目录。首次安装和后续添加游戏时，游戏库会自动离线匹配名称和详情。背景图和截图首次加载仍需联网。
 - 游戏菜单和快捷菜单跟随 NS 或 PS5 主题。可在菜单设置中开关音效，PS5 音效需本地音频资源。
@@ -47,7 +48,7 @@ WORK="$(mktemp -d)"
 zsh android/ondevice/build.sh "$WORK/packer"
 cd android/app
 ./gradlew -PnxApp=peanuts -PnxAppId=peanutstation -PnxLabel=PeanutStation \
-  -PnxVersion=0.2.2.2 -PnxGenericHost=true -PnxPackEngine=native \
+  -PnxVersion=0.2.2.3 -PnxGenericHost=true -PnxPackEngine=native \
   -PnxKits=bundled -PnxPackStage="$WORK/packer/stage" assembleRelease
 ```
 
