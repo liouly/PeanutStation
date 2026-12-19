@@ -101,7 +101,10 @@ public final class Sounds {
                 case BACK: ns.playMenu(NsSound.BACK); return;
             }
         }
-        AudioTrack track = make(t);
+        playTrack(make(t));
+    }
+
+    static void playTrack(AudioTrack track) {
         if (track == null) return;
         try {
             if (track.getPlayState() == AudioTrack.PLAYSTATE_PLAYING) track.stop();
@@ -116,6 +119,13 @@ public final class Sounds {
     private static AudioTrack make(UiTones t) {
         AudioTrack track = tracks.get(t);
         if (track != null) return track;
+        track = tone(t, station);
+        if (track != null) tracks.put(t, track);
+        return track;
+    }
+
+    static AudioTrack tone(UiTones t, boolean station) {
+        AudioTrack track;
         short[] pcm = station ? t.stationPcm() : t.pcm();
         try {
             track = new AudioTrack.Builder()
@@ -129,7 +139,6 @@ public final class Sounds {
             android.util.Log.w("peanuts", "sound " + t + ": " + e);
             return null;
         }
-        tracks.put(t, track);
         return track;
     }
 }

@@ -43,6 +43,9 @@ final class NsHome extends ConsolePages.Games {
     private int index() { return media ? app : game; }
     private int count() { return media ? apps.size()+1 : games.size(); }
     @Override String tab() { return AppLanguage.get(a, R.string.ui_games); }
+    @Override void enterHome() {
+        if (!media) entrance.play(scroll,shelf,game,null,title,null,dock);
+    }
 
     NsHome(Activity host,List<ConsoleHome.Game> games,int at,ConsolePages.State saved,
             Runnable settings,Runnable search,Runnable sort,Runnable views,Runnable tasks,Runnable access) {
@@ -117,7 +120,7 @@ final class NsHome extends ConsolePages.Games {
         clock.setFormat24Hour("HH:mm");
         clock.setFormat12Hour("h:mm a");
         status.addView(clock);
-        status.addView(new Status(a),new LinearLayout.LayoutParams(Math.round(top*1.94f),top));
+        status.addView(new Status(a,ink),new LinearLayout.LayoutParams(Math.round(top*1.94f),top));
         LayoutParams right=new LayoutParams(-2,top,Gravity.RIGHT);
         right.rightMargin=gutter;
         right.topMargin=statusTop;
@@ -502,6 +505,7 @@ final class NsHome extends ConsolePages.Games {
         boolean pulse=Motion.on() && hasWindowFocus() && isShown();
         float f=pulse ? .5f+.5f*(float)Math.sin(SystemClock.uptimeMillis()*.0046) : .45f;
         outline.setColor(Color.rgb(0,(int)(170+70*f),(int)(191+50*f)));
+        outline.setAlpha(Math.round(255*entrance.focus()));
         float margin=outline.getStrokeWidth()*1.38f;
         float radius=row==1 ? margin*.42f : tile.getHeight();
         c.drawRoundRect(x-margin,y-margin,x+tile.getWidth()+margin,y+tile.getHeight()+margin,radius,radius,outline);
@@ -526,12 +530,14 @@ final class NsHome extends ConsolePages.Games {
         super.onDetachedFromWindow();
     }
 
-    private final class Status extends View {
+    static final class Status extends View {
+        private final Activity a;
+        private final int ink;
         private final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Runnable refresh=this::refresh;
         private boolean wifi;
         private int level;
-        Status(Activity host) { super(host); }
+        Status(Activity host,int color) { super(host); a=host; ink=color; }
         private void refresh() {
             ConnectivityManager net=a.getSystemService(ConnectivityManager.class);
             NetworkCapabilities caps=net.getNetworkCapabilities(net.getActiveNetwork());

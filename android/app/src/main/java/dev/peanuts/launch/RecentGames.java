@@ -45,8 +45,13 @@ public final class RecentGames {
 
     /** The title ID of the game started last, or null (Game art without a focused game: dev.peanuts.ui.GameArt). Does its own I/O */
     public static String latest(Context c) {
+        Entry e = latestEntry(c);
+        return e == null ? null : e.titleId;
+    }
+
+    public static Entry latestEntry(Context c) {
         List<Entry> list = load(c);
-        return list.isEmpty() ? null : list.get(0).titleId;
+        return list.isEmpty() ? null : list.get(0);
     }
 
     /** Re-publishes the current top 3 (e.g. after a rename is noticed elsewhere); normally {@link #touch} does this on its own */
@@ -66,8 +71,8 @@ public final class RecentGames {
         try { sm.setDynamicShortcuts(infos); } catch (RuntimeException ex) { android.util.Log.w("peanuts", "RecentGames: publish failed: " + ex); }
     }
 
-    private static final class Entry {
-        final String titleId, name;
+    public static final class Entry {
+        public final String titleId, name;
         Entry(String titleId, String name) { this.titleId = titleId; this.name = name; }
     }
 

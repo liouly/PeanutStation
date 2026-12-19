@@ -40,7 +40,7 @@ public final class LibrarySettings {
     private static final Handler UI = new Handler(Looper.getMainLooper());
     private static String fontsState;   // "Reading the firmware…" and what came of it, while the rows show
     private static PUi.Setting keysRow, fontsRow, directNspRow, companionsRow, themeRow, hapticsRow, motionRow, soundsRow, swapRow, tvRow, tvCompanionRow, besideRow, bottomRow, gamesRow, smoothRow, mixAudioRow, devRow, homeViewRow, rescanRow;
-    private static PUi.Setting launcherRow;
+    private static PUi.Setting launcherRow, systemSettingsRow;
     private static Activity rowsOf;
     private static boolean rescanAsked;   // Rescan was tapped: its row says what the scan found
 
@@ -86,14 +86,20 @@ public final class LibrarySettings {
         if (played != null) { PUi.Setting pr = new PUi.Setting(a, "⏱️", "Played", null).value(played); pr.view.setClickable(false); pr.view.setFocusable(false); card.addView(pr.view); }
         card.addView(new PUi.Setting(a, "", "App language", Haptics.on(Haptics.Word.TICK, v -> AppLanguage.choose(a)))
                 .value(AppLanguage.label(a)).chevron(a).view);
+        if (a instanceof dev.nxnative.android.MainActivity) {
+            card.addView(new PUi.Setting(a, "", "Run setup again", Haptics.on(Haptics.Word.TICK,
+                    v -> ((dev.nxnative.android.MainActivity) a).runSetupAgain())).chevron(a).view);
+        }
         // Home view (Settings › App › Look): how Home shows the games; the five at once, as the View button held on Home (Library.chooseView)
         homeViewRow = new PUi.Setting(a, "", "Home view", Haptics.on(Haptics.Word.TICK, v -> Library.chooseView(a, LibrarySettings::refreshRows))).chevron(a);   // no emoji: its tile is the "library" icon (SettingsSections)
         card.addView(homeViewRow.view);
         // Theme: the Theme page (dev.peanuts.ui.ThemePage), the chosen theme's name as the value
         themeRow = new PUi.Setting(a, "🎨", "Theme", Haptics.on(Haptics.Word.TICK, v -> ThemePage.open(a))).chevron(a);
         card.addView(themeRow.view);
-        launcherRow = new PUi.Setting(a, "", "Launcher mode", Haptics.on(Haptics.Word.TICK, v -> LauncherMode.menu(a))).chevron(a);
+        launcherRow = new PUi.Setting(a, "", "Console home (default launcher)", Haptics.on(Haptics.Word.TICK, v -> LauncherMode.menu(a))).chevron(a);
         card.addView(launcherRow.view);
+        systemSettingsRow = new PUi.Setting(a, "", "System settings", Haptics.on(Haptics.Word.TICK, v -> LauncherMode.settings(a))).chevron(a);
+        card.addView(systemSettingsRow.view);
         // Haptics and Motion: each row is its own switch between two values, System (the default: what Android's settings say) and the quieter one
         hapticsRow = new PUi.Setting(a, "📳", "Haptics", v -> {
             boolean off = !PeanutsPrefs.hapticsOff(a);
@@ -311,7 +317,11 @@ public final class LibrarySettings {
         if (companionsRow != null) companionsRow.value(companionsValue(a));
         if (homeViewRow != null) homeViewRow.value(Library.viewLabel(a));
         if (themeRow != null) themeRow.value(Themes.name(Themes.current(a)));
-        if (launcherRow != null) launcherRow.value(LauncherMode.status(a));
+        if (launcherRow != null) {
+            boolean active = LauncherMode.active(a);
+            launcherRow.value(AppLanguage.get(a, active ? R.string.home_default_home_app : R.string.home_regular_app));
+            systemSettingsRow.view.setVisibility(active ? android.view.View.VISIBLE : android.view.View.GONE);
+        }
         if (hapticsRow != null) hapticsRow.value(PeanutsPrefs.hapticsOff(a) ? "Off. Tap to follow the system's touch feedback setting again."
                 : "System: follows Android's touch feedback setting. Tap to turn the app's own haptics off.");
         if (motionRow != null) motionRow.value(PeanutsPrefs.motionReduced(a) ? "Reduced: fades and progress only. Tap to follow the system's animation setting again."

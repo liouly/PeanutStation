@@ -85,8 +85,10 @@ public final class SettingsHelp {
         put(m, "amiibo pictures", "Turning this on downloads each amiibo's picture from AmiiboAPI on GitHub (raw.githubusercontent.com) when a page shows it, while amiibo is on, and keeps it on this device. Off, the app downloads nothing for amiibo and shows its own card.", "Off");
         // App
         put(m, "App language", "Changes the interface language only. Games keep their own language.", "简体中文");
+        put(m, "Run setup again", "Review your setup, theme and default home. Existing settings are kept unless you change them.", null);
         put(m, "Sync game info", "Updates game details for the interface language. Pictures load as needed. If syncing fails, the previous data stays available.", null);
-        put(m, "Launcher mode", "Choose the default Android home app that opens when you press Home.", null);
+        put(m, "Console home (default launcher)", "Choose the default Android home app that opens when you press Home.", null);
+        put(m, "System settings", "Open Android settings.", null);
         put(m, "Home sound effects", "Plays sounds as you navigate the console home screen. NS and PS5 themes keep separate settings.", "On");
         put(m, "Home music", "Plays background music while the PS5 home screen is visible.", "On");
         put(m, "Home view", "How Home shows your games: Grid, Row, Compact, Carousel or Covers. The View button on Home switches it too; hold it to choose.", "Grid");

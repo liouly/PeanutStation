@@ -24,19 +24,19 @@ import java.util.ArrayList;
 import java.util.List;
 
 import dev.nxnative.android.R;
+import dev.nxnative.android.BuildConfig;
 
 /**
  * Settings › About: a Segmented at its top right, Overview, Games, Credits and Licenses.
  * <ul>
- * <li>Overview: the app's badge, its name and version (the build tag below, to copy), what it is, Check for updates, the website, GitHub, the
- *     project's own Forgejo and Questions and answers; beside it Peanuts
+ * <li>Overview: the app's badge, name and version, updates, project, and help links; beside it Peanuts
  * cracked, the app's own peanut cracked open (CrackedPeanut) over the count.</li>
  * <li>Games: the games this version includes (GameCatalog), a search over them (GameSearch: names, short names, title IDs, a file's name), All, the ones
  * new in this version and the ones with a companion, each a card with the cover the library shows or its letter, its name, versions and tag, In your
  * library, and why a search found it; a card opens the game's page (GameCatalogPage). With a controller Y goes to the search, ZL and ZR jump by letter,
  * L and R change the filter; on a second screen the game the focus is on is explained.</li>
  * <li>Credits: the makers of the three projects, and up to ten contributors, the rest behind Everyone on GitHub (AboutData).</li>
- * <li>Licenses: what Peanuts Native is built on and what it carries, each opening its page or notice.</li>
+ * <li>Licenses: the upstream projects and components, each opening its page or notice.</li>
  * </ul>
  * The tab, the Games filter and its search are kept while the app runs. Upstream's own About card (its build tag, "Bananas Popped" and list of games) is left out:
  * its three things are here.
@@ -88,33 +88,47 @@ final class AboutPage {
 
     // ---- Overview ----
 
+    static ImageView appIcon(Context c, int sizeDp) {
+        ImageView icon = new ImageView(c);
+        icon.setImageResource(R.mipmap.ic_launcher);
+        int size = PUi.dp(c, sizeDp);
+        icon.setLayoutParams(new LinearLayout.LayoutParams(size, size));
+        icon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        return icon;
+    }
+
+    static String version(Context c) {
+        return AppLanguage.get(c, R.string.ui_version) + " " + BuildConfig.VERSION_NAME
+                + (BuildConfig.DEBUG ? " (dev)" : "");
+    }
+
     private static void overview(Activity a, LinearLayout body, boolean wide, CharSequence buildTag, Runnable update, Runnable faq) {
         LinearLayout info = new LinearLayout(a);
         info.setOrientation(LinearLayout.VERTICAL);
         LinearLayout top = PUi.row(a);
-        top.addView(Themes.badge(a, 68));
+        top.addView(appIcon(a, 68));
         LinearLayout names = new LinearLayout(a);
         names.setOrientation(LinearLayout.VERTICAL);
         names.setPadding(PUi.dp(a, 14), 0, 0, 0);
-        names.addView(PUi.text(a, "Peanuts Native", 24, R.color.bn_text, 800));
-        String id = dev.nxnative.android.BuildConfig.NX_PEANUTS_ID;
-        if (!id.isEmpty()) PUi.add(names, PUi.text(a, id, 15, R.color.bn_text_2, 600), 2);
+        names.addView(PUi.text(a, a.getString(R.string.app_name), 24, R.color.bn_text, 800));
+        TextView version = PUi.text(a, version(a), 15, R.color.bn_text_2, 600);
+        version.setTextIsSelectable(true);
+        PUi.add(names, version, 2);
         top.addView(names, PUi.weight());
         info.addView(top);
-        if (buildTag != null && buildTag.length() > 0 && !buildTag.toString().equals(id)) {   // which build this is, to copy into a report (every log starts with it)
-            TextView tag = PUi.chip(a, buildTag);
+        if (buildTag != null && buildTag.length() > 0 && !buildTag.toString().equals(BuildConfig.NX_PEANUTS_ID)) {
+            String display = buildTag.toString().replace("peanuts-native-", a.getString(R.string.app_name) + " ");
+            TextView tag = PUi.chip(a, display);
             tag.setTextIsSelectable(true);
             PUi.add(info, tag, 10, PUi.wrap());
         }
-        TextView what = PUi.body(a, "Plays your own Switch games natively on this device.");
+        TextView what = PUi.body(a, AppLanguage.get(a, R.string.station_about_description));
         what.setLineSpacing(0, 1.3f);
         PUi.add(info, what, 12);
         Flow buttons = new Flow(a, PUi.dp(a, 8));
         buttons.addView(PUi.button(a, "Check for updates", PUi.Kind.PRIMARY, v -> update.run()));
-        buttons.addView(PUi.button(a, "Website", PUi.Kind.TONAL, v -> open(a, AboutData.SITE)));
-        buttons.addView(PUi.button(a, "GitHub", PUi.Kind.TONAL, v -> open(a, AboutData.REPO)));
-        buttons.addView(PUi.button(a, "Forgejo", PUi.Kind.TONAL, v -> open(a, AboutData.MIRROR)));
-        buttons.addView(PUi.button(a, "Questions and answers", PUi.Kind.TONAL, v -> faq.run()));
+        buttons.addView(PUi.button(a, "GitHub", PUi.Kind.TONAL, v -> open(a, AboutData.PROJECT)));
+        buttons.addView(PUi.button(a, AppLanguage.get(a, R.string.station_upstream_faq), PUi.Kind.TONAL, v -> faq.run()));
         PUi.add(info, buttons, 14);
         View cracked = crackedCard(a, wide);
         if (wide) {
@@ -538,9 +552,10 @@ final class AboutPage {
     // ---- Credits ----
 
     private static void credits(Activity a, LinearLayout body, boolean wide) {
-        LinearLayout made = section(a, "Made by");
+        LinearLayout made = section(a, AppLanguage.get(a, R.string.station_projects));
+        made.addView(linkRow(a, "liouly", a.getString(R.string.app_name), null, AboutData.PROJECT, initial(a, "liouly", 36, 11)));
         for (String[] m : AboutData.MADE_BY) made.addView(linkRow(a, m[0], m[1], null, m[2], initial(a, m[0], 36, 11)));
-        LinearLayout people = section(a, "Contributors");
+        LinearLayout people = section(a, AppLanguage.get(a, R.string.station_upstream_credits));
         Flow names = new Flow(a, PUi.dp(a, 8));
         for (String c : AboutData.CONTRIBUTED) names.addView(person(a, c));
         LinearLayout pad = new LinearLayout(a);
@@ -552,6 +567,10 @@ final class AboutPage {
         everyone.setCompoundDrawablesRelativeWithIntrinsicBounds(null, null, Icons.get(a, "external", Icons.Ink.NORMAL), null);
         everyone.setCompoundDrawablePadding(PUi.dp(a, 6));
         PUi.add(pad, everyone, 8, PUi.wrap());
+        Flow links = new Flow(a, PUi.dp(a, 8));
+        links.addView(PUi.button(a, AppLanguage.get(a, R.string.station_upstream_site), PUi.Kind.QUIET, v -> open(a, AboutData.SITE)));
+        links.addView(PUi.button(a, "Forgejo", PUi.Kind.QUIET, v -> open(a, AboutData.MIRROR)));
+        PUi.add(pad, links, 4);
         TextView thanks = PUi.small(a, "Thanks to everyone who tested a game on their device and wrote what they saw.");
         PUi.add(pad, thanks, 6);
         people.addView(pad);

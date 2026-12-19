@@ -98,8 +98,24 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
     private android.content.BroadcastReceiver peanutsCtl;   // PEANUTS: the adb control's live game commands (dev.peanuts.ctl.GameLink)
     private final dev.peanuts.display.RotationWatch rotationWatch = new dev.peanuts.display.RotationWatch(this, ui, Native::motionRotation);   // PEANUTS: the display rotation the host maps the phone's motion sensors with, every turn (#811)
 
+    static final String EXPAND_GAME = "dev.peanuts.EXPAND_GAME";
+    private final android.content.BroadcastReceiver expandGame = new android.content.BroadcastReceiver() {
+        @Override public void onReceive(android.content.Context context, android.content.Intent request) {
+            if (!isInPictureInPictureMode() || !started || failed || stopped || isFinishing()
+                    || !dev.peanuts.ui.LauncherMode.active(GameActivity.this)) return;
+            // Android expands the existing singleTask window. Never start a new session here.
+            startActivity(new android.content.Intent(GameActivity.this, GameActivity.class)
+                    .setAction(EXPAND_GAME).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK));
+        }
+    };
+
     @Override protected void onCreate(Bundle saved) {
         super.onCreate(saved);
+        if (EXPAND_GAME.equals(getIntent().getAction())) {
+            finish();
+            return;
+        }
+        dev.peanuts.InternalBroadcast.register(this, expandGame, new android.content.IntentFilter(EXPAND_GAME));
         activeInstance = this;
         dev.peanuts.ui.GameControls.host(controlsHost = peanutsControls());   // PEANUTS: the stats page's console mode and frame rate cap pop-ups
         peanutsCtl = dev.peanuts.ctl.GameLink.register(this);   // PEANUTS: the same controls for the adb control's game command, from the launcher's process
@@ -370,6 +386,7 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
     private final float[] fourX = new float[4], fourY = new float[4];
     private final int[] fourId = new int[4];   // by pointer ID: a finger lifted before the others shifts the later events' pointer indices
     @Override public boolean dispatchTouchEvent(MotionEvent e) {
+        if (wake.blocking()) return true;
         int act = e.getActionMasked();
         if (act == MotionEvent.ACTION_DOWN) { fourFirst = e.getEventTime(); fourHeld = false; fourSpoiled = false; }
         if (!fourHeld && act == MotionEvent.ACTION_POINTER_DOWN && e.getPointerCount() == 4 && e.getEventTime() - fourFirst <= FOUR_DOWN_MS) {
@@ -1377,6 +1394,12 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
      * The game itself is left as it is: onStop has suspended it
      */
     @Override protected void onDestroy() {
+        wake.destroy();
+        if (EXPAND_GAME.equals(getIntent().getAction())) {
+            super.onDestroy();
+            return;
+        }
+        unregisterReceiver(expandGame);
         dev.peanuts.ui.GameControls.clear(controlsHost);   // PEANUTS: no game, no controls on the stats page (unless a newer screen of the game set its own)
         dev.peanuts.ctl.GameLink.unregister(this, peanutsCtl);   // PEANUTS
         peanutsCtl = null;
@@ -1932,6 +1955,7 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
 
     @Override public void onWindowFocusChanged(boolean hasFocus) {
         super.onWindowFocusChanged(hasFocus);
+        if (hasFocus) wake.showIfReady();
         if (hasFocus && controls != null) controls.refreshPrefs();   // back from Settings (on-screen controller page): its changes
         if (hasFocus) immersive();   // the bars come back after a dialog, the keyboard or the notification shade
         else combo.reset();   // a dialog or the background: the combination's keys may come up elsewhere
@@ -1970,6 +1994,7 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
         super.onResume();
         leavingForActivity = false;
         resumedNow = true;   // also before the start: start() can come after the first onResume (the readiness check), and hostSetup() then starts the sensors
+        wake.resume();
         if (!started) return;
         Native.lifecycle(3);
         rotationWatch.resume();   // PEANUTS: told again, then every turn while resumed (#811: a half turn between the landscape sides changes no configuration)
@@ -2009,6 +2034,22 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
         }
     }
 
+    private boolean wakePaused;
+    private final dev.peanuts.ui.ConsoleWake wake = new dev.peanuts.ui.ConsoleWake(this,
+            () -> canGoHome() && !InGamePanel.showing() && panel != null && !panel.isOpen(),
+            this::sleepGame, this::wakeGame);
+
+    private void sleepGame() {
+        releaseGameInput();
+        wakePaused = !paused && !dev.peanuts.local.LocalStart.active();
+        if (wakePaused) pause();
+    }
+
+    private void wakeGame() {
+        if (wakePaused && started && !failed && !isFinishing()) unpause();
+        wakePaused = false;
+    }
+
     private boolean canGoHome() {
         return started && drawing && !failed && !stopped && !isFinishing() && !isInPictureInPictureMode()
                 && prewarmCover == null && !controls.editing() && !dev.peanuts.build.ShaderCapture.active(this)
@@ -2021,6 +2062,7 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
         enterGamePip();
         android.content.Intent home = new android.content.Intent(android.content.Intent.ACTION_MAIN)
                 .addCategory(android.content.Intent.CATEGORY_HOME)
+                .putExtra("from_game", true)
                 .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
         try { startActivity(home); }
         catch (android.content.ActivityNotFoundException | SecurityException unavailable) { moveTaskToBack(true); }
@@ -2040,7 +2082,7 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
 
     @Override protected void onUserLeaveHint() {
         super.onUserLeaveHint();
-        if (!leavingForActivity && canGoHome()) enterGamePip();
+        if (!wake.blocking() && !leavingForActivity && canGoHome()) enterGamePip();
     }
 
     @Override public void onPictureInPictureModeChanged(boolean small, Configuration config) {
@@ -2057,6 +2099,7 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
     }
 
     @Override protected void onPause() {
+        wake.pause();
         runningDisplayMode.clear(this);   // PEANUTS: a background activity keeps no display request
         resumedNow = false;
         rotationWatch.pause();   // PEANUTS: #811
@@ -2065,6 +2108,7 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
         super.onPause();
     }
     @Override protected void onStop() {
+        wake.stop();
         if (started) { stopped = true; if (!isChangingConfigurations()) hostInBackground = true; Native.lifecycle(1); }
         if (!isChangingConfigurations()) dev.peanuts.Companion.away();   // PEANUTS: Home or another app is in front: the companion's window leaves the second display (a Presentation outlives its activity's stop)
         super.onStop();
@@ -2142,6 +2186,7 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
     @Override public void onInputDeviceChanged(int id) { deviceAxes.remove(id); }
 
     @Override public boolean dispatchKeyEvent(KeyEvent e) {
+        if (wake.blocking() && dev.peanuts.ui.ConsoleWake.blocksKey(e)) return true;
         if (dev.peanuts.build.ShaderCapture.active(this) && gamepad(e.getSource())) return true;   // PEANUTS: no gameplay input during preparation
         if (prewarmCover != null && gamepad(e.getSource())) return prewarmCover.padKey(e) || super.dispatchKeyEvent(e);   // PEANUTS: Preparing shaders: the pad moves over its buttons; nothing goes to the game or the panel under it
         if (dev.peanuts.ui.StartCover.takesPad() && gamepad(e.getSource())) return super.dispatchKeyEvent(e);   // PEANUTS: the start screen's failure card: the pad moves over Share log and Close
@@ -2206,6 +2251,7 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
     }
 
     @Override public boolean onGenericMotionEvent(MotionEvent e) {
+        if (wake.blocking()) return true;
         if (dev.peanuts.build.ShaderCapture.active(this)) return true;   // PEANUTS: no gameplay input during preparation
         if (InGamePanel.menuMotion(this, e)) return true;   // PEANUTS: the stick moves the game menu's selection
         if (panel != null && panel.isOpen() && (e.getSource() & InputDevice.SOURCE_JOYSTICK) == InputDevice.SOURCE_JOYSTICK) return panel.padMotion(e);   // the panel's, never the game's

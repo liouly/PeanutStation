@@ -322,11 +322,12 @@ public final class SettingsPage {
         c.setTag(new Entry(s.key));
         c.setPadding(PUi.dp(a, 16), PUi.dp(a, 16), PUi.dp(a, 14), PUi.dp(a, 16));
         c.setBackground(ThemeParts.pressable(a, ThemeParts.Part.CARD, PUi.col(a, R.color.bn_tint), PUi.dp(a, 22), PUi.col(a, R.color.bn_card_stroke), PUi.dp(a, 1)));
-        c.addView(Themes.badge(a, 56));
+        c.addView(AboutPage.appIcon(a, 56));
         LinearLayout t = new LinearLayout(a);
         t.setOrientation(LinearLayout.VERTICAL);
         t.setPadding(PUi.dp(a, 14), 0, PUi.dp(a, 8), 0);
-        t.addView(PUi.text(a, "Peanuts Native", 20, R.color.bn_text, 800));
+        String appName = a.getString(R.string.app_name);
+        t.addView(PUi.text(a, appName, 20, R.color.bn_text, 800));
         TextView line = PUi.text(a, "", 13, R.color.bn_text_2, 400);
         PUi.add(t, line, 2);
         c.addView(t, PUi.weight());
@@ -334,7 +335,7 @@ public final class SettingsPage {
         Runnable g = () -> {
             long n = Cracked.total(a);
             line.setText(n > 0 ? AboutPage.number(n) + (n == 1 ? " peanut cracked" : " peanuts cracked") : SettingsSections.brief(s));
-            c.setContentDescription(AppLanguage.text(a, s.label) + ", Peanuts Native. " + line.getText());
+            c.setContentDescription(AppLanguage.text(a, s.label) + ", " + appName + ". " + line.getText());
         };
         g.run();
         glances.add(g);

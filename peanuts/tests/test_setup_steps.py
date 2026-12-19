@@ -69,7 +69,8 @@ class Wiring(unittest.TestCase):
         go = between(page, 'private static void go(Activity a, Step s) {', '\n    }\n')
         self.assertIn('fill(a, (LinearLayout) root.getParent());', go, 'another step swaps the step part only: Home is not built again')
         self.assertIn('SetupPeanut.endLeft() + 80', page, 'the last wait on the end'"'"'s clock, whatever Home builds again')
-        self.assertIn('"Setting up Peanuts Native"', page, 'the last wait, as switching users')
+        self.assertIn('R.string.ui_setting_up_peanuts_native, a.getString(R.string.app_name)', page)
+        self.assertIn('if (first) ConsoleGuide.afterSetup(a);', page)
         nut = src(UI / 'SetupPeanut.java')
         self.assertIn('private final PeanutArt art = new PeanutArt();', nut, "About's peanut")
         self.assertIn('Motion.on() && ValueAnimator.areAnimatorsEnabled()', nut, 'still under reduced motion')
@@ -78,6 +79,31 @@ class Wiring(unittest.TestCase):
         art = src(UI / 'PeanutArt.java')
         self.assertIn('void draw(Canvas c, float crackT, float swing, float deg, int alpha, float shellDrop, float dropTop, float dropBottom) {', art)
         self.assertNotIn('class Rail', page, 'no list of steps at the side')
+
+    def test_launcher_prompt_only_after_setup(self):
+        page = src(UI / 'SetupPage.java')
+        self.assertNotIn('LauncherMode.menu(', page)
+        self.assertNotIn('R.string.ui_apps', page)
+        self.assertIn('if (replay(a) != null && s != Step.DONE) {', page)
+        self.assertIn('R.string.setup_exit', page)
+        guide = src(UI / 'ConsoleGuide.java')
+        after = between(guide, 'static void afterSetup(Activity a) {', '\n    }\n')
+        self.assertNotIn('lastUpdateTime', after)
+        self.assertIn('LauncherMode.active(a)', after)
+        self.assertIn('configure(a);', after)
+
+    def test_manual_setup_preserves_first_run_and_reaches_theme_picker(self):
+        page = src(UI / 'SetupPage.java')
+        self.assertIn('runSetupAgain()', src(UI / 'LibrarySettings.java'))
+        self.assertIn('if (replay(a) != null) return true;', page)
+        self.assertIn('run.getString("step", Step.WELCOME.key)', page)
+        finish = between(page, 'private static void finish(Activity a) {', '\n    }\n')
+        replay = finish.split('boolean first =', 1)[0]
+        self.assertIn('exitReplay(a);', replay)
+        self.assertIn('ConsoleGuide.configure(a);', replay)
+        self.assertNotIn('PeanutsPrefs.setupClear', replay)
+        self.assertNotIn('PeanutsPrefs.setupDone', replay)
+        self.assertIn('if (s == Step.WELCOME && replay(a) != null) exitReplay(a);', page)
 
     def test_file_access_first(self):
         page = src(UI / 'SetupPage.java')

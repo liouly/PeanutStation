@@ -104,7 +104,9 @@ public final class SettingsSearchJvmTest {
         eq("[Upscaler, Tester settings]", find("upscaler"));
         eq("[Frame rate cap, Dynamic resolution, Overlay]", find("frame rate"));
         eq("[Keys]", find("prod.keys"));   // what it does
-        eq("[Console language, Console mode, Keys, Firmware, Time of day, Users, Miis, Home sound effects]", find("console"));
+        eq("[Console language, Console mode, Console home (default launcher), Keys, Firmware, Time of day, Users, Miis, Home sound effects]", find("console"));
+        eq("[Console home (default launcher)]", find("主机模式（默认桌面）"));
+        eq("[Run setup again]", find("重新运行引导"));
         eq("[Console language, App language, Sync game info]", find("language"));
         eq("[Sync game info, App language]", find("interface language"));
         eq("[Home music]", find("主页背景音乐"));

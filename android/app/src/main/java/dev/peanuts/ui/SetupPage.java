@@ -45,6 +45,18 @@ final class SetupPage {
 
     static final int WIDE_DP = 600;
 
+    private static android.os.Bundle replay(Activity a) {
+        return a instanceof dev.nxnative.android.MainActivity
+                ? ((dev.nxnative.android.MainActivity) a).setupReplay() : null;
+    }
+
+    private static void exitReplay(Activity a) {
+        ((dev.nxnative.android.MainActivity) a).endSetupReplay();
+        keysRejected = false;
+        SetupPeanut.reset();
+        Library.changed(a);
+    }
+
     private static Activity owner;
     private static LinearLayout root;          // the page in Home's box: the peanut's stage and the step, kept for the whole setup
     private static LinearLayout page;          // the step's own views beside (under) the stage: the one part built again, when what it shows changed
@@ -74,6 +86,7 @@ final class SetupPage {
 
     /** Whether Home shows the setup: no game folder yet, or the setup not ended, while the app lists no games yet (SetupSteps.needed) */
     static boolean needed(Activity a) {
+        if (replay(a) != null) return true;
         boolean done = PeanutsPrefs.setupDone(a);
         if (SetupSteps.needed(PeanutsPrefs.gameDirs(a).size(), done, listedGames(a))) return true;
         if (!done) PeanutsPrefs.setupDone(a, true);   // an install from before the setup that has games: set up, so what waits for the setup (the update page, the start questions) comes too
@@ -95,6 +108,13 @@ final class SetupPage {
         st.firmware = PeanutsPrefs.hasFonts(a);
         st.gameFolders = PeanutsPrefs.gameDirs(a).size();
         st.addonFolders = PeanutsPrefs.addonDirs(a).size();
+        android.os.Bundle run = replay(a);
+        if (run != null) {
+            st.keysLater = run.getBoolean("keys_later");
+            st.firmwareLater = run.getBoolean("firmware_later");
+            st.furthest = SetupSteps.of(run.getString("furthest"));
+            return st;
+        }
         st.keysLater = PeanutsPrefs.setupMark(a, "keys_later");
         st.firmwareLater = PeanutsPrefs.setupMark(a, "firmware_later");
         st.furthest = SetupSteps.further(SetupSteps.of(PeanutsPrefs.setupStep(a)), SetupSteps.of(PeanutsPrefs.setupFurthest(a)));   // an older app's setup kept only its step
@@ -103,6 +123,8 @@ final class SetupPage {
 
     /** The screen that shows: the one the player was on (kept while the setup is open), else the welcome */
     static Step current(Activity a) {
+        android.os.Bundle run = replay(a);
+        if (run != null) return SetupSteps.of(run.getString("step", Step.WELCOME.key));
         Step s = SetupSteps.of(PeanutsPrefs.setupStep(a));
         if (s == null) SetupPeanut.reset();
         return s != null ? s : Step.WELCOME;
@@ -110,8 +132,14 @@ final class SetupPage {
 
     /** Another screen: only the step's part of the page changes (Home is not built again, nothing is scanned) */
     private static void go(Activity a, Step s) {
-        PeanutsPrefs.setupStep(a, s.key);
-        if (SetupSteps.further(s, SetupSteps.of(PeanutsPrefs.setupFurthest(a))) == s) PeanutsPrefs.setupFurthest(a, s.key);
+        android.os.Bundle run = replay(a);
+        if (run != null) {
+            run.putString("step", s.key);
+            run.putString("furthest", SetupSteps.further(s, SetupSteps.of(run.getString("furthest"))).key);
+        } else {
+            PeanutsPrefs.setupStep(a, s.key);
+            if (SetupSteps.further(s, SetupSteps.of(PeanutsPrefs.setupFurthest(a))) == s) PeanutsPrefs.setupFurthest(a, s.key);
+        }
         moved = true;
         if (root != null && root.getParent() instanceof LinearLayout) fill(a, (LinearLayout) root.getParent());
         else Library.changed(a);
@@ -147,7 +175,7 @@ final class SetupPage {
         }
         boolean other = s != shownStep;
         if (other) moved = true;
-        String sig = signature(a, s, st);
+        String sig = signature(a, s, st) + (replay(a) != null ? "|replay" : "");
         if (!sig.equals(shown)) {
             Step was = shownStep;
             shown = sig;
@@ -394,17 +422,20 @@ final class SetupPage {
             head.addView(back, bl);
         }
         TextView caption = PUi.section(a, over);
-        if (s == Step.WELCOME) caption.setTextColor(0xffffd598);
+        boolean lightWelcome = s == Step.WELCOME && Themes.light(a, Themes.current(a));
+        if (s == Step.WELCOME) caption.setTextColor(lightWelcome ? 0xff006c70 : 0xffffd598);
         head.addView(caption);
-        head.addView(new android.widget.Space(a), new LinearLayout.LayoutParams(0,1,1));
-        head.addView(PUi.button(a, AppLanguage.get(a, R.string.ui_apps), PUi.Kind.TONAL, v -> LauncherMode.menu(a)));
+        if (replay(a) != null && s != Step.DONE) {
+            head.addView(new android.widget.Space(a), new LinearLayout.LayoutParams(0,1,1));
+            head.addView(PUi.button(a, AppLanguage.get(a, R.string.setup_exit), PUi.Kind.TONAL, v -> exitReplay(a)));
+        }
         PUi.add(page, head, s == Step.WELCOME || wide ? 0 : 14);
         TextView q = PUi.text(a, question(a, s), s == Step.WELCOME ? 34 : 28, R.color.bn_text, 800);
         q.setAccessibilityHeading(true);
-        if (s == Step.WELCOME) q.setTextColor(Color.WHITE);
+        if (s == Step.WELCOME) q.setTextColor(lightWelcome ? 0xff202728 : Color.WHITE);
         PUi.add(page, q, 4);
         TextView summary = PUi.text(a, line(a, s, st), 15, R.color.bn_text_2, 400);
-        if (s == Step.WELCOME) {
+        if (s == Step.WELCOME && !lightWelcome) {
             summary.setTextColor(0xfff4f7ff);
             summary.setShadowLayer(6,0,2,0xff030710);
         }
@@ -436,7 +467,7 @@ final class SetupPage {
         if (s == Step.DONE && wide) page.addView(new View(a), 0, new LinearLayout.LayoutParams(1, 0, 1));   // the end's words in the middle, as the welcome's
         if (s == Step.WELCOME) {
             TextView foot = PUi.text(a, "Keys, firmware and folders stay on this device.", 12, R.color.bn_text_2, 400);
-            foot.setTextColor(0xffd4dfef);
+            foot.setTextColor(lightWelcome ? 0xff47595b : 0xffd4dfef);
             if (!wide) foot.setGravity(Gravity.CENTER);
             PUi.add(page, foot, 12, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
             if (wide) page.addView(new View(a), new LinearLayout.LayoutParams(1, 0, 1));
@@ -445,7 +476,7 @@ final class SetupPage {
 
     private static String question(Activity a, Step s) {
         switch (s) {
-            case WELCOME: return "Peanuts Native";
+            case WELCOME: return a.getString(R.string.app_name);
             case ACCESS: return "Allow file access";
             case KEYS: return "Add your keys";
             case FIRMWARE: return "Add your firmware";
@@ -632,7 +663,7 @@ final class SetupPage {
         mid.setOrientation(LinearLayout.VERTICAL);
         mid.setGravity(Gravity.CENTER_HORIZONTAL);
         mid.addView(new CrackingPeanut(a), new LinearLayout.LayoutParams(PUi.dp(a, 180), PUi.dp(a, 180)));
-        TextView t = PUi.text(a, "Setting up Peanuts Native", 20, R.color.bn_text, 700);
+        TextView t = PUi.text(a, AppLanguage.get(a, R.string.ui_setting_up_peanuts_native, a.getString(R.string.app_name)), 20, R.color.bn_text, 700);
         t.setPadding(0, PUi.dp(a, 12), 0, 0);
         mid.addView(t, PUi.wrap());
         cover.addView(mid, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
@@ -656,17 +687,25 @@ final class SetupPage {
     /** The setup is done: its marks go, Home shows the library */
     private static void finish(Activity a) {
         if (!SetupSteps.canFinish(state(a))) return;
+        if (replay(a) != null) {
+            exitReplay(a);
+            ConsoleGuide.configure(a);
+            return;
+        }
+        boolean first = !PeanutsPrefs.setupDone(a);
         PeanutsPrefs.setupDone(a, true);
         PeanutsPrefs.setupClear(a);
         keysRejected = false;
         waitTimed = false;
         SetupPeanut.reset();
+        if (first) ConsoleGuide.afterSetup(a);
         Library.changed(owner != null ? owner : a);   // the window on screen now (a rotation during the cover)
     }
 
     /** Later on Keys or Firmware: the step is left, and the next one shows */
     private static void later(Activity a, String mark, Step s) {
-        PeanutsPrefs.setupMark(a, mark, true);
+        if (replay(a) != null) replay(a).putBoolean(mark, true);
+        else PeanutsPrefs.setupMark(a, mark, true);
         go(a, SetupSteps.next(s));
     }
 
@@ -676,7 +715,8 @@ final class SetupPage {
     static boolean onBack(Activity a) {
         if (a != owner || root == null || !root.isAttachedToWindow() || !root.isShown()) return false;
         Step s = current(a);
-        if (s != Step.WELCOME && s != Step.DONE) go(a, SetupSteps.previous(s));
+        if (s == Step.WELCOME && replay(a) != null) exitReplay(a);
+        else if (s != Step.WELCOME && s != Step.DONE) go(a, SetupSteps.previous(s));
         else Haptics.play(a.getWindow().getDecorView(), Haptics.Word.EDGE);   // the welcome: nothing before it; the end: it goes on by itself
         return true;
     }

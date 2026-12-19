@@ -36,7 +36,6 @@ import java.util.Calendar;
 import java.util.Locale;
 
 import dev.nxnative.android.BananaBackgroundView;
-import dev.nxnative.android.BuildConfig;
 import dev.nxnative.android.R;
 
 /**
@@ -283,16 +282,13 @@ public final class BottomPanel extends Presentation {
         Context c = getContext();
         LinearLayout col = column(c);
         col.setGravity(Gravity.CENTER_HORIZONTAL);
-        col.addView(Themes.badge(c, wide ? 128 : 96));   // the app's mark in the chosen theme
-        TextView t = PUi.title(c, "Peanuts Native");
+        col.addView(AboutPage.appIcon(c, wide ? 128 : 96));
+        TextView t = PUi.title(c, c.getString(R.string.app_name));
         t.setGravity(Gravity.CENTER);
         PUi.add(col, t, 16, PUi.wrap());
-        String id = BuildConfig.NX_PEANUTS_ID;
-        if (id != null && !id.isEmpty()) {
-            TextView v = PUi.text(c, id, 13, R.color.bn_text_2, 600);
-            v.setGravity(Gravity.CENTER);
-            PUi.add(col, v, 4, PUi.wrap());
-        }
+        TextView v = PUi.text(c, AboutPage.version(c), 13, R.color.bn_text_2, 600);
+        v.setGravity(Gravity.CENTER);
+        PUi.add(col, v, 4, PUi.wrap());
         return col;
     }
 

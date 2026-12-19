@@ -20,6 +20,9 @@ final class ConsoleHome extends ConsolePages.Games {
     @Override String tab() { return AppLanguage.get(a, R.string.ui_games); }
     @Override void focusContent() { if (!expanded || !primary.requestFocus()) focusRail(); }
     @Override void active(boolean on) { if (!on) cancelPress(); }
+    @Override void enterHome() {
+        if (!expanded) entrance.play(scroll,rail,index,scene,caption,info,null);
+    }
     static final String MODE = "console";
     static final class Game {
         String id, name, state, action, version, publisher;
@@ -170,6 +173,9 @@ final class ConsoleHome extends ConsolePages.Games {
                 outline.inset(halfStroke,halfStroke);
                 float radius = Math.max(0,coverRadius * cover.getScaleX() - halfStroke);
                 rim.setColor(hasFocusInRail() ? 0xfff3fcff : 0x66ffffff);
+                float focus = entrance.focus();
+                rim.setAlpha(Math.round(rim.getAlpha()*focus));
+                if (focus < 1) postInvalidateOnAnimation();
                 c.drawRoundRect(outline, radius, radius, rim);
             }
         };
@@ -570,7 +576,6 @@ final class ConsoleHome extends ConsolePages.Games {
         fact(AppLanguage.get(a, R.string.home_play_time), duration(g));
         fact(AppLanguage.get(a, R.string.ui_last_played), g.last <= 0 ? AppLanguage.get(a, R.string.home_never)
                 : android.text.format.DateFormat.format(AppLanguage.get(a, R.string.home_mmm_d_hh_mm),g.last).toString());
-        if (!portrait) fact(AppLanguage.get(a, R.string.home_title_id),g.id);
     }
 
     boolean expanded() { return expanded; }

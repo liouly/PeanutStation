@@ -8,6 +8,8 @@ package dev.peanuts.ui;
 final class AboutData {
     private AboutData() {}
 
+    static final String PROJECT = "https://github.com/liouly/PeanutStation";
+    // Reports, contributor history and component notices belong to the upstream project.
     static final String REPO = "https://github.com/igawa6/peanuts-native";
     static final String SITE = "https://peanuts-native.dev";   // the website
     static final String MIRROR = "https://git.peanuts-native.dev/igawa6/peanuts-native";   // the project's own Forgejo, kept if GitHub is unavailable
@@ -25,6 +27,7 @@ final class AboutData {
 
     /** Built on: name, what it is, its license, its page */
     static final String[][] BUILT_ON = {
+            {"Peanuts Native", "igawa6", "GPL-3.0-or-later", REPO},
             {"Banana Native", "moceure", "GPL-3.0-or-later", "https://git.eden-emu.dev/moceure/BananaNative"},
             {"nxnative", "seedds", "MIT", "https://github.com/seedds/nxnative"},
             {"Eden Duo", "The companions' runtime", "Its notice", "https://github.com/igawa6/eden-duo"},

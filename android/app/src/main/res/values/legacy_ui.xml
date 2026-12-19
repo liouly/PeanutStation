@@ -104,6 +104,11 @@
         <item>@string/ui_bright_home_menu_and_turquoise_focus</item>
         <item>@string/ui_charcoal_home_menu_and_mint_focus</item>
         <item>@string/ui_launcher_mode</item>
+        <item>@string/setup_guide_group</item>
+        <item>@string/setup_again</item>
+        <item>@string/setup_again_help</item>
+        <item>@string/home_system_settings</item>
+        <item>@string/ui_open_android_settings</item>
         <item>@string/ui_android</item>
         <item>@string/ui_apps</item>
         <item>@string/ui_the_background_the_colours_and_the_look_of_every</item>

@@ -3183,6 +3183,14 @@ public final class Library {
     private ConsolePages pages;
     private final ConsolePages.State pageState = new ConsolePages.State();
     private String detailTitle;
+    private boolean entrancePending;
+
+    public static void enterConsole(Activity a) {
+        Library l = of(a);
+        if (l == null || !Themes.console(a) || !ConsoleHome.MODE.equals(PeanutsPrefs.homeView(a))) return;
+        if (l.pages != null && l.pages.isAttachedToWindow()) l.pages.enterHome();
+        else l.entrancePending = true;
+    }
 
     public static boolean ownsFocus(View v) {
         for (View at = v; at != null; at = at.getParent() instanceof View ? (View) at.getParent() : null)
@@ -3266,6 +3274,10 @@ public final class Library {
                         settings,this::findDialog,this::sortDialog,views,tasks,access,!find.isEmpty());
         pages = new ConsolePages(a,pageState,console,settings);
         frame().addView(pages,new FrameLayout.LayoutParams(-1,-1));
+        if (entrancePending) {
+            entrancePending = false;
+            pages.enterHome();
+        }
     }
 
     static String viewLabel(Activity a) {

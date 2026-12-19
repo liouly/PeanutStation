@@ -24,7 +24,13 @@ final class ConsolePages extends FrameLayout {
     }
 
     static abstract class Games extends Page {
+        final HomeEntrance entrance = new HomeEntrance(this);
         Games(Activity a) { super(a); }
+        abstract void enterHome();
+        @Override protected void onDetachedFromWindow() {
+            entrance.end();
+            super.onDetachedFromWindow();
+        }
         boolean expanded() { return false; }
         void art(String id) {}
         void gameStarted() {}
@@ -41,6 +47,31 @@ final class ConsolePages extends FrameLayout {
     private final int width, travel;
     private ValueAnimator animation;
     private float position;
+    private boolean enterPending;
+
+    void enterHome() {
+        enterPending = true;
+        invalidate();
+    }
+
+    private void finishEntry() {
+        enterPending = false;
+        ((Games)pages[0]).entrance.end();
+    }
+
+    @Override protected void dispatchDraw(Canvas c) {
+        if (enterPending) {
+            enterPending = false;
+            if (state.page == 0 && (animation == null || !animation.isRunning()))
+                ((Games)pages[0]).enterHome();
+        }
+        super.dispatchDraw(c);
+    }
+
+    @Override public boolean dispatchTouchEvent(MotionEvent event) {
+        if (event.getActionMasked() == MotionEvent.ACTION_DOWN) finishEntry();
+        return super.dispatchTouchEvent(event);
+    }
 
     ConsolePages(Activity host, State saved, Games games, Runnable settings) {
         super(host);
@@ -128,6 +159,7 @@ final class ConsolePages extends FrameLayout {
     }
 
     boolean key(KeyEvent e) {
+        if (e.getAction() == KeyEvent.ACTION_DOWN) finishEntry();
         if (pages.length == 1) return pages[0].key(e);
         int code = e.getKeyCode();
         if (code == KeyEvent.KEYCODE_BUTTON_L1 || code == KeyEvent.KEYCODE_BUTTON_R1 || code == KeyEvent.KEYCODE_TAB) {

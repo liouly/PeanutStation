@@ -28,11 +28,6 @@ public final class LauncherMode {
         return info != null && info.activityInfo != null && c.getPackageName().equals(info.activityInfo.packageName);
     }
 
-    static String status(Context c) {
-        return active(c) ? (AppLanguage.get(c, R.string.home_default_home_app))
-                : (AppLanguage.get(c, R.string.home_regular_app));
-    }
-
     public static boolean supportsPip(Context c) {
         return c.getPackageManager().hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE);
     }
@@ -67,11 +62,11 @@ public final class LauncherMode {
         Sheet.Body body = new Sheet.Body(a);
         android.app.AlertDialog dialog = new Sheet(a).setTitle(AppLanguage.get(a, R.string.ui_launcher_mode))
                 .setView(body).setNegativeButton(android.R.string.cancel,null).create();
-        String[] names = {role, AppLanguage.get(a, R.string.home_all_apps),
+        String[] names = {role, AppLanguage.get(a, R.string.guide_replay), AppLanguage.get(a, R.string.wake_title), AppLanguage.get(a, R.string.home_all_apps),
                 AppLanguage.get(a, R.string.home_manage_media_apps), AppLanguage.get(a, R.string.home_system_settings)};
-        Runnable[] actions = {() -> change(a), () -> AppPicker.open(a,false,null),
+        Runnable[] actions = {() -> change(a), () -> ConsoleGuide.preview(a), () -> ConsoleWake.settings(a), () -> AppPicker.open(a,false,null),
                 () -> AppPicker.open(a,true,null), () -> settings(a)};
-        String[] icons = {"contrast", "library", "add", "settings"};
+        String[] icons = {"contrast", "play", "display", "library", "add", "settings"};
         for (int i = 0; i < names.length; i++) {
             Runnable click = actions[i];
             PUi.Setting item = new PUi.Setting(a,"",names[i],v -> {
@@ -96,18 +91,21 @@ public final class LauncherMode {
         dialog.show();
     }
 
-    private static void change(Activity a) {
+    static boolean change(Activity a) {
         RoleManager roles = a.getSystemService(RoleManager.class);
         if (!active(a) && roles != null && roles.isRoleAvailable(RoleManager.ROLE_HOME)) {
             try {
                 a.startActivityForResult(roles.createRequestRoleIntent(RoleManager.ROLE_HOME), REQUEST_HOME);
-                return;
+                return true;
             } catch (android.content.ActivityNotFoundException | SecurityException unavailable) {
                 // Some vendor builds only expose their Home settings.
             }
         }
-        if (!open(a,new Intent(Settings.ACTION_HOME_SETTINGS))
-                && !open(a,new Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS))) settings(a);
+        if (open(a,new Intent(Settings.ACTION_HOME_SETTINGS))
+                || open(a,new Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS))
+                || open(a,new Intent(Settings.ACTION_SETTINGS))) return true;
+        unavailable(a);
+        return false;
     }
 
     static void settings(Activity a) {

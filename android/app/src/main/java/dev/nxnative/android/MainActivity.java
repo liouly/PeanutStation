@@ -54,8 +54,34 @@ public final class MainActivity extends Activity {
     private dev.peanuts.ui.TideView tide;
     private dev.peanuts.ui.ConsoleAudio consoleAudio;
     private boolean consolePlaying;
+    private boolean homeVisible, returnFromGame;
+    private String lastHomeTheme;
+    private long homeReadyAt;
+    private final dev.peanuts.ui.ConsoleWake wake = new dev.peanuts.ui.ConsoleWake(this,
+            () -> onHome() && !this.advancedOpen && gameBox != null, this::quietHome, this::wakeHome);
+
+    private void quietHome() {
+        if (tide != null) tide.game(true);
+        if (consoleAudio != null) consoleAudio.visible(false);
+    }
+
+    private void wakeHome() {
+        if (tide != null) tide.game(consolePlaying);
+        homeReadyAt = android.os.SystemClock.uptimeMillis() + 400;
+        syncConsoleAudio.run();
+        returnFromGame = true;
+        showConsoleShelf();
+    }
+
+    private void restoreGameWindow() {
+        long now = android.os.SystemClock.uptimeMillis();
+        if (!homeVisible || now < homeReadyAt || !onHome() || advancedOpen || gameBox == null
+                || !dev.peanuts.ui.LauncherMode.active(this)) return;
+        homeReadyAt = now + 400;
+        sendBroadcast(new Intent(GameActivity.EXPAND_GAME).setPackage(getPackageName()));
+    }
     private final Runnable syncConsoleAudio = () -> {
-        if (consoleAudio != null) consoleAudio.visible(this.resumed && !consolePlaying && dev.peanuts.ui.Themes.ps5(this));
+        if (consoleAudio != null) consoleAudio.visible(this.resumed && !wake.blocking() && !consolePlaying && dev.peanuts.ui.Themes.ps5(this));
     };
 
     public void consoleMove() { if (consoleAudio != null) consoleAudio.move(); }
@@ -63,6 +89,7 @@ public final class MainActivity extends Activity {
     private Ui.Setting overlayRow, resRow, capRow, upsRow, sharpRow, drsRow, lsfgRow, gpuRow, updateRow, timeRow;
     private boolean resumed, settingsPage;
     private boolean advancedOpen;   // the Advanced page (AdvancedPage) is open over Settings or a game's page
+    private Bundle setupReplay;
     private String advancedTitleId, advancedName;   // its game (null: Settings' page for every game)
     private Game settingsGame;   // the game whose settings page shows (GameSettings), else null
     private dev.peanuts.ui.PagePlace libraryPlace;   // PEANUTS: touch scroll of the library under a game page
@@ -74,6 +101,8 @@ public final class MainActivity extends Activity {
 
     @Override protected void onCreate(Bundle saved) {
         super.onCreate(saved);
+        if (saved != null) setupReplay = saved.getBundle("setup_replay");
+        if (saved != null) lastHomeTheme = saved.getString("last_home_theme");
         Prefs.dropXboxSwap(this);   // PEANUTS: Xbox button label swap removed
         if (saved != null) settingsPage = saved.getBoolean("settings");
         if (saved != null && saved.getString("game_settings") != null)   // a fold or unfold makes the activity again: the game's settings page stays open
@@ -102,6 +131,8 @@ public final class MainActivity extends Activity {
 
     @Override protected void onSaveInstanceState(Bundle out) {
         super.onSaveInstanceState(out);
+        out.putString("last_home_theme", lastHomeTheme);
+        if (setupReplay != null) out.putBundle("setup_replay", setupReplay);
         out.putBoolean("settings", settingsPage);
         if (settingsGame != null) { out.putString("game_settings", settingsGame.gameDir); out.putString("game_settings_id", settingsGame.titleId); }   // PEANUTS: the title too: a collection's games share one .nup
         if (!onHome()) dev.peanuts.ui.PagePlace.save(out, pageScroll(), advancedOpen);   // PEANUTS: the page's scroll position and focused row (dev.peanuts.ui.PagePlace)
@@ -122,6 +153,16 @@ public final class MainActivity extends Activity {
     /** Home shows (not Settings, not a game's settings page) */
     private boolean onHome() { return !settingsPage && settingsGame == null; }
 
+    private void showConsoleShelf() {
+        if (wake.blocking()) return;
+        if (!onHome() || advancedOpen || gameBox == null) return;
+        String theme = dev.peanuts.ui.Themes.current(this);
+        if (returnFromGame || !theme.equals(lastHomeTheme))
+            dev.peanuts.ui.Library.enterConsole(this);
+        lastHomeTheme = theme;
+        returnFromGame = false;
+    }
+
     /** Home ↔ Settings */
     /** The Advanced page in place of the current one (AdvancedPage); Back returns to it */
     void openAdvanced(String titleId, String name) {
@@ -141,6 +182,16 @@ public final class MainActivity extends Activity {
 
     public void consoleSettings() { page(true); }
 
+    // This run belongs to this window, independently of the original first-run preferences.
+    public Bundle setupReplay() { return setupReplay; }
+
+    public void runSetupAgain() {
+        setupReplay = new Bundle();
+        page(false);
+    }
+
+    public void endSetupReplay() { setupReplay = null; }
+
     private void page(boolean settings) {
         advancedOpen = false;
         if (settingsPage == settings && settingsGame == null) return;
@@ -156,6 +207,7 @@ public final class MainActivity extends Activity {
             libraryCover = null;
         }
         if (resumed) { onResumeViews(); if (!settings) Ondevice.resume(this); }
+        if (!settings) showConsoleShelf();
     }
 
     /** A game's settings page (a tap on its tile, GameSettings): a full page in place of Home; Back returns to Home */
@@ -194,7 +246,12 @@ public final class MainActivity extends Activity {
     /** Controller shortcuts for Home and settings pages. Android handles focus and activation. */
     @Override public boolean dispatchKeyEvent(KeyEvent e) {
         awake();   // input moves Home's background again (dev.peanuts.ui.Ambient)
+        if (wake.blocking() && dev.peanuts.ui.ConsoleWake.blocksKey(e)) return true;
         int k = e.getKeyCode();
+        if (k == KeyEvent.KEYCODE_BUTTON_MODE && onHome() && dev.peanuts.ui.LauncherMode.active(this)) {
+            if (e.getAction() == KeyEvent.ACTION_DOWN && e.getRepeatCount() == 0) restoreGameWindow();
+            return true;
+        }
         if (gameBox != null && dev.peanuts.ui.Library.consoleKey(this, e)) return true;
         // PEANUTS begin: handle Home's Settings shortcut before dispatching to the focused view
         if (k == KeyEvent.KEYCODE_BUTTON_X && !settingsPage && settingsGame == null && !advancedOpen) {
@@ -202,7 +259,7 @@ public final class MainActivity extends Activity {
             return true;
         }
         // PEANUTS end
-        if (PadFocus.isBack(k) && (settingsPage || settingsGame != null || advancedOpen)) {
+        if (PadFocus.isBack(k) && (settingsPage || settingsGame != null || advancedOpen || setupReplay != null)) {
             if (e.getAction() == KeyEvent.ACTION_UP) onBackPressed();
             return true;
         }
@@ -215,8 +272,8 @@ public final class MainActivity extends Activity {
     }
 
     // every touch and stick on Home keeps its background moving; 15 s without one and it stands still (dev.peanuts.ui.Ambient)
-    @Override public boolean dispatchTouchEvent(android.view.MotionEvent e) { awake(); return super.dispatchTouchEvent(e); }
-    @Override public boolean dispatchGenericMotionEvent(android.view.MotionEvent e) { awake(); return super.dispatchGenericMotionEvent(e); }
+    @Override public boolean dispatchTouchEvent(android.view.MotionEvent e) { awake(); return wake.blocking() || super.dispatchTouchEvent(e); }
+    @Override public boolean dispatchGenericMotionEvent(android.view.MotionEvent e) { awake(); return wake.blocking() || super.dispatchGenericMotionEvent(e); }
     private static void awake() { dev.peanuts.ui.Ambient.poke(android.os.SystemClock.uptimeMillis()); }
 
     /** The game's page at its top (another tab) */
@@ -229,6 +286,7 @@ public final class MainActivity extends Activity {
     private final Runnable checkConsoleGame = this::refreshConsoleGame;
 
     public void consoleGameStarted() {
+        returnFromGame = true;
         consolePlaying = true;
         if (consoleAudio != null) consoleAudio.visible(false);
         if (tide != null) tide.game(true);
@@ -240,7 +298,7 @@ public final class MainActivity extends Activity {
         bananas.removeCallbacks(checkConsoleGame);
         if (!resumed) return;
         boolean playing = dev.peanuts.GameReturn.processAlive(this, getPackageName() + ":game", -1);
-        if (tide != null) tide.game(playing);
+        if (tide != null) tide.game(playing || wake.blocking());
         consolePlaying = playing;
         syncConsoleAudio.run();
         dev.peanuts.ui.Library.artworkPlaying(playing);
@@ -345,7 +403,7 @@ public final class MainActivity extends Activity {
     private void headerButtons(LinearLayout bar) {
         if (dev.peanuts.ui.LauncherMode.active(this))
             bar.addView(dev.peanuts.ui.HomeBar.item(this, R.drawable.pi_library, "Apps",
-                    "Launcher mode", null, v -> dev.peanuts.ui.LauncherMode.menu(this)));
+                    "Console home (default launcher)", null, v -> dev.peanuts.ui.LauncherMode.menu(this)));
         bar.addView(dev.peanuts.ui.HomeBar.item(this, R.drawable.ic_wiki, "FAQ",
                 "Questions and answers", null, v -> openLink(WIKI_URL)));
         bar.addView(dev.peanuts.ui.HomeBar.item(this, R.drawable.ic_settings, "Settings",
@@ -361,7 +419,7 @@ public final class MainActivity extends Activity {
         LinearLayout trailing = dev.peanuts.ui.Library.headerTools(this);
         headerButtons(trailing);
         // PEANUTS end
-        content.addView(dev.peanuts.ui.Library.homeHeader(Ui.header(this, Ui.badge(this, 44), "Peanuts Native", Prefs.buildId(), trailing)));   // the build identifier under the title (Prefs.buildId, the part of the overlay's build tag after the app's name), so a screenshot of Home names its build; Settings › About has the full tag   // PEANUTS: rebrand; homeHeader: the build line is no focus stop
+        content.addView(dev.peanuts.ui.Library.homeHeader(Ui.header(this, Ui.badge(this, 44), getString(R.string.app_name), BuildConfig.VERSION_NAME, trailing)));   // PEANUTS: rebrand; homeHeader: the build line is no focus stop
         dev.peanuts.ui.BottomScreen.home(this, () -> page(true));   // PEANUTS: bottom screen (dev.peanuts.ui.BottomScreen)
         Ondevice.attach(this, content, content.getChildCount());   // a game being prepared and its progress (hidden when there is none)
         fixGap(content, Ui.GAP);
@@ -528,7 +586,7 @@ public final class MainActivity extends Activity {
         StringBuilder ids = new StringBuilder();   // the games this build includes, so a player can tell whether it has theirs (Profile.missing points here)
         for (Profile p : Profile.all()) ids.append("\n· ").append(p.name).append(" (").append(p.titleId).append(")");
         String basedOn = !BuildConfig.NX_PEANUTS_ID.isEmpty()   // PEANUTS: the fork credits Banana Native and its maker first (a Peanuts build, whatever its -PnxAppId)
-                ? "Peanuts Native is a fork of Banana Native by moceure (GPL-3.0), which is based on nxnative by seedds. Companions run on the Eden Duo runtime. LSFG from Eden (GPL-3.0)."
+                ? getString(R.string.app_name) + " is based on Peanuts Native by igawa6, a fork of Banana Native by moceure (GPL-3.0-or-later), based on nxnative by seedds. Companions run on the Eden Duo runtime. LSFG from Eden (GPL-3.0-or-later)."
                 : "Based on nxnative by seedds. LSFG from Eden (GPL-3.0).";
         TextView t = Ui.small(this, "Games in this app:" + ids + "\n\n" + basedOn + (BuildConfig.NX_LSFG ? "" : " Built without LSFG."));   // PEANUTS: basedOn above
         t.setTextIsSelectable(true);
@@ -543,7 +601,7 @@ public final class MainActivity extends Activity {
     /** The settings rows' current values (after a dialog, on resume) */
     private void refreshSettings() {
         if (overlayRow == null) return;
-        updateRow.value("Peanuts Native " + Updater.version(this) + (Updater.available(this) ? "" : " · release app only"));   // PEANUTS: rebrand
+        updateRow.value(getString(R.string.app_name) + " " + Updater.version(this) + (Updater.available(this) ? "" : " · release app only"));   // PEANUTS: rebrand
         boolean ov = Prefs.overlay(this);
         if (overlayRow.toggle.isChecked() != ov) overlayRow.toggle.setChecked(ov);
         int n = 0;
@@ -566,6 +624,7 @@ public final class MainActivity extends Activity {
 
     @Override public void onWindowFocusChanged(boolean focus) {
         super.onWindowFocusChanged(focus);
+        if (focus) wake.showIfReady();
         awake();   // a focus change (a dialog came or went) moves the background again (dev.peanuts.ui.Ambient)
         if (focus) refreshSettings();   // back from a dialog (GPU driver, Folders, …)
     }
@@ -573,6 +632,9 @@ public final class MainActivity extends Activity {
     @Override protected void onNewIntent(Intent i) {
         super.onNewIntent(i);
         if (dev.peanuts.ui.LauncherMode.homeIntent(i)) {
+            if (wake.blocking()) return;
+            if (!i.getBooleanExtra("from_game", false) && hasWindowFocus()) restoreGameWindow();
+            if (!homeVisible) returnFromGame = true;
             if (advancedOpen) closeAdvanced();
             if (!onHome()) page(false);
             dev.peanuts.ui.BuildsPage.onBack(this);
@@ -637,10 +699,15 @@ public final class MainActivity extends Activity {
 
     @Override protected void onResume() {
         super.onResume();
+        if (!homeVisible) homeReadyAt = android.os.SystemClock.uptimeMillis() + 350;
+        homeVisible = true;
         resumed = true;
+        dev.peanuts.ui.ConsoleGuide.resumeHome(this);
+        wake.resume();
         refreshConsoleGame();
         if (gameBox != null && Game.load(this).size() != games.size()) refresh();   // a card FrontendLaunch added while Home was in the background
         onResumeViews();
+        showConsoleShelf();
         Ondevice.resume(this);
         Updater.resume(this);   // back from "Install unknown apps" with an update download waiting
         dev.peanuts.ui.LibrarySettings.resume(this);   // PEANUTS: back from Android's All files access page: a firmware folder picked before the access is read now (GitHub issue #42)
@@ -661,6 +728,7 @@ public final class MainActivity extends Activity {
 
     /** The bananas stop while the screen is covered (a game, the self-test, settings) or off */
     @Override protected void onPause() {
+        wake.pause();
         resumed = false;
         if (consoleAudio != null) consoleAudio.visible(false);
         bananas.removeCallbacks(checkConsoleGame);
@@ -671,7 +739,16 @@ public final class MainActivity extends Activity {
         super.onPause();
     }
 
+    @Override protected void onStop() {
+        wake.stop();
+        // A repeated HOME intent pauses the launcher briefly without covering it.
+        if (consolePlaying) returnFromGame = true;
+        homeVisible = false;
+        super.onStop();
+    }
+
     @Override protected void onDestroy() {
+        wake.destroy();
         bananas.removeCallbacks(syncConsoleAudio);
         bananas.removeCallbacks(checkConsoleGame);
         if (consoleAudio != null) consoleAudio.release();
@@ -1230,6 +1307,11 @@ public final class MainActivity extends Activity {
 
     @Override protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
+        if (request == dev.peanuts.ui.ConsoleGuide.REQUEST) {
+            returnFromGame = true;
+            if (result == RESULT_OK) recreate();
+            return;
+        }
         if (request == dev.peanuts.ui.LauncherMode.REQUEST_HOME) {
             if (result == RESULT_OK) dev.peanuts.ui.LauncherMode.homeGranted(this);
             return;

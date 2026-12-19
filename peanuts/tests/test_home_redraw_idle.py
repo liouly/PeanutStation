@@ -56,8 +56,8 @@ class Ambient(unittest.TestCase):
     def test_home_gates_both_screens(self):
         main = read(BANANA / 'MainActivity.java')
         self.assertIn('bananas.stopWhenIdle();', main)
-        for hook in ('@Override public boolean dispatchTouchEvent(android.view.MotionEvent e) { awake(); return super.dispatchTouchEvent(e); }',
-                     '@Override public boolean dispatchGenericMotionEvent(android.view.MotionEvent e) { awake(); return super.dispatchGenericMotionEvent(e); }',
+        for hook in ('@Override public boolean dispatchTouchEvent(android.view.MotionEvent e) { awake(); return wake.blocking() || super.dispatchTouchEvent(e); }',
+                     '@Override public boolean dispatchGenericMotionEvent(android.view.MotionEvent e) { awake(); return wake.blocking() || super.dispatchGenericMotionEvent(e); }',
                      'private static void awake() { dev.peanuts.ui.Ambient.poke(android.os.SystemClock.uptimeMillis()); }'):
             self.assertIn(hook, main)
         keys = method(main, '@Override public boolean dispatchKeyEvent(KeyEvent e) {')
