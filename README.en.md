@@ -6,6 +6,22 @@ PeanutStation is a game launcher for Android handhelds and tablets. Browse games
 
 This fork builds directly on [Peanuts Native 0.2.2.1](https://github.com/igawa6/peanuts-native/tree/f96bf82a465bbf9f93af7d937a2ceaf6753ae175). It retains upstream history, game import, NUP management, on-device translation, the Vulkan runtime and save handling. Peanuts Native descends from [Banana Native](https://git.eden-emu.dev/moceure/BananaNative) and [nxnative](https://github.com/seedds/nxnative). The companion runtime and package format come from [Eden Duo](https://github.com/igawa6/eden-duo).
 
+## Theme previews
+
+Choose a theme in Settings → App → Theme. Both screenshots show Chrome selected on the same Odin3 Portal. Select either image to view it at 1920 × 1080.
+
+| NS · Basic White | PS5 |
+| :---: | :---: |
+| [![Square app tiles with a teal selection border in NS Basic White](peanuts-docs/screenshots/ns-white.png)](peanuts-docs/screenshots/ns-white.png) | [![PS5 media page with a particle background and app actions](peanuts-docs/screenshots/ps5.png)](peanuts-docs/screenshots/ps5.png) |
+
+## Latest changes
+
+- The game and quick menus follow the NS or PS5 theme. Toggle sound effects in the menu settings. PS5 sounds require local audio files.
+- Device controls adjust game window brightness and media volume. Restore system brightness or open Android settings for Wi-Fi, Bluetooth, battery saver, display and sound.
+- With PeanutStation set as the default home app, press Home during play on the primary display to return home. The game requests picture-in-picture when the device supports it and permission is granted. Check access in the launcher mode settings.
+- The right swipe area no longer takes controller focus or shows a translucent highlight. Swipe inward from the right edge to open the quick menu.
+- The new launcher icon pairs red and blue grips with a dark green background. Round and monochrome Android icons are included.
+
 ## Changes in this fork
 
 | Feature | Behavior |

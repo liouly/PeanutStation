@@ -6,6 +6,22 @@ PeanutStation 是面向 Android 掌机和平板的游戏启动器。你可以用
 
 本项目直接基于 [Peanuts Native 0.2.2.1](https://github.com/igawa6/peanuts-native/tree/f96bf82a465bbf9f93af7d937a2ceaf6753ae175) 修改，保留上游 Git 历史、游戏导入、NUP 管理、设备端转译、Vulkan 运行时和存档机制。上游源自 [Banana Native](https://git.eden-emu.dev/moceure/BananaNative) 和 [nxnative](https://github.com/seedds/nxnative)，副屏伴侣运行时和包格式来自 [Eden Duo](https://github.com/igawa6/eden-duo)。
 
+## 主题实拍
+
+在「设置 → 应用 → 主题」中切换。以下两张截图来自 Odin3 Portal，均在应用页选中 Chrome。点击图片可查看 1920 × 1080 原图。
+
+| NS · 基础白 | PS5 |
+| :---: | :---: |
+| [![NS 基础白的方形应用卡片和青色选中框](peanuts-docs/screenshots/ns-white.png)](peanuts-docs/screenshots/ns-white.png) | [![PS5 媒体页的粒子背景和应用操作栏](peanuts-docs/screenshots/ps5.png)](peanuts-docs/screenshots/ps5.png) |
+
+## 本次更新
+
+- 游戏菜单和快捷菜单跟随 NS 或 PS5 主题。可在菜单设置中开关音效，PS5 音效需本地音频资源。
+- 打开「设备控制」可调整游戏窗口亮度和媒体音量，也能进入 Android 的 Wi-Fi、蓝牙、省电、显示和声音设置。亮度可一键恢复跟随系统。
+- 将 PeanutStation 设为默认桌面后，在主屏游戏中按 Home 可返回主页。设备支持且已授权画中画时，游戏会尝试切换到小窗。可在「设置 → 应用 → 启动器模式」查看授权状态。
+- 修复手柄焦点落在右侧滑动区时出现的半透明色块。仍可从右侧向内滑动打开快捷菜单。
+- 桌面图标换成墨绿底、红蓝握把的花生形象，提供圆形和 Android 单色主题图标。
+
 ## 这个版本改进了什么
 
 | 功能 | 使用方式 |
