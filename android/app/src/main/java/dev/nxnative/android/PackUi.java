@@ -1,5 +1,7 @@
 package dev.nxnative.android;
 
+import dev.peanuts.ui.AppLanguage;
+
 import android.app.AlertDialog;
 import android.content.Intent;
 import android.net.Uri;
@@ -53,7 +55,7 @@ final class PackUi {
 
     static void importPick(MainActivity a, Game g) {
         if (!ready(a, g)) return;
-        new dev.peanuts.ui.Sheet(a).setTitle("Import " + g.name + "'s pack from…")
+        new dev.peanuts.ui.Sheet(a).setTitle(dev.peanuts.ui.AppLanguage.get(a, R.string.dialog_import_pack, dev.peanuts.ui.AppLanguage.gameName(g.titleId, g.name)))
                 .setItems(new String[] {"A .zip file (made by Export pack…)", "A pack folder (with pack.tsv and shaders/)"}, (d, w) -> {
                     pending = g;
                     if (w == 1) { a.pickFolder(PICK_IMPORT_DIR, "Pick the pack folder (the one with pack.tsv and shaders/)"); return; }
@@ -124,8 +126,7 @@ final class PackUi {
         }, (r, err) -> {
             if (err != null) { a.error("No pack was exported: " + err + "\n\nThe pack in " + pack + " was only read."); return; }
             File z = (File) r;
-            new dev.peanuts.ui.Sheet(a).setTitle("Pack exported").setMessage(z + "\n\n" + SaveStore.size(z.length()) + ", checked against the pack file by file. Import pack… on another "
-                    + "phone (or after a new install) puts it back.").setPositiveButton("OK", null).show();
+            new dev.peanuts.ui.Sheet(a).setTitle("Pack exported").setMessage(AppLanguage.get(a, R.string.dialog_pack_export, z, SaveStore.size(z.length()))).setPositiveButton("OK", null).show();
         });
     }
 
@@ -155,7 +156,7 @@ final class PackUi {
         }, (r, err) -> {
             if (err != null) {
                 int cut = err.indexOf("\n\n");   // a build check's sentence, then the build IDs
-                Ui.explain(a, "Pack not imported", PrepareText.capital(cut > 0 ? err.substring(0, cut) : err) + (err.endsWith(".") ? "" : ".") + " Nothing was changed.",
+                Ui.explain(a, "Pack not imported", AppLanguage.get(a, R.string.dialog_pack_failure, PrepareText.capital(cut > 0 ? err.substring(0, cut) : err)),
                         (cut > 0 ? err.substring(cut + 2) + "\n" : "") + "Pack folder: " + target).setPositiveButton("OK", null).show();
                 return;
             }

@@ -650,7 +650,7 @@ public final class MiiEditor extends Activity {
     /** The header's menu for a saved Mii: Save as a copy (the Mii as it is now, as a new Mii; this one stays as it was) and Delete */
     private void more() {
         AlertDialog d = new dev.peanuts.ui.Sheet(this).setTitle(m.name)
-                .setItems(new String[] {"Save as a copy", "Delete " + m.name}, (x, w) -> { Feel.picked(x); if (w == 0) saveCopy(); else delete(); })
+                .setItems(new String[] {"Save as a copy", dev.peanuts.ui.AppLanguage.get(this, dev.nxnative.android.R.string.dialog_delete, m.name)}, (x, w) -> { Feel.picked(x); if (w == 0) saveCopy(); else delete(); })
                 .setNegativeButton("Cancel", null).create();
         Feel.dialog(d);
         d.show();
@@ -669,7 +669,7 @@ public final class MiiEditor extends Activity {
     }
 
     private void delete() {
-        PUi.confirmDanger(this, "Delete " + m.name + "?", "Games no longer list this Mii. A game that saved it keeps its own copy. A user whose picture it was keeps their background.", "Delete", () -> {
+        PUi.confirmDanger(this, dev.peanuts.ui.AppLanguage.get(this, R.string.dialog_delete, m.name), "Games no longer list this Mii. A game that saved it keeps its own copy. A user whose picture it was keeps their background.", "Delete", () -> {
             MiiStore.Mii gone = all.remove(index);
             try { MiiStore.save(getFilesDir(), all); }
             catch (IOException e) { all.add(index, gone); dev.peanuts.ui.Toasts.makeText(this, "The Mii was not deleted: the app could not write its files. Try again.", Toast.LENGTH_LONG).show(); return; }
@@ -915,7 +915,7 @@ public final class MiiEditor extends Activity {
         e.setFilters(new InputFilter[] {new InputFilter.LengthFilter(MiiStore.NAME_MAX)});
         dev.peanuts.ui.Sheet.Body box = new dev.peanuts.ui.Sheet.Body(this);   // the field in a column: PUi.sheet clears the padding of the view it gets, the field keeps its own
         box.group(e);
-        AlertDialog d = PUi.sheet(this, "Name (up to " + MiiStore.NAME_MAX + " characters)", box)
+        AlertDialog d = PUi.sheet(this, dev.peanuts.ui.AppLanguage.get(this, R.string.dialog_name_limit, MiiStore.NAME_MAX), box)
                 .setPositiveButton("OK", Feel.confirm((x, w) -> { m.name = MiiStore.cleanName(e.getText().toString()); if (nameRow != null) nameRow.value(m.name); }))
                 .setNegativeButton("Cancel", null).create();
         Feel.dialog(d);

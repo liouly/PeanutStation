@@ -260,7 +260,7 @@ class Wiring(unittest.TestCase):
         # the host gets its own controls only: Home and Capture are drawn after them and handled in the launcher
         self.assertIn('float[] f = new float[nHost * 6];', t)
         self.assertIn('available = kept == nHost;', t)
-        self.assertIn('controls.onHome = () -> InGamePanel.toggle(this, false);', game)
+        self.assertIn('controls.onHome = () -> { if (!homeFromGame()) InGamePanel.toggle(this, false); };', game)
         self.assertIn('controls.onCapture = () -> GameCapture.take(this, surface, controls.pictureRect(),', game)
         cap = (VIEW.parent / 'GameCapture.java').read_text(encoding='utf-8')
         self.assertIn('Environment.DIRECTORY_PICTURES + "/Peanuts"', cap)

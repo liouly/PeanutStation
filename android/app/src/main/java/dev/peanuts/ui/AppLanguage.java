@@ -61,6 +61,10 @@ public final class AppLanguage {
         return words(c).get(chinese(c), id, args);
     }
 
+    public static String gameName(String id, String fallback) {
+        return TitleMetadata.name(id, fallback);
+    }
+
     public static dev.peanuts.local.LocalText.Strings local(Context c) {
         return (id, args) -> get(c, id, args);
     }

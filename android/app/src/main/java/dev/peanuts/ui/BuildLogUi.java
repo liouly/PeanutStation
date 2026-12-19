@@ -65,7 +65,7 @@ public final class BuildLogUi {
         TextView text = PUi.body(a, "");
         text.setVisibility(View.GONE);
         box.add(text, 0);   // in the bar's place: the bar goes when it shows
-        AlertDialog d = PUi.sheet(a, "Build log of " + shown, box).setPositiveButton("Share", null).setNeutralButton("Save to a folder", null).setNegativeButton("Cancel", null).show();
+        AlertDialog d = PUi.sheet(a, AppLanguage.get(a, dev.nxnative.android.R.string.dialog_build_log, shown), box).setPositiveButton("Share", null).setNeutralButton("Save to a folder", null).setNegativeButton("Cancel", null).show();
         Button share = d.getButton(AlertDialog.BUTTON_POSITIVE), save = d.getButton(AlertDialog.BUTTON_NEUTRAL);
         share.setEnabled(false);
         save.setEnabled(false);

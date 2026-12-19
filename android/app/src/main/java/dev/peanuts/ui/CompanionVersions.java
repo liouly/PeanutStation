@@ -1,5 +1,7 @@
 package dev.peanuts.ui;
 
+import dev.nxnative.android.R;
+
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.os.Handler;
@@ -234,7 +236,7 @@ public final class CompanionVersions {
         fact(facts, "Size", size(item.size));
         fact(facts, "Checksum", isActive ? (activeVerified ? "Verified" : "Not verified, an older version of this app installed it")
                 : installable ? "Checked before it installs" : "None published, so it cannot be installed");
-        AlertDialog.Builder b = PUi.sheet(act, "Version " + item.version, page).setNegativeButton("Close", null);
+        AlertDialog.Builder b = PUi.sheet(act, AppLanguage.get(act, dev.nxnative.android.R.string.dialog_version, item.version), page).setNegativeButton("Close", null);
         if (!isActive && installable && !busy) b.setPositiveButton(label(item), (d, w) -> install(item, isLocal));
         b.show();
     }
@@ -276,7 +278,7 @@ public final class CompanionVersions {
                 refreshLocalState();
                 Haptics.play(act.getWindow().getDecorView(), ferr != null ? Haptics.Word.REJECT : Haptics.Word.CLICK);   // the install or switch ended: refused, or done
                 if (ferr != null) Toasts.makeText(act, "Failed: " + ferr, Toast.LENGTH_LONG).show();
-                else if (fwarning != null) new Sheet(act).setTitle(item.version + " is active").setMessage(fwarning).setPositiveButton("OK", null).show();
+                else if (fwarning != null) new Sheet(act).setTitle(AppLanguage.get(act, dev.nxnative.android.R.string.dialog_active_version, item.version)).setMessage(fwarning).setPositiveButton("OK", null).show();
                 else Toasts.makeText(act, item.version + " is active. It loads at the game's next start.", Toast.LENGTH_LONG).show();
                 render();
             });
@@ -284,7 +286,7 @@ public final class CompanionVersions {
     }
 
     private void forget(CompanionPort.Item item) {
-        PUi.confirmDanger(act, "Forget " + item.version + "?", "Its files are deleted from this device. It can be downloaded again from the catalog.", "Forget", () -> {
+        PUi.confirmDanger(act, AppLanguage.get(act, dev.nxnative.android.R.string.dialog_forget, item.version), "Its files are deleted from this device. It can be downloaded again from the catalog.", "Forget", () -> {
             busy = true; busyText = "Removing " + item.version + "…";
             render();
             new Thread(() -> {   // Found in review: a recursive delete, off the main thread like every other disk operation here
@@ -302,7 +304,7 @@ public final class CompanionVersions {
     }
 
     private void removeCompanion() {
-        PUi.confirmDanger(act, "Remove the companion?", gameName + "'s companion (every version on this device) is deleted. The catalog can install it again. The game and its saves stay.", "Remove", () -> {
+        PUi.confirmDanger(act, "Remove the companion?", AppLanguage.get(act, R.string.dialog_companion_all, gameName), "Remove", () -> {
             busy = true; busyText = "Removing the companion…";
             render();
             new Thread(() -> {   // Found in review: off the main thread

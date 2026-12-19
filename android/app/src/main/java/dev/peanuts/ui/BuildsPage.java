@@ -434,7 +434,7 @@ public final class BuildsPage {
     }
 
     private static void stopAsk(Activity a, BuildSteps.Now n) {
-        PUi.confirmDanger(a, "Stop the build?", "The build of " + n.name + " stops. What it made so far is kept, and the next build goes on from there.", "Stop", () -> {
+        PUi.confirmDanger(a, "Stop the build?", AppLanguage.get(a, dev.nxnative.android.R.string.dialog_stop_build, n.name), "Stop", () -> {
             Haptics.play(a.getWindow().getDecorView(), Haptics.Word.CLICK);
             if (n.mods) ModBuildPipeline.cancel(a); else BuildPipeline.cancel(a);
         });
@@ -580,7 +580,7 @@ public final class BuildsPage {
     }
 
     private static void removeAsk(Activity a, BuildQueue.Item i) {
-        PUi.confirmDanger(a, "Remove from the queue?", i.name() + " leaves the build queue and is not built. Its files do not change, and Build adds it again.", "Remove", () -> {
+        PUi.confirmDanger(a, "Remove from the queue?", AppLanguage.get(a, dev.nxnative.android.R.string.dialog_unqueue, i.name()), "Remove", () -> {
             boolean ok = BuildPipeline.remove(a, i.id);
             Haptics.play(a.getWindow().getDecorView(), ok ? Haptics.Word.CLICK : Haptics.Word.REJECT);
             if (!ok) Toasts.makeText(a, i.name() + " is being built now.", Toast.LENGTH_LONG).show();
@@ -591,9 +591,8 @@ public final class BuildsPage {
         BuildQueue q = BuildPipeline.queue(a);
         BuildQueue.Item r = q.running();
         List<BuildQueue.Item> w = q.waiting();
-        String now = r != null ? "The build of " + r.name() + " stops, and " : "";
-        String rest = w.size() == 1 ? w.get(0).name() + " leaves the queue." : w.size() + " waiting games leave the queue.";
-        PUi.confirmDanger(a, "Stop the build queue?", now + rest + " What is built so far is kept, and Build adds a game again.", "Stop all", () -> {
+        String now = r == null ? "" : AppLanguage.get(a, R.string.dialog_stop_build, r.name()) + "\n";
+        PUi.confirmDanger(a, "Stop the build queue?", now + AppLanguage.get(a, R.string.dialog_stop_queue, w.size()), "Stop all", () -> {
             Haptics.play(a.getWindow().getDecorView(), Haptics.Word.CLICK);
             BuildPipeline.cancelAll(a);
         });
@@ -756,9 +755,7 @@ public final class BuildsPage {
                 else if (nup && GameSheet.dlcFound(t))
                     main.add(PUi.button(a, "Import again with DLC", PUi.Kind.TONAL, Haptics.on(Haptics.Word.TICK, v -> GameSheet.importAgain(a, lib, t, CompanionPort.forTitle(Library.catalogNow(), t.titleId), null))));
                 else if (!inArea) main.add(PUi.button(a, "Open the game page", PUi.Kind.TONAL, Haptics.on(Haptics.Word.CLICK, v -> GameSheet.open(a, t.titleId))));
-                main.add(PUi.button(a, "Try anyway", PUi.Kind.SOFT, v -> PUi.confirmDanger(a, "Try anyway?", "This builds " + t.name + " without the shaders that come with its DLC. "
-                        + "The base game runs, and what the DLC adds is drawn without them. Import again with DLC makes them later. "
-                        + "Your game files and saves do not change.", "Try anyway", () -> lib.tryAnyway(t))));
+                main.add(PUi.button(a, "Try anyway", PUi.Kind.SOFT, v -> PUi.confirmDanger(a, "Try anyway?", AppLanguage.get(a, dev.nxnative.android.R.string.dialog_risk_dlc, t.name), "Try anyway", () -> lib.tryAnyway(t))));
                 break;
             case BuildListener.NO_KIT:   // the build card's buttons: the stop's notification opens this page
                 for (View k : Library.kitButtons(a, () -> lib.resumeBuild(t), t.titleId)) main.add(k);

@@ -1,5 +1,8 @@
 package dev.peanuts.settings;
 
+import dev.nxnative.android.R;
+import dev.peanuts.ui.AppLanguage;
+
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.net.Uri;
@@ -498,8 +501,8 @@ public final class ModsSection {
     }
 
     private void confirmDelete(ModStore.Mod m) {
-        new dev.peanuts.ui.Sheet(a).setTitle("Delete this mod?").setMessage(m.name + " and its files are deleted from this device" + (m.hasCode() ? ", and the builds with mods made with it" : "")
-                        + ". The game and its saves are not changed.")
+        new dev.peanuts.ui.Sheet(a).setTitle("Delete this mod?").setMessage(AppLanguage.get(a, R.string.dialog_delete_mod,
+                m.name, m.hasCode() ? AppLanguage.get(a, R.string.dialog_mod_builds) : ""))
                 .setPositiveButton("Delete", dev.peanuts.ui.Feel.confirm((d, w) -> startDelete(m))).setNegativeButton("Cancel", null).show();
     }
 
@@ -710,9 +713,8 @@ public final class ModsSection {
     }
 
     private void askConvert(ModStore.Mod m, dev.peanuts.build.ModKits.Mod of, Runnable withoutMods) {
-        AlertDialog.Builder d = new dev.peanuts.ui.Sheet(a).setTitle("Convert " + of.name)
-                .setMessage(of.name + " was made for another version of " + gameName + ", so it cannot run as it is. Its mod kit converts it on this device in about a minute, and you do not add it again. "
-                        + "Its files stay on this device. Its own code goes, it cannot run here.")
+        AlertDialog.Builder d = new dev.peanuts.ui.Sheet(a).setTitle(dev.peanuts.ui.AppLanguage.get(a, dev.nxnative.android.R.string.dialog_convert, of.name))
+                .setMessage(AppLanguage.get(a, R.string.dialog_convert_mod, of.name, gameName))
                 .setPositiveButton("Convert", dev.peanuts.ui.Feel.confirm((x, w) -> convert(m, of))).setNegativeButton("Not now", null);
         if (withoutMods != null) d.setNeutralButton("Play without mods", (x, w) -> withoutMods.run());
         d.show();
@@ -746,9 +748,8 @@ public final class ModsSection {
 
     /** A mod a port added before mod kits: its download is needed once more, and the new one takes its place (ModImportUi) */
     private void askAgain(dev.peanuts.build.ModKits.Mod of) {
-        new dev.peanuts.ui.Sheet(a).setTitle("Add " + of.name + " again")
-                .setMessage("This " + of.name + " was converted by an earlier Peanuts Native, or copied without its record, so its mod kit cannot update it. Add the download from the mod's own site once more, "
-                        + "its zip or the folder it unpacks to, not a converted copy. The new one takes its place, with the same switch and place in the order.")
+        new dev.peanuts.ui.Sheet(a).setTitle(dev.peanuts.ui.AppLanguage.get(a, dev.nxnative.android.R.string.dialog_readd, of.name))
+                .setMessage(AppLanguage.get(a, R.string.dialog_again_mod, of.name))
                 .setPositiveButton("Add again", dev.peanuts.ui.Feel.confirm((x, w) -> {
                     if (ownInstall) install(); else dev.peanuts.mods.CheatImportUi.add(a, titleId);
                 })).setNegativeButton("Not now", null).show();

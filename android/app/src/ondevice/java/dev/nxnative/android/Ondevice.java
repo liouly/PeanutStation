@@ -1,5 +1,7 @@
 package dev.nxnative.android;
 
+import dev.peanuts.ui.AppLanguage;
+
 import android.Manifest;
 import android.app.AlertDialog;
 import android.content.ComponentName;
@@ -684,7 +686,7 @@ final class Ondevice {
             AlertDialog[] d = new AlertDialog[1];
             box.under(Ui.button(a, "Use an existing pack…", Ui.Kind.SOFT, v -> { d[0].dismiss(); a.pickPackFor(r.dump, r.titleId); }));
             box.under(Ui.button(a, "Import pack…", Ui.Kind.SOFT, v -> { d[0].dismiss(); PackUi.importPick(a, a.cardFor(r.dump, r.titleId)); }));
-            d[0] = Ui.sheet(a, "Prepare " + prof.name + "?", box).setPositiveButton("Prepare", (x, w) -> go.run()).setNegativeButton("Cancel", null).show();
+            d[0] = Ui.sheet(a, dev.peanuts.ui.AppLanguage.get(a, R.string.dialog_prepare, prof.name), box).setPositiveButton("Prepare", (x, w) -> go.run()).setNegativeButton("Cancel", null).show();
         }
 
         /** A pack that is already there (PackCheck): ready (a done job pointing at it, the game added to the list), or a job that redoes its code, its shaders or both */
@@ -710,7 +712,7 @@ final class Ondevice {
                     return;
                 }
                 show();
-                new dev.peanuts.ui.Sheet(a).setTitle("Ready to play").setMessage("Its build fits these game files: nothing needs building.\n\nBuild: " + packDir).setPositiveButton("OK", null).show();   // PEANUTS: build text in the player's words (0.1.8)
+                new dev.peanuts.ui.Sheet(a).setTitle("Ready to play").setMessage(AppLanguage.get(a, R.string.dialog_ready, packDir)).setPositiveButton("OK", null).show();   // PEANUTS: build text in the player's words (0.1.8)
             } catch (Exception e) {
                 a.error("The app could not use this build: " + e.getMessage() + "\n\nBuild: " + packDir);
             }
@@ -722,7 +724,7 @@ final class Ondevice {
          */
         void untested(DumpCheck.Result r, boolean start, File packOverride, boolean again) {
             Profile p = Profile.of(r.titleId);
-            Ui.explain(a, "Untested game version" + (p != null ? " of " + p.name : ""), r.error + "\n\n" + PrepareText.ANYWAY_WARNING, r.detail)   // PEANUTS: build text in the player's words (0.1.8)
+            Ui.explain(a, p == null ? "Untested game version" : AppLanguage.get(a, R.string.dialog_untested, p.name), r.error + "\n\n" + PrepareText.ANYWAY_WARNING, r.detail)   // PEANUTS: build text in the player's words (0.1.8)
                     .setPositiveButton("Try anyway", (d, w) -> picked(r.dump, start, packOverride, again, false, true))
                     .setNeutralButton("Use a pack…", (d, w) -> a.pickPackFor(r.dump, r.titleId))
                     .setNegativeButton("Cancel", null).show();
@@ -814,14 +816,12 @@ final class Ondevice {
                 pk.setLayoutParams(Ui.wrap());
                 box.under(pk);
             }
-            d[0] = Ui.sheet(a, "Preparing " + j.name(), box).setPositiveButton("Done", null).show();
+            d[0] = Ui.sheet(a, dev.peanuts.ui.AppLanguage.get(a, R.string.dialog_preparing, j.name()), box).setPositiveButton("Done", null).show();
         }
 
         void forget() {
             if (job == null) return;
-            Ui.confirmDanger(a, "Forget this job?", "Deleted: nothing. The screen stops showing the job.\n\nKept: its files in " + job.dir()
-                    + ", the pack, your dump and your saves. Picking the same dump again finds the job.\n\nThe split's kept progress (a copy in the app's own storage) "
-                    + "is deleted when a job of another game starts; until then an unfinished split resumes from it.", "Forget", () -> {
+            Ui.confirmDanger(a, "Forget this job?", AppLanguage.get(a, R.string.dialog_forget_task, job.dir()), "Forget", () -> {
                 Job.remember(a, null);
                 job = null;
                 show();

@@ -1304,10 +1304,9 @@ public final class Library {
     }
 
     private void buildAllAnswer(List<LibraryScanner.Title> need, List<LibraryScanner.Title> stale, List<String> asks) {
-        String left = asks.isEmpty() ? "" : "\n\n" + names(asks) + (asks.size() == 1 ? " is" : " are") + " left out: " + (asks.size() == 1 ? "its" : "their")
-                + " page asks first, for a file that is gone, an untested game version or an import again.";
+        String left = asks.isEmpty() ? "" : "\n\n" + AppLanguage.get(a, R.string.dialog_build_skip, names(asks));
         if (need.isEmpty() && stale.isEmpty()) {
-            new Sheet(a).setTitle("Build all").setMessage("Every game is built and up to date with this app version." + left).setPositiveButton("OK", null)
+            new Sheet(a).setTitle("Build all").setMessage(AppLanguage.text(a, "Every game is built and up to date with this app version.") + left).setPositiveButton("OK", null)
                     .setOnDismissListener(d -> buildAllRun = null).show();
             return;
         }
@@ -1316,11 +1315,10 @@ public final class Library {
         for (LibraryScanner.Title t : stale) s.add(t.name);
         int total = need.size() + stale.size();
         StringBuilder m = new StringBuilder();
-        if (!n.isEmpty()) m.append(n.size() == 1 ? names(n) + " needs a build." : names(n) + " need a build.");
-        if (!s.isEmpty()) m.append(m.length() > 0 ? " " : "").append(names(s)).append(s.size() == 1 ? " is built, but by an earlier app version, so part of its build is made again."
-                : " are built, but by an earlier app version, so part of each build is made again.");
-        m.append(total == 1 ? "" : " They build one after the other.").append(" Before each one the queue waits while the phone is hot, the battery is low or a game runs.").append(left);
-        new Sheet(a).setTitle(total == 1 ? "Build 1 game?" : "Build " + total + " games?").setMessage(m)
+        if (!n.isEmpty()) m.append(AppLanguage.get(a, R.string.dialog_build_need, names(n))).append("\n");
+        if (!s.isEmpty()) m.append(AppLanguage.get(a, R.string.dialog_build_stale, names(s))).append("\n");
+        m.append(AppLanguage.get(a, R.string.dialog_build_wait)).append(left);
+        new Sheet(a).setTitle(total == 1 ? "Build 1 game?" : AppLanguage.get(a, R.string.dialog_build_count, total)).setMessage(m)
                 .setPositiveButton("Build all", (d, w) -> {
                     List<LibraryScanner.Title> all = new ArrayList<>(need);
                     all.addAll(stale);
@@ -1367,7 +1365,7 @@ public final class Library {
 
     /** Remove from queue: the game leaves it (nothing of its files changes); asks first */
     private void removeAsk(BuildQueue.Item i) {
-        PUi.confirmDanger(a, "Remove from the queue?", i.name() + " leaves the build queue and is not built. Its files do not change, and Build adds it again.",
+        PUi.confirmDanger(a, "Remove from the queue?", AppLanguage.get(a, dev.nxnative.android.R.string.dialog_unqueue, i.name()),
                 "Remove", () -> {
                     boolean ok = BuildPipeline.remove(a, i.id);
                     Haptics.play(anchor(), ok ? Haptics.Word.CLICK : Haptics.Word.REJECT);
@@ -3380,7 +3378,7 @@ public final class Library {
         String name = dev.peanuts.build.Kits.fileName(a, titleId);
         if (name == null) { KitImportUi.pick(a, taken); return; }
         new Sheet(a).setTitle("Use a kit file")
-                .setMessage("Download " + name + " on another device, copy it to this one, then pick it here. It is in the release called kits on Peanuts Native's GitHub page.")
+                .setMessage(AppLanguage.get(a, R.string.dialog_kits, name))
                 .setPositiveButton("Pick the file", (d, w) -> KitImportUi.pick(a, taken))
                 .setNeutralButton("Open that page", (d, w) -> {
                     try { a.startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(KITS_PAGE))); }
@@ -3403,7 +3401,7 @@ public final class Library {
         wrap.text(what);
         java.util.List<dev.peanuts.build.KitNotes.Version> h = dev.peanuts.build.Kits.history(a, r.id());
         if (!h.isEmpty() && h.get(0).version.equals(now)) wrap.group(KitsUi.version(a, null, null, h.get(0).notes, false));
-        AlertDialog.Builder d = PUi.sheet(a, "A fix for " + r.name() + " is ready", wrap)
+        AlertDialog.Builder d = PUi.sheet(a, AppLanguage.get(a, R.string.dialog_fix_ready, r.name()), wrap)
                 .setPositiveButton(step[0], (x, w) -> resumeBuild(r.title))
                 .setNegativeButton("Play now", (x, w) -> { PeanutsPrefs.kitFixSeen(a, r.id(), today()); if (r.game != null) play(r); else render(); });
         if (!h.isEmpty())
@@ -3437,7 +3435,7 @@ public final class Library {
     /** Play for a listed, ready game: Banana's own launch (the pack search, the checks, its dialogs); its Manage sheet if that cannot be reached */
     private void play(Row r) {
         if (dev.peanuts.build.Kits.MARK_OFF.equals(dev.peanuts.build.Kits.mark(a, r.id(), markPack(r)))) {   // built with an unsigned kit, now off
-            AlertDialog.Builder d = new Sheet(a).setTitle(r.name() + " needs a signed kit")
+            AlertDialog.Builder d = new Sheet(a).setTitle(AppLanguage.get(a, R.string.dialog_signed, r.name()))
                     .setMessage("It was built with an unsigned build kit, and Allow unsigned build kits is off. Rebuild it with its signed kit, or turn unsigned kits on again "
                             + "in Settings › App › Build kits. Nothing was deleted.")
                     .setNegativeButton("Cancel", null);
@@ -3516,7 +3514,7 @@ public final class Library {
 
     /** Asks first, Cancel focused */
     private Runnable stopAsk(String name) {
-        return () -> PUi.confirmDanger(a, "Stop the build?", "The build of " + name + " stops. What it made so far is kept, and the next build goes on from there.",
+        return () -> PUi.confirmDanger(a, "Stop the build?", AppLanguage.get(a, dev.nxnative.android.R.string.dialog_stop_build, name),
                 "Stop", () -> { Haptics.play(anchor(), Haptics.Word.CLICK); BuildPipeline.cancel(a); });
     }
 
@@ -3739,9 +3737,7 @@ public final class Library {
                     else if (nup && GameSheet.dlcFound(t))
                         left = PUi.button(a, "Import again with DLC", PUi.Kind.TONAL, Haptics.on(Haptics.Word.TICK, v -> GameSheet.importAgain(a, this, t, CompanionPort.forTitle(catalog, t.titleId), null)));
                     else left = PUi.button(a, "Open the game page", PUi.Kind.TONAL, Haptics.on(Haptics.Word.CLICK, v -> openSheet.run()));
-                    right = PUi.button(a, "Try anyway", PUi.Kind.SOFT, v -> PUi.confirmDanger(a, "Try anyway?", "This builds " + name + " without the shaders that come with its DLC. "
-                            + "The base game runs, and what the DLC adds is drawn without them. Import again with DLC makes them later. "
-                            + "Your game files and saves do not change.", "Try anyway", () -> tryAnyway(t)));
+                    right = PUi.button(a, "Try anyway", PUi.Kind.SOFT, v -> PUi.confirmDanger(a, "Try anyway?", AppLanguage.get(a, dev.nxnative.android.R.string.dialog_risk_dlc, name), "Try anyway", () -> tryAnyway(t)));
                     break;
                 }
                 case BuildListener.FILE_MISSING:

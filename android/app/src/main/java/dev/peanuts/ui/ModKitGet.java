@@ -1,5 +1,7 @@
 package dev.peanuts.ui;
 
+import dev.nxnative.android.R;
+
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Context;
@@ -73,9 +75,9 @@ public final class ModKitGet {
                     : !may ? mod.name + " was made for another version of the game. Its mod kit converts it for yours and is downloaded once, " + size + "."
                     : "Version " + k.version + " of " + mod.name + "'s mod kit could not be downloaded" + (failed == null ? "." : " (" + failed + ")."));
             box.note("Kits come from Peanuts Native's releases on GitHub, and Settings turns downloads off again. The mod itself is never downloaded.");
-            AlertDialog.Builder d = PUi.sheet(a, here != null ? mod.name + "'s mod kit" : may ? "Mod kit not downloaded" : mod.name + " needs its mod kit", box);
+            AlertDialog.Builder d = PUi.sheet(a, here != null ? AppLanguage.get(a, R.string.dialog_mod_kit, mod.name) : may ? "Mod kit not downloaded" : AppLanguage.get(a, R.string.dialog_need_mod, mod.name), box);
             if (ModKits.fetches()) d.setPositiveButton(may ? "Try again" : "Allow downloads", Feel.confirm((x, w) -> answer.offer(may ? Answer.AGAIN : Answer.ALLOW)));
-            if (here != null) d.setNegativeButton("Use " + here.version, (x, w) -> answer.offer(Answer.HERE));
+            if (here != null) d.setNegativeButton(AppLanguage.get(a, R.string.dialog_use_version, here.version), (x, w) -> answer.offer(Answer.HERE));
             else {
                 d.setNeutralButton("Use a kit file…", (x, w) -> answer.offer(Answer.FILE));
                 d.setNegativeButton("Cancel", (x, w) -> answer.offer(Answer.CANCEL));

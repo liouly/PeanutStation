@@ -357,11 +357,11 @@ class Wiring(unittest.TestCase):
         sheet = (JAVA / 'main/java/dev/peanuts/ui/GameSheet.java').read_text(encoding='utf-8')
         self.assertNotIn('makes the .nup and the pack again', sheet, 'Rebuild keeps the .nup')
         self.assertIn('"Import again…"', sheet)
-        self.assertIn('PUi.confirmDanger(a, "Import again?", Reimport.confirm(p, t.name), "Import again"', sheet)
+        self.assertIn('PUi.confirmDanger(a, "Import again?", ReimportText.confirm(a, p, TitleMetadata.name(t.titleId, t.name)), "Import again"', sheet)
         ask = sheet[sheet.index('static void importAgain('):sheet.index('static String reimport(')]
         self.assertLess(ask.index('if (p.missing != null)'), ask.index('if (p.lowSpace())'))
         self.assertLess(ask.index('if (p.lowSpace())'), ask.index('"Import again?"'))
-        self.assertIn('if (p.fitsWithoutOld()) b.setNeutralButton("Delete the old file first…", (d, w) -> PUi.confirmDanger(a, "Delete the old game file first?", Reimport.deleteFirst(p, t.name),', ask,
+        self.assertIn('if (p.fitsWithoutOld()) b.setNeutralButton("Delete the old file first…", (d, w) -> PUi.confirmDanger(a, "Delete the old game file first?", ReimportText.deleteFirst(a, p, TitleMetadata.name(t.titleId, t.name)),', ask,
                       'deleting first is offered only when it makes room, and asks again with its risk')
         self.assertIn('PackNote.without(title.packDir)', sheet)
         lib = (JAVA / 'main/java/dev/peanuts/ui/Library.java').read_text(encoding='utf-8')

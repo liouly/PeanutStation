@@ -55,7 +55,7 @@ final class ResScale {
             String[] labels = new String[NAMES.length + 1];
             labels[0] = "Default (Settings: " + SHORT[index(global(a))] + ")";
             System.arraycopy(NAMES, 0, labels, 1, NAMES.length);
-            new dev.peanuts.ui.Sheet(a).setTitle("Resolution scale \u00b7 " + g.name).setSingleChoiceItems(labels, own(a, id) ? index(quarters(a, id)) + 1 : 0, (x, w) -> {
+            new dev.peanuts.ui.Sheet(a).setTitle(dev.peanuts.ui.AppLanguage.get(a, R.string.dialog_scale, g.name)).setSingleChoiceItems(labels, own(a, id) ? index(quarters(a, id)) + 1 : 0, (x, w) -> {
                 set(a, id, w == 0 ? null : QUARTERS[w - 1]);
                 x.dismiss();
                 done.run();

@@ -1390,7 +1390,7 @@ public final class MainActivity extends Activity {
                 // Why Prepare cannot start from it (another build than this app's, an incomplete dump), plainly; a pack made elsewhere can still be picked
                 String why = k.found != null && k.found.error != null ? k.found.error
                         : "No pack found for this " + what + ", and it is not a dump Prepare can start from.";
-                Ui.explain(this, "No pack for this " + what, why + "\n\nIf you have a pack folder made for exactly this " + what + " (with pack.tsv), you can pick it.",
+                Ui.explain(this, AppLanguage.get(this, R.string.dialog_no_pack, what), AppLanguage.get(this, R.string.dialog_pack_hint, why, what),
                                 k.found != null ? k.found.detail : "")
                         .setPositiveButton("OK", null)
                         .setNeutralButton("Pick a pack folder", (d, w) -> pickFolder(PICK_PACK, "Pick the pack folder (android-pack, with pack.tsv)")).show();
@@ -1436,8 +1436,8 @@ public final class MainActivity extends Activity {
         List<String> dirs = new ArrayList<>();
         StringBuilder s = new StringBuilder();
         for (Game o : others) { dirs.add(o.gameDir); s.append("\n• ").append(o.gameDir); }
-        new dev.peanuts.ui.Sheet(this).setTitle("Replace " + name + "?")
-                .setMessage("Another dump of " + name + " is on your list:" + s + "\n\nUse " + game.getName() + " instead? Only the list entry changes: no dump, pack or save is deleted.")
+        new dev.peanuts.ui.Sheet(this).setTitle(AppLanguage.get(this, R.string.dialog_replace, name))
+                .setMessage(AppLanguage.get(this, R.string.dialog_replace_game, name, s, game.getName()))
                 .setPositiveButton("Replace", (d, w) -> then.accept(dirs))
                 .setNeutralButton("Keep both", (d, w) -> then.accept(null))
                 .setNegativeButton("Cancel", null).show();
@@ -1514,8 +1514,8 @@ public final class MainActivity extends Activity {
     private void confirmRemove(Game g) {
         File save = Folders.save(this, g);
         if (CopyPlan.isCopy(AppStorage.root(this), g.gameDir)) { confirmRemoveCopy(g, save); return; }
-        Ui.confirmDanger(this, "Remove " + g.name + "?",
-                "Only the list entry goes. Your dump, its pack and your saves" + (save != null ? " (" + save.getPath() + ")" : "") + " stay on the phone; Add game brings it back.",
+        Ui.confirmDanger(this, AppLanguage.get(this, R.string.dialog_remove, g.name),
+                AppLanguage.get(this, R.string.dialog_remove_game, save == null ? "" : " (" + save.getPath() + ")"),
                 "Remove", () -> {
                     List<Game> list = Game.load(this);
                     list.removeIf(x -> x.gameDir.equals(g.gameDir) && !GameList.otherProgram(x.titleId, g.titleId, g.gameDir));
@@ -1528,11 +1528,10 @@ public final class MainActivity extends Activity {
     /** A game copied into the app: Remove can take the copy too (it is the app's own, and only Remove can free its space short of uninstalling) */
     private void confirmRemoveCopy(Game g, File save) {
         Runnable drop = () -> { List<Game> list = Game.load(this); list.removeIf(x -> x.gameDir.equals(g.gameDir) && !GameList.otherProgram(x.titleId, g.titleId, g.gameDir)); Game.save(this, list); refresh(); };
-        new dev.peanuts.ui.Sheet(this).setTitle("Remove " + g.name + "?")
-                .setMessage("This game is a copy in the app's storage (" + g.gameDir + "). Remove the list entry only, or delete the copy as well (it cannot be undone; "
-                        + "your original dump, the pack and your saves" + (save != null ? " (" + save.getPath() + ")" : "") + " stay).")
+        new dev.peanuts.ui.Sheet(this).setTitle(AppLanguage.get(this, R.string.dialog_remove, g.name))
+                .setMessage(AppLanguage.get(this, R.string.dialog_remove_copy, g.gameDir, save == null ? "" : " (" + save.getPath() + ")"))
                 .setPositiveButton("Remove only", (d, w) -> drop.run())
-                .setNeutralButton("Delete the copy", (d, w) -> Ui.confirmDanger(this, "Delete the copy?", "Deleted: " + g.gameDir + ". This cannot be undone.", "Delete", () -> {
+                .setNeutralButton("Delete the copy", (d, w) -> Ui.confirmDanger(this, "Delete the copy?", AppLanguage.get(this, R.string.dialog_delete_copy, g.gameDir), "Delete", () -> {
                     List<Game> list = Game.load(this); list.removeIf(x -> x.gameDir.equals(g.gameDir)); Game.save(this, list); refresh();   // every entry of the file goes with it (the other games of a collection's .nup too)
                     if (!GameCopy.deleteCopy(this, new File(g.gameDir))) error("Not all of " + g.gameDir + " could be deleted.");
                 }))
@@ -1546,8 +1545,7 @@ public final class MainActivity extends Activity {
         if (Edition.on(this, card.titleId) && Edition.offered(card)) {   // the card's edition switch: program 1 of its set, as a game of its own (Edition.forPlay)
             Game e = Edition.forPlay(this, card);
             if (e == null) {
-                Ui.explain(this, "No pack for the Switch 2 Edition yet", Edition.name(card) + " needs its own pack (its own code and shaders). Prepare it on a computer with "
-                        + "scripts/pack_android.py --program 1 and put it in the app's packs/" + Edition.program1(new File(card.gameDir)) + ", or switch the edition back on the game's page.",
+                Ui.explain(this, "No pack for the Switch 2 Edition yet", AppLanguage.get(this, R.string.dialog_edition, Edition.name(card), Edition.program1(new File(card.gameDir))),
                         "Game: " + card.gameDir).setPositiveButton("OK", null).show();
                 return;
             }
@@ -1660,7 +1658,7 @@ public final class MainActivity extends Activity {
         }
         if (lp != null) {
             AlertDialog.Builder b = new dev.peanuts.ui.Sheet(this).setTitle("Shaders missing")
-                    .setMessage((dump ? Ondevice.shadersText(new File(g.packDir), g.titleId) : "Without them the game draws nothing.")
+                    .setMessage((dump ? Ondevice.shadersText(new File(g.packDir), g.titleId) : AppLanguage.text(this, "Without them the game draws nothing."))
                             + "\n\n" + lp)
                     .setNeutralButton("Pick pack folder", (d, w) -> pickPack.run()).setNegativeButton("Cancel", null);
             if (dump) b.setPositiveButton("Prepare", (d, w) -> Ondevice.prepare(this, gd, false));
@@ -1696,7 +1694,7 @@ public final class MainActivity extends Activity {
     private void packProblem(Game g, String why, String detail, Runnable pickPack) {
         File gd = new File(g.gameDir);
         boolean dump = Ondevice.isDump(gd);
-        AlertDialog.Builder b = Ui.explain(this, "The pack cannot start this game", why + (dump ? "\n\nPrepare again rewrites the game's code from your dump (a few minutes; shaders are kept)." : ""),
+        AlertDialog.Builder b = Ui.explain(this, "The pack cannot start this game", why + (dump ? AppLanguage.get(this, R.string.dialog_prepare_again) : ""),
                         (detail.isEmpty() ? "" : detail + "\n") + "Pack: " + g.packDir)
                 .setNegativeButton("Cancel", null).setNeutralButton("Pick pack folder", (d, w) -> pickPack.run());
         if (dump) b.setPositiveButton("Prepare again", (d, w) -> Ondevice.prepare(this, gd, false));
@@ -1707,8 +1705,8 @@ public final class MainActivity extends Activity {
         // PEANUTS begin: recommend Turnip before a system-driver launch, or warn before a known bad driver build's, each with a one-launch bypass.
         if (GpuDriver.launchesSystem(this, g.titleId) && Readiness.customDriversFit(Prefs.facts(this, Recommend.SYSTEM))) {   // only where a custom driver can load: a Mali, Xclipse or PowerVR GPU has its system driver alone
             new dev.peanuts.ui.Sheet(this).setTitle("Turnip recommended")
-                    .setMessage("You're about to play with the system GPU driver. We recommend Turnip for better game compatibility and stability."
-                            + (GpuDriver.selected(this, g.titleId) != null ? "\n\nAn extra driver setting is forcing the system driver. Change that setting to use your selected driver." : ""))
+                    .setMessage(AppLanguage.get(this, R.string.dialog_driver_recommend)
+                            + (GpuDriver.selected(this, g.titleId) != null ? "\n\n" + AppLanguage.get(this, R.string.dialog_driver_override) : ""))
                     .setPositiveButton("Choose driver", (d, w) -> {
                         gameSettings(g);
                         dev.peanuts.ui.DriverActivity.openForGame(this, g.titleId, g.name);

@@ -362,7 +362,7 @@ public final class AmiiboPage {
     }
 
     private static void removeOwn(Activity a, AmiiboStore.Own o, AmiiboDb.Amiibo x) {
-        AlertDialog d = PUi.sheet(a, "Remove " + x.title() + "?", PUi.body(a, "It leaves yours with every game's data on it. The file you imported it from stays where it is."))
+        AlertDialog d = PUi.sheet(a, dev.peanuts.ui.AppLanguage.get(a, R.string.dialog_remove, x.title()), PUi.body(a, "It leaves yours with every game's data on it. The file you imported it from stays where it is."))
                 .setNegativeButton("Cancel", null)
                 .setPositiveButton("Remove", Feel.confirm((y, w) -> {
                     try { AmiiboStore.remove(o); detail = null; }

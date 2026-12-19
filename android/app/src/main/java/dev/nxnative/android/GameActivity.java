@@ -1,5 +1,7 @@
 package dev.nxnative.android;
 
+import dev.peanuts.ui.AppLanguage;
+
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Context;
@@ -1354,7 +1356,7 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
      */
     private void fail(String why) {
         if (dev.peanuts.build.ShaderCapture.active(this)) { dev.peanuts.build.ShaderCapture.failure(this, why); end(); return; }   // PEANUTS: Build owns preparation errors
-        new dev.peanuts.ui.Sheet(this).setTitle("Cannot start " + getIntent().getStringExtra("name")).setMessage(why)
+        new dev.peanuts.ui.Sheet(this).setTitle(dev.peanuts.ui.AppLanguage.get(this, R.string.dialog_cannot_start, getIntent().getStringExtra("name"))).setMessage(why)
                 .setPositiveButton("OK", (d, w) -> end()).setCancelable(false).show();
     }
 
@@ -1407,8 +1409,8 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
         super.onNewIntent(i);
         String want = i.getStringExtra("title_id"), have = getIntent().getStringExtra("title_id");
         if (want == null || want.equals(have)) return;
-        new dev.peanuts.ui.Sheet(this).setTitle(getIntent().getStringExtra("name") + " is running")
-                .setMessage("Stop it first (the in-game panel › Stop the game), then start " + i.getStringExtra("name") + ". One game runs at a time.")
+        new dev.peanuts.ui.Sheet(this).setTitle(dev.peanuts.ui.AppLanguage.get(this, R.string.dialog_running, getIntent().getStringExtra("name")))
+                .setMessage(AppLanguage.get(this, R.string.dialog_stop_game, i.getStringExtra("name")))
                 .setPositiveButton("OK", null).show();
     }
 

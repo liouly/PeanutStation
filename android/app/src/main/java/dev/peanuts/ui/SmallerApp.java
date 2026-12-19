@@ -1,5 +1,7 @@
 package dev.peanuts.ui;
 
+import dev.nxnative.android.R;
+
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Context;
@@ -66,7 +68,7 @@ final class SmallerApp {
                 + "releases on GitHub.");
         box.note("Downloads run on Wi-Fi only. You can change it in Settings › App › Build kits.");
         AlertDialog.Builder b = PUi.sheet(a, "Your games stay as they are", box)
-                .setPositiveButton("Download for my games, " + BuildLogBundle.size(bytes), (d, w) -> {
+                .setPositiveButton(AppLanguage.get(a, R.string.dialog_download_size, BuildLogBundle.size(bytes)), (d, w) -> {
                     prefs(a).edit().putBoolean("answered", true).apply();
                     PeanutsPrefs.kitsAhead(a, "mine");
                     if (Kits.allow(a, true)) { KitsAhead.schedule(a); KitsAhead.now(a); KitsUi.download(a, null); }   // the download in its dialog, not unseen (KitsUi.progress)

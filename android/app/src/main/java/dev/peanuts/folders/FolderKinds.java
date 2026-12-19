@@ -1,5 +1,8 @@
 package dev.peanuts.folders;
 
+import dev.nxnative.android.R;
+import dev.peanuts.ui.AppLanguage;
+
 import android.app.Activity;
 import android.content.Context;
 
@@ -93,17 +96,15 @@ public final class FolderKinds {
                     if (gone != null) {
                         boolean folder = dev.nxnative.android.DefaultSaves.unreachable(a, path) != null;
                         android.app.AlertDialog.Builder b = PUi.explain(a, folder ? "Saves folder out of reach" : "A game's save folder is gone",
-                                gone + (folder ? "" : " Its card on Home has \"Fix the saves folder\", which puts its save back first.") + " " + dev.nxnative.android.DefaultSaves.NOT_CHANGED, path)
+                                folder ? gone : AppLanguage.get(a, R.string.dialog_folder_gone, gone), path)
                                 .setPositiveButton("OK", null);
                         if (folder) b.setNeutralButton("Turn off anyway", (d, w) -> PUi.confirmDanger(a, "Turn off without copying?",
-                                        "The saves in " + path + " cannot be read now, so none is copied back. Each game then plays its copy in the app's storage, which may be "
-                                        + "older, or a new empty save. Nothing is deleted: once the folder is back, set it again, and each game with two different saves is asked about.",
+                                        AppLanguage.get(a, R.string.dialog_cannot_read, path),
                                         "Turn off anyway", () -> { dev.nxnative.android.DefaultSaves.forget(a, path); remove.run(); }));
                         b.show();
                         return;
                     }
-                    PUi.confirmDanger(a, "Turn off the saves folder?", "Each game's save is copied back into the app's storage and plays from there. A game with a different "
-                            + "save in each place asks which one to keep. The saves in " + path + " stay as they are: nothing is deleted.", "Turn off",
+                    PUi.confirmDanger(a, "Turn off the saves folder?", AppLanguage.get(a, R.string.dialog_disable_folder, path), "Turn off",
                             () -> dev.nxnative.android.DefaultSaves.changed(a, path, null, ok -> { if (ok) remove.run(); }));
                 }
                 @Override public CharSequence state(Context c, String path) {
@@ -153,7 +154,7 @@ public final class FolderKinds {
             },
             new FolderKind.Hooks() {
                 @Override public void removing(Activity a, String path, Runnable remove) {
-                    PUi.confirmDanger(a, "Turn off the frontend folder?", "The app removes the files it wrote in " + path + ", so frontends no longer list these games after their next rescan. Your games, builds and saves stay.",
+                    PUi.confirmDanger(a, "Turn off the frontend folder?", AppLanguage.get(a, R.string.dialog_disable_front, path),
                             "Turn off", remove);
                 }
                 @Override public CharSequence state(Context c, String path) { return FrontendFolder.state(c); }

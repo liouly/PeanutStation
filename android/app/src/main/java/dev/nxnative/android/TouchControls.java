@@ -674,8 +674,8 @@ final class TouchControls extends View {
             usePresets(Presets.use(s, names.get(k - 1)));
         }).setNeutralButton("Save as…", (d, w) -> saveAsDialog()).setNegativeButton("Close", null);
         if (forGame && s.active != null && !s.others.isEmpty())
-            sh.setPositiveButton("Remove", (d, w) -> Ui.confirmDanger((Activity) getContext(), "Remove the layout " + s.active.name + "?",
-                    "This game uses its layout " + Presets.remove(s).active.name + " instead.", "Remove", () -> usePresets(Presets.remove(s))));
+            sh.setPositiveButton("Remove", (d, w) -> Ui.confirmDanger((Activity) getContext(), AppLanguage.get(getContext(), R.string.dialog_remove_layout, s.active.name),
+                    AppLanguage.get(getContext(), R.string.dialog_layout, Presets.remove(s).active.name), "Remove", () -> usePresets(Presets.remove(s))));
         sh.show();
     }
 
@@ -938,7 +938,7 @@ final class TouchControls extends View {
         body.row(dev.peanuts.ui.Sheet.slider(getContext(), "Opacity", OPACITY_NAMES, Float.isNaN(c.opacity) ? 0 : Math.round(c.opacity * 10), "As the others", "100 %",
                 k -> { if (editor.barOpen()) { editor.setOpacity(s, k == 0 ? Float.NaN : k / 10f); invalidate(); } }));
         body.note("Color: " + (c.color == null ? "as the others" : c.color));
-        android.app.AlertDialog sheet = new dev.peanuts.ui.Sheet(getContext()).setTitle(title + ": look").setView(body)
+        android.app.AlertDialog sheet = new dev.peanuts.ui.Sheet(getContext()).setTitle(AppLanguage.get(getContext(), R.string.dialog_appearance, AppLanguage.text(getContext(), title))).setView(body)
                 .setNeutralButton("Color", (d, b) -> TouchColors.pick(getContext(), title + ": color", c.color, "As the others",
                         hex -> { if (editor.barOpen()) { editor.setColor(s, hex); invalidate(); saveEdits(); } }))
                 .setPositiveButton("Done", null)

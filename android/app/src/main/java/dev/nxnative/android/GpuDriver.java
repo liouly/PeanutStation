@@ -202,7 +202,7 @@ final class GpuDriver {
      *  thread, also after a failure; may be null). Nothing it throws reaches the app: a failed install is a message and changes no pick. */
     static void installInBackground(Activity a, String what, Job job, Runnable after) {
         Context app = a.getApplicationContext();
-        AlertDialog wait = new dev.peanuts.ui.Sheet(a).setMessage("Installing " + what + "…").setCancelable(false).create();
+        AlertDialog wait = new dev.peanuts.ui.Sheet(a).setMessage(dev.peanuts.ui.AppLanguage.get(a, R.string.dialog_installing, what)).setCancelable(false).create();
         wait.show();
         new Thread(() -> {
             Info got = null; String fail = null;
@@ -248,8 +248,7 @@ final class GpuDriver {
                 .setPositiveButton("Install…", (d, w) -> installDialog(a, request))
                 .setNeutralButton(sel != null ? "Remove picked…" : "Close", (d, w) -> {
                     if (sel == null) return;
-                    Ui.confirmDanger(a, "Remove " + sel.label() + "?", "Deleted: this driver's copy inside the app (" + sel.dir + ").\n\nKept: the zip you installed it from, "
-                            + "your games, packs and saves. The game uses the phone's own driver until you pick another.", "Remove driver", () -> {
+                    Ui.confirmDanger(a, dev.peanuts.ui.AppLanguage.get(a, R.string.dialog_remove, sel.label()), dev.peanuts.ui.AppLanguage.get(a, R.string.dialog_driver_remove) + "\n" + sel.dir, "Remove driver", () -> {
                         DriverZip.deleteTree(sel.dir); select(a, null);
                         dev.peanuts.ui.Toasts.makeText(a, "Removed " + sel.label() + "; the system driver is used", Toast.LENGTH_LONG).show();
                     });

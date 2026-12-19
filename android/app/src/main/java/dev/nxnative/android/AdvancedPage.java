@@ -1,5 +1,7 @@
 package dev.nxnative.android;
 
+import dev.peanuts.ui.AppLanguage;
+
 import android.content.Context;
 import android.text.Editable;
 import android.text.InputType;
@@ -36,7 +38,7 @@ final class AdvancedPage {
         LinearLayout list = new LinearLayout(a);
         list.setOrientation(LinearLayout.VERTICAL);
         Runnable[] fill = new Runnable[1];
-        TextView reset = pill(a, "Reset all", v -> Ui.confirmDanger(a, "Reset all", titleId == null ? "Every row you set under Advanced goes back to Auto, for every game." : "Every row you set for " + name + " goes back to Auto.",
+        TextView reset = pill(a, "Reset all", v -> Ui.confirmDanger(a, "Reset all", titleId == null ? "Every row you set under Advanced goes back to Auto, for every game." : AppLanguage.get(a, R.string.dialog_reset_rows, name),
                 "Reset all", () -> { AdvancedSettings.resetAll(a, titleId); fill[0].run(); }));
         content.addView(Ui.header(a, Ui.back(a, v -> back.run()), "Advanced", name, reset));
         Ui.add(content, Ui.small(a, titleId == null ? "Every switch starts at Auto: nothing is written and the app decides. A change applies at the next start; a line in env.txt or Extra environment wins."
@@ -221,7 +223,7 @@ final class AdvancedPage {
         String shown = own != null ? r.optionLabel(own) : glob != null ? r.optionLabel(glob) + " (from Settings)" : "Auto" + (r.deflt.isEmpty() ? "" : ": " + r.deflt);
         if (r.owned()) {
             s.value("Set in " + r.owner + ".");
-            s.view.setOnClickListener(v -> new dev.peanuts.ui.Sheet(a).setTitle(r.title()).setMessage("This one has its own control: " + r.owner + ".").setPositiveButton("OK", null).show());
+            s.view.setOnClickListener(v -> new dev.peanuts.ui.Sheet(a).setTitle(r.title()).setMessage(AppLanguage.get(a, R.string.dialog_own_setting, r.owner)).setPositiveButton("OK", null).show());
         } else {
             s.value(shown).chevron(a);
             s.view.setOnClickListener(v -> edit(a, r, titleId, s));

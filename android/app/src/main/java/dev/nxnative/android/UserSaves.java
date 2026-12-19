@@ -1,4 +1,6 @@
 package dev.nxnative.android;
+
+import dev.peanuts.ui.AppLanguage;
 // PEANUTS: new file. Saves for each user on a game's Saves tab (issue #422). Each user has a save of their own (Users.saveDir), but Back up saves, Restore saves,
 // Import save and Delete save data worked on the first user's alone, so an import meant for a second user replaced the first user's save. With two or more
 // users (or the saves of a removed user) the tab shows whose save its rows work on, a card for each, starting at the user playing now; SaveUi takes that
@@ -98,6 +100,11 @@ public final class UserSaves {   // public: Settings › Users lists a user's sa
 
     /** "Mario Kart's save" with one user, "Anna's save of Mario Kart" with more; word is "save" or "save data" */
     static String saveOf(Context a, Game g, String word) {
+        if (dev.peanuts.ui.AppLanguage.chinese(a)) {
+            String game = dev.peanuts.ui.AppLanguage.gameName(g.titleId, g.name);
+            return several(a, g) ? dev.peanuts.ui.AppLanguage.get(a, R.string.dialog_save_user, current(a, g).said, game)
+                    : dev.peanuts.ui.AppLanguage.get(a, R.string.dialog_save_game, game);
+        }
         if (!several(a, g)) return g.name + "'s " + word;
         return current(a, g).said + "'s " + word + " of " + g.name;
     }
@@ -109,18 +116,17 @@ public final class UserSaves {   // public: Settings › Users lists a user's sa
     static String forWhom(Context a, Game g) {
         if (!several(a, g)) return "";
         Who w = current(a, g);
-        return w.removed ? "" : " for " + w.name;
+        return w.removed ? "" : AppLanguage.get(a, R.string.dialog_for_user, w.name);
     }
 
     /** "Your current save", or "Anna's current save" */
-    static String yours(Context a, Game g) { return several(a, g) ? current(a, g).opening() + "'s current save" : "Your current save"; }
+    static String yours(Context a, Game g) { return several(a, g) ? AppLanguage.get(a, R.string.dialog_save_owner, current(a, g).opening()) : AppLanguage.get(a, R.string.dialog_save_current); }
 
     /** Delete save data's note on the other users' saves (empty with one user) */
     static String deleteNote(Context a, Game g) {
         if (!several(a, g)) return "";
         Who w = current(a, g);
-        if (w.removed) return "\n\nThis save is " + w.said + "'s. The users' saves are in folders of their own and stay as they are.";
-        return "\n\nThis is " + w.name + "'s save. The other users' saves are in folders of their own and stay as they are.";
+        return AppLanguage.get(a, R.string.dialog_save_note, w.removed ? w.said : w.name);
     }
 
     /** A user's name for a backup or a folder of theirs: today's name, else the name the backup recorded, else "Another user" */
@@ -158,10 +164,10 @@ public final class UserSaves {   // public: Settings › Users lists a user's sa
         StringBuilder s = new StringBuilder();
         String src = m != null ? SaveStore.userOf(m) : SaveStore.userOf(from);
         boolean known = m != null || SaveStore.accountOnly(from);   // a plain folder says nothing of its user
-        if (known && several(a, g) && !src.equals(uid(a, g))) s.append("\n\nIt is ").append(nameOf(a, src, m != null ? m.who : "")).append("'s save.");
+        if (known && several(a, g) && !src.equals(uid(a, g))) s.append(AppLanguage.get(a, R.string.dialog_save_other, nameOf(a, src, m != null ? m.who : "")));
         boolean srcDevice = m != null ? m.layout >= 2 && m.entries.containsKey(SaveStore.DEVICE) : SaveStore.device(from).isDirectory();
         boolean keep = SaveStore.accountOnly(save) ? srcDevice : !srcDevice && SaveStore.hasFiles(SaveStore.device(save)) && SaveStore.fromUser(from, m != null ? m : new SaveStore.Manifest());
-        if (keep) s.append("\n\nThe game's device save, which every user shares, stays as it is.");
+        if (keep) s.append(AppLanguage.get(a, R.string.dialog_shared_save));
         return s.toString();
     }
 
@@ -351,7 +357,7 @@ public final class UserSaves {   // public: Settings › Users lists a user's sa
         String[] labels = new String[to.size()];
         for (int i = 0; i < labels.length; i++)
             labels[i] = to.get(i).name + "\n" + (SaveStore.hasFiles(Users.saveDir(base, to.get(i).uid)) ? "Has a save of this game: it is backed up, then replaced" : "No save of this game yet");
-        new dev.peanuts.ui.Sheet(a).setTitle("Copy " + saveOf(a, g, "save") + " to")
+        new dev.peanuts.ui.Sheet(a).setTitle(dev.peanuts.ui.AppLanguage.get(a, R.string.dialog_copy_save, saveOf(a, g, "save")))
                 .setItems(labels, (d, w) -> confirmCopy(a, g, src, from, to.get(w)))
                 .setNegativeButton("Cancel", null).show();
     }
@@ -369,12 +375,11 @@ public final class UserSaves {   // public: Settings › Users lists a user's sa
                 : dst.name + " gets a copy of " + src.said + "'s save of " + g.name + ". ")
                 + (src.removed ? "That save" : src.name + "'s save") + " stays as it is." + (dev ? "\n\nThe game's device save, which every user shares, stays as it is." : "")
                 + "\n\nFrom: " + from + "\nTo: " + target + (has ? "\nBackup of it: " + new File(bk, st + SaveStore.BEFORE_RESTORE) : "");
-        Ui.confirmDanger(a, "Copy to " + dst.name + "?", body, "Copy", () -> {
+        Ui.confirmDanger(a, AppLanguage.get(a, R.string.dialog_copy_to, dst.name), body, "Copy", () -> {
             if (!SaveUi.ready(a, g, "copy the save")) return;
             SaveUi.run(a, g, "Copying " + src.said + "'s save to " + dst.name + "…", () -> locked(a, g, target, () -> SaveStore.restore(from, target, bk, st)), (r, err) -> {
                 if (err != null) {
-                    Ui.explain(a, "Not copied", dst.name + "'s save is as it was" + (SaveStore.pending(target) ? ", but for a copy that finishes at the next backup, restore or game start" : "")
-                            + ". " + (src.removed ? "The save copied" : src.name + "'s save") + " was only read.", err + "\nFrom: " + from + "\nTo: " + target).setPositiveButton("OK", null).show();
+                    Ui.explain(a, "Not copied", AppLanguage.get(a, R.string.dialog_copy_error, dst.name, SaveStore.pending(target) ? AppLanguage.get(a, R.string.dialog_pending_copy) : ""), err + "\nFrom: " + from + "\nTo: " + target).setPositiveButton("OK", null).show();
                     return;
                 }
                 SaveStore.Restored x = (SaveStore.Restored) r;

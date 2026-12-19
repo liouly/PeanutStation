@@ -1,5 +1,8 @@
 package dev.peanuts;
 
+import dev.nxnative.android.R;
+import dev.peanuts.ui.AppLanguage;
+
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.os.Bundle;
@@ -105,7 +108,7 @@ public final class CatalogActivity extends Activity {
             ui.post(() -> {
                 if (isFinishing() || isDestroyed()) { zip.delete(); return; }
                 if (folder != null) {
-                    new dev.peanuts.ui.Sheet(this).setTitle("Install an older version?").setMessage(folder + " Install it anyway? The installed version stays on this device, and Versions can switch back to it.")
+                    new dev.peanuts.ui.Sheet(this).setTitle("Install an older version?").setMessage(AppLanguage.get(this, R.string.dialog_older_companion, folder))
                             .setPositiveButton("Install older", (d, w) -> installFile(zip, name, true))
                             .setNegativeButton("Cancel", (d, w) -> { zip.delete(); fileDone(null, null, false); })
                             .setOnCancelListener(d -> { zip.delete(); fileDone(null, null, false); }).show();
@@ -176,7 +179,7 @@ public final class CatalogActivity extends Activity {
             File froot = root;
             b.setOnClickListener(v -> {
                 if ("Remove".contentEquals(dev.peanuts.ui.AppLanguage.source(b))) {
-                    PUi.confirmDanger(this, "Remove the companion?", name + "'s dual-screen companion is deleted from this device. The game and its saves stay.", "Remove", () -> {
+                    PUi.confirmDanger(this, "Remove the companion?", AppLanguage.get(this, R.string.dialog_remove_companion, name), "Remove", () -> {
                         new Thread(() -> {   // off the UI thread: the delete walks shared storage and waits for the package's lock
                             String err = null;
                             try { Installer.remove(froot, item.packageName, this); }   // ctx = this: refuses while the game is running (found in review)

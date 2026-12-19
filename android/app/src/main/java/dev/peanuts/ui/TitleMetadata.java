@@ -158,7 +158,7 @@ final class TitleMetadata {
             }
             Sheet dialog = new Sheet(a).setTitle("Sync game info")
                     .setMessage(AppLanguage.get(a, R.string.sync_info)
-                            + "\n\nTitleDB  /  " + key + ".json")
+                            + "\n\n" + AppLanguage.get(a, R.string.dialog_catalog, key))
                     .setPositiveButton(AppLanguage.get(a, R.string.sync_now),(d,i) -> sync(a.getApplicationContext(),key,false))
                     .setNegativeButton("Cancel",null);
             if (local(a,key).isFile()) dialog.setNeutralButton(AppLanguage.get(a, R.string.sync_local), (d,i) -> sync(a.getApplicationContext(),key,true));

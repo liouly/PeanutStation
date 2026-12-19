@@ -101,7 +101,7 @@ public final class QuickButton {
         int k = key(a);
         if (k == 0) { setUp(a, done); return; }
         new Sheet(a)
-                .setTitle("Quick menu button: " + name(k))
+                .setTitle(AppLanguage.get(a, R.string.dialog_quick_button, name(k)))
                 .setItems(new CharSequence[] {"Change the button", "Remove it"}, (d, w) -> {
                     if (w == 0) setUp(a, done);
                     else { PeanutsPrefs.quickKey(a, 0); if (done != null) done.run(); }
@@ -132,7 +132,7 @@ public final class QuickButton {
     /** A button games use: taken only when the player says so */
     private static void warn(Activity a, int k, Runnable done) {
         new Sheet(a)
-                .setTitle(name(k) + " is a button games use")
+                .setTitle(AppLanguage.get(a, R.string.dialog_used_button, name(k)))
                 .setMessage("While it opens the quick menu, the game no longer gets this button: whatever the game does with it stops working. "
                         + "A button games leave free, such as an extra button on the back of the controller, is better.")
                 .setPositiveButton("Use it anyway", (x, w) -> take(a, k, done))

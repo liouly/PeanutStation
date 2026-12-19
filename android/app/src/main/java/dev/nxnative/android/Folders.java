@@ -1,5 +1,7 @@
 package dev.nxnative.android;
 
+import dev.peanuts.ui.AppLanguage;
+
 import android.app.AlertDialog;
 import android.content.Context;
 import android.view.View;
@@ -218,7 +220,7 @@ final class Folders {
                 "Pick…", v -> { d[0].dismiss(); a.pickFolder(PICK_SAVE, "Pick the folder for " + g.name + "'s save"); },
                 savePicked ? "Default" : null, v -> { d[0].dismiss(); Prefs.folder(a, saveKey, null); dialog(a, g); });
         box.note("These are kept when the app is updated. Picking a folder never moves, copies or deletes anything without asking.");
-        d[0] = Ui.sheet(a, "Folders · " + g.name, box).setPositiveButton("Done", null).show();
+        d[0] = Ui.sheet(a, dev.peanuts.ui.AppLanguage.get(a, R.string.dialog_folders, g.name), box).setPositiveButton("Done", null).show();
     }
 
     /** One folder: a soft card with its name, its path (selectable) and its buttons */
@@ -291,7 +293,7 @@ final class Folders {
         if (old != null && old.getAbsolutePath().equals(dir.getAbsolutePath())) { dialog(a, g); return; }
         if (isEmpty(dir) && old != null && !isEmpty(old)) {
             new dev.peanuts.ui.Sheet(a).setTitle("Copy the save?")
-                    .setMessage("The folder you picked is empty. Your current save is in " + old + ".\n\nCopy it into " + dir + "? The current folder stays as it is: nothing is deleted.")
+                    .setMessage(AppLanguage.get(a, R.string.dialog_copy_empty, old, dir))
                     .setPositiveButton("Copy and use", (x, w) -> new Thread(() -> {
                         String err = null;
                         try {

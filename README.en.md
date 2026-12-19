@@ -16,6 +16,7 @@ Choose a theme in Settings → App → Theme. Both screenshots show Chrome selec
 
 ## Latest changes
 
+- PeanutStation 0.2.2.2 improves Chinese and English dialogs for imports, saves, builds and drivers. File names, paths and driver names stay intact. Tests check for untranslated dialog literals and mismatched format arguments.
 - PeanutStation now includes the complete [TitleDB](https://github.com/blawar/titledb) Hong Kong Chinese and US English catalogs. The library matches names and details offline on first use and when you add games. Banners and screenshots need a connection on first load.
 - The game and quick menus follow the NS or PS5 theme. Toggle sound effects in the menu settings. PS5 sounds require local audio files.
 - Device controls adjust game window brightness and media volume. Restore system brightness or open Android settings for Wi-Fi, Bluetooth, battery saver, display and sound.
@@ -46,7 +47,7 @@ WORK="$(mktemp -d)"
 zsh android/ondevice/build.sh "$WORK/packer"
 cd android/app
 ./gradlew -PnxApp=peanuts -PnxAppId=peanutstation -PnxLabel=PeanutStation \
-  -PnxVersion=0.2.2.1 -PnxGenericHost=true -PnxPackEngine=native \
+  -PnxVersion=0.2.2.2 -PnxGenericHost=true -PnxPackEngine=native \
   -PnxKits=bundled -PnxPackStage="$WORK/packer/stage" assembleRelease
 ```
 

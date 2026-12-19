@@ -1,5 +1,7 @@
 package dev.nxnative.android;
 
+import dev.peanuts.ui.AppLanguage;
+
 import android.app.Activity;
 import android.text.InputType;
 import android.widget.EditText;
@@ -38,8 +40,7 @@ final class UsersUi {
         new dev.peanuts.ui.Sheet(a).setTitle(u.name).setItems(items, (d, w) -> {
             if (w == 0) name(a, "Rename", u.name, n -> { Users.rename(a, u.uid, n); changed.run(); dialog(a, changed); });
             else if (w == 1) { if (!isDef) Users.setDefault(a, u.uid); changed.run(); dialog(a, changed); }
-            else Ui.confirmDanger(a, "Remove " + u.name + "?", "Games no longer offer this user. Its saves stay on the phone (each game's save folder with _user_" + u.uid.substring(0, 8)
-                    + "… at the end), and come back if the user is added again with the same ID, which a new user never has.", "Remove", () -> { Users.remove(a, u.uid); changed.run(); dialog(a, changed); });
+            else Ui.confirmDanger(a, dev.peanuts.ui.AppLanguage.get(a, R.string.dialog_remove, u.name), AppLanguage.get(a, R.string.dialog_user_removed, u.uid.substring(0, 8)), "Remove", () -> { Users.remove(a, u.uid); changed.run(); dialog(a, changed); });
         }).setNegativeButton("Back", (d, w) -> dialog(a, changed)).show();
     }
 

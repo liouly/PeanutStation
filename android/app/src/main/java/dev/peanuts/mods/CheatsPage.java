@@ -1,5 +1,7 @@
 package dev.peanuts.mods;
 
+import dev.peanuts.ui.AppLanguage;
+
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Context;
@@ -712,7 +714,7 @@ public final class CheatsPage {
         }
         AlertDialog.Builder db = PUi.sheet(a, c.name, box).setPositiveButton("Close", null);
         if (moved && !c.master && (c.reason == null || own) && !b.id.startsWith("mod:") && !b.id.equals(CheatSources.APP)) {
-            db.setNeutralButton(own ? "Use here too" : "Only for " + made, (x, w) -> {
+            db.setNeutralButton(own ? "Use here too" : AppLanguage.get(a, R.string.dialog_only_for, made), (x, w) -> {
                 try {
                     CheatSources.ownOnly(m.folder, b.id, c.key, !own);
                     Feel.accepted(a);
@@ -774,7 +776,7 @@ public final class CheatsPage {
     }
 
     private static void confirmRemove(Activity a, Model m, CheatSources.Source s, int n) {
-        PUi.confirmDanger(a, "Remove " + s.name + "?", (n > 0 ? "Its " + count(n, "cheat") + " leave the game from the next start. " : "") + "Its files are deleted from this device. The game and its saves are not changed.",
+        PUi.confirmDanger(a, dev.peanuts.ui.AppLanguage.get(a, R.string.dialog_remove, s.name), (n > 0 ? AppLanguage.get(a, R.string.dialog_cheat_count, n) : "") + AppLanguage.get(a, R.string.dialog_delete_cheats),
                 "Remove", () -> {
                     CheatSources.Merged before = m.merged;
                     if (!CheatSources.remove(m.folder, s.id)) { Feel.refused(a); dev.peanuts.ui.Toasts.makeText(a, "Could not remove " + s.name + ".", Toast.LENGTH_LONG).show(); rebuild(); return; }

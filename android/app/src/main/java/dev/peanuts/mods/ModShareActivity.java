@@ -113,7 +113,7 @@ public final class ModShareActivity extends Activity {
     private void list(File zip, boolean own, String name, List<String[]> built) {
         String[] labels = new String[built.size()];
         for (int k = 0; k < labels.length; k++) labels[k] = built.get(k)[1];
-        show(new dev.peanuts.ui.Sheet(this).setTitle("Which game is " + (name == null ? "this mod" : name) + " for?")
+        show(new dev.peanuts.ui.Sheet(this).setTitle(dev.peanuts.ui.AppLanguage.get(this, dev.nxnative.android.R.string.dialog_which_mod, name == null ? dev.peanuts.ui.AppLanguage.text(this, "this mod") : name))
                 .setItems(labels, (x, w) -> { moving = true; install(zip, own, name, built.get(w)); }).setNegativeButton("Cancel", null), zip, own);
     }
 
@@ -126,7 +126,7 @@ public final class ModShareActivity extends Activity {
         ProgressBar bar = box.group(PUi.progress(this));
         bar.setIndeterminate(true);
         bar.setMax(1000);
-        AlertDialog wait = PUi.sheet(this, "Adding to " + g[1], box).setCancelable(false).create();
+        AlertDialog wait = PUi.sheet(this, dev.peanuts.ui.AppLanguage.get(this, dev.nxnative.android.R.string.dialog_adding, g[1]), box).setCancelable(false).create();
         wait.show();   // before the install, which can end before it returns (a zip too large for the free space)
         String problem = dev.peanuts.settings.ModsSection.installShared(this, g[0], g[1], g[2], g[3], zip, own, name, (done, total, file) -> {
             text.setText(total > 0 ? PUi.joined((done * 100 / total) + " %", file) : file);

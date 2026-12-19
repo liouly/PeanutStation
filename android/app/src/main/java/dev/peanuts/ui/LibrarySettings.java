@@ -524,8 +524,7 @@ public final class LibrarySettings {
     static void askAlarms(Activity a) {
         if (dev.peanuts.build.BuildPipeline.exactAlarms(a)) return;
         new Sheet(a).setTitle("Allow alarms")
-                .setMessage("Overnight sets an alarm for " + dev.peanuts.build.BuildQueue.NIGHT_FROM + ":00 so the builds start on time. Allow Alarms & reminders for the app. "
-                        + "Without it the app waits in the background, and Android may stop that wait before the night.")
+                .setMessage(AppLanguage.get(a, R.string.dialog_alarm, dev.peanuts.build.BuildQueue.NIGHT_FROM))
                 .setPositiveButton("Open settings", (d, w) -> {
                     try { a.startActivity(new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:" + a.getPackageName()))); }
                     catch (RuntimeException e) { Toasts.makeText(a, "Android has no Alarms & reminders page here", Toast.LENGTH_LONG).show(); }
@@ -757,8 +756,8 @@ public final class LibrarySettings {
                 String size = String.format(java.util.Locale.ROOT, "%.1f GB", f.length() / 1e9);
                 PUi.Setting[] row = new PUi.Setting[1];
                 row[0] = new PUi.Setting(a, "🗑️", t.name.isEmpty() ? t.titleId : t.name, v -> PUi.confirmDanger(a, "Delete the original dump?",
-                        f.getName() + " (" + size + ") is deleted. " + (t.name.isEmpty() ? "The game" : t.name) + " keeps playing from its built copy, with its saves. "
-                                + "To add a later game update you will need this file again.", "Delete", () -> {
+                        AppLanguage.get(a, dev.nxnative.android.R.string.dialog_old_dump, f.getName(), size,
+                                t.name.isEmpty() ? AppLanguage.get(a, dev.nxnative.android.R.string.dialog_fallback_game) : t.name), "Delete", () -> {
                             // seconds for a large file on an SD card: the row says so and takes no second tap, which asked again and then could not delete
                             row[0].value("Deleting " + f.getName() + "…");
                             row[0].view.setEnabled(false);

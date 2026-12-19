@@ -1,5 +1,7 @@
 package dev.nxnative.android;
 
+import dev.peanuts.ui.AppLanguage;
+
 import android.app.AlertDialog;
 import android.content.ContentResolver;
 import android.content.Context;
@@ -129,8 +131,7 @@ final class SaveUi {
         run(a, g, "Backing up " + UserSaves.saveOf(a, g, "save") + "…", () -> UserSaves.locked(a, g, save, () -> SaveStore.backup(save, to, stamp())), (r, err) -> {   // PEANUTS: whose; the game's lock for another user's
             if (err != null) { Ui.explain(a, "No backup made", "The save could not be backed up. It was only read, never changed.", err + "\nSave: " + save).setPositiveButton("OK", null).show(); return; }
             SaveStore.Backup b = (SaveStore.Backup) r;
-            Ui.explain(a, "Saves backed up", b.files + " files, " + SaveStore.size(b.bytes) + (b.device ? ", with the device save" : "") + ", checked file by file. "
-                    + "The app never deletes a backup.", b.dir.getPath()).setPositiveButton("OK", null).show();
+            Ui.explain(a, "Saves backed up", AppLanguage.get(a, R.string.dialog_save_checked, b.files, SaveStore.size(b.bytes), b.device ? AppLanguage.get(a, R.string.dialog_device_in) : ""), b.dir.getPath()).setPositiveButton("OK", null).show();
         });
     }
 
@@ -145,10 +146,9 @@ final class SaveUi {
         String st = stamp();
         File to = target(a, g);
         String whom = UserSaves.forWhom(a, g);   // taken now: a removed user's save, once deleted, is no longer on the tab
-        Ui.confirmDanger(a, "Delete " + UserSaves.saveOf(a, g, "save data") + "?", (UserSaves.removed(a, g) ? "" : "The game starts from the beginning" + whom + " the next time. ") + "The save is backed up first (checked), so "
-                + "Restore saves can bring it back. No backup is deleted." + UserSaves.deleteNote(a, g)
-                + (keepDevice ? " The game's device save, which every user shares, stays as it is." : "")
-                + "\n\nSave: " + save + "\nBackup of it: " + new File(to, st),
+        Ui.confirmDanger(a, dev.peanuts.ui.AppLanguage.get(a, R.string.dialog_delete, UserSaves.saveOf(a, g, "save data")),
+                AppLanguage.get(a, R.string.dialog_save_delete, UserSaves.removed(a, g) ? "" : AppLanguage.get(a, R.string.dialog_save_reset, whom),
+                        UserSaves.deleteNote(a, g), keepDevice ? AppLanguage.get(a, R.string.dialog_shared_save) : "", save, new File(to, st)),
                 "Delete", () -> {
                     if (!ready(a, g, "delete the save")) return;
                     run(a, g, "Backing up, then deleting " + UserSaves.saveOf(a, g, "save") + "…", () -> UserSaves.locked(a, g, save, () -> {
@@ -167,8 +167,7 @@ final class SaveUi {
                             return;
                         }
                         SaveStore.Backup b = (SaveStore.Backup) r;
-                        Ui.explain(a, "Save data deleted", g.name + " starts from the beginning" + whom + ". The old save (" + b.files + " files, " + SaveStore.size(b.bytes)
-                                + ") is in Restore saves.", b.dir.getPath()).setPositiveButton("OK", null).show();
+                        Ui.explain(a, "Save data deleted", AppLanguage.get(a, R.string.dialog_save_deleted, g.name, whom, b.files, SaveStore.size(b.bytes)), b.dir.getPath()).setPositiveButton("OK", null).show();
                     });
                 });
     }
@@ -205,8 +204,7 @@ final class SaveUi {
                 return;
             }
             SaveStore.Backup b = (SaveStore.Backup) r;
-            Ui.explain(a, "Saves backed up", b.files + " files, " + SaveStore.size(b.bytes) + (b.device ? ", with the device save" : "") + ", in the zip you picked, checked "
-                    + "file by file. Import save… brings it back. A copy stays in the app (Restore saves lists it).", "Zip: " + doc + "\nIn the app: " + b.dir)
+            Ui.explain(a, "Saves backed up", AppLanguage.get(a, R.string.dialog_save_zip, b.files, SaveStore.size(b.bytes), b.device ? AppLanguage.get(a, R.string.dialog_device_in) : ""), "Zip: " + doc + "\nIn the app: " + b.dir)
                     .setPositiveButton("OK", null).show();
         });
     }
@@ -225,7 +223,7 @@ final class SaveUi {
             labels[i] = UserSaves.label(a, g, b) + SaveStore.when(b.name) + "\n" + b.files + " files, " + SaveStore.size(b.bytes) + (b.device ? " (with the device save)" : "") + from;   // PEANUTS: whose save it is (UserSaves.label)
         }
         labels[l.size()] = "Import save… (a .zip or a folder)";
-        new dev.peanuts.ui.Sheet(a).setTitle(l.isEmpty() ? "No backups of " + g.name + " here yet" : "Restore " + UserSaves.saveOf(a, g, "save") + " from")   // PEANUTS: whose
+        new dev.peanuts.ui.Sheet(a).setTitle(l.isEmpty() ? dev.peanuts.ui.AppLanguage.get(a, R.string.dialog_no_backup, g.name) : dev.peanuts.ui.AppLanguage.get(a, R.string.dialog_restore_from, UserSaves.saveOf(a, g, "save")))   // PEANUTS: whose
                 .setItems(labels, (d, w) -> {
                     if (w == l.size()) importPick(a, g);
                     else confirm(a, g, l.get(w).dir, SaveStore.when(l.get(w).name), null);
@@ -236,7 +234,7 @@ final class SaveUi {
     /** Import save…: a .zip or a folder, through the system picker */
     static void importPick(MainActivity a, Game g) {
         if (!ready(a, g, "import")) return;
-        new dev.peanuts.ui.Sheet(a).setTitle("Import " + UserSaves.saveOf(a, g, "save") + " from")   // PEANUTS: whose
+        new dev.peanuts.ui.Sheet(a).setTitle(dev.peanuts.ui.AppLanguage.get(a, R.string.dialog_import_save, UserSaves.saveOf(a, g, "save")))   // PEANUTS: whose
                 .setItems(new String[] {"A .zip (from Back up saves, or a zipped save folder)", "A save folder"}, (d, w) -> {
                     pendingFor = g;
                     if (w == 0) {
@@ -277,7 +275,7 @@ final class SaveUi {
         }, (r, err) -> {
             if (err != null) {
                 SaveStore.deleteTree(st);
-                Ui.explain(a, "Not imported", "That " + (tree ? "folder" : "zip") + " could not be read as a save. Nothing was changed.", err + "\n" + doc).setPositiveButton("OK", null).show();
+                Ui.explain(a, "Not imported", AppLanguage.get(a, R.string.dialog_save_unreadable, AppLanguage.get(a, tree ? R.string.dialog_folder : R.string.dialog_archive)), err + "\n" + doc).setPositiveButton("OK", null).show();
                 return;
             }
             emulator(a, g, (File) r, tree ? "the picked folder" : "the picked zip", () -> SaveStore.deleteTree(st));   // PEANUTS: this game's save inside an emulator's save folder (#375)
@@ -334,7 +332,7 @@ final class SaveUi {
         String why = EmulatorSave.refuse(from, look, g.titleId);
         if (why != null) {
             after.run();
-            Ui.explain(a, "Not imported", "That is not the save of " + g.name + ". Nothing was changed.", why).setPositiveButton("OK", null).show();
+            Ui.explain(a, "Not imported", AppLanguage.get(a, R.string.dialog_wrong_save, g.name), why).setPositiveButton("OK", null).show();
             return;
         }
         if (look.found.isEmpty()) { confirm(a, g, from, what, after); return; }
@@ -342,7 +340,7 @@ final class SaveUi {
         String[] labels = new String[look.found.size()];
         for (int i = 0; i < labels.length; i++) labels[i] = EmulatorSave.label(look.found.get(i));
         boolean[] picked = {false};
-        new dev.peanuts.ui.Sheet(a).setTitle(look.found.size() + " users have a save of " + g.name + ". Import which?")
+        new dev.peanuts.ui.Sheet(a).setTitle(dev.peanuts.ui.AppLanguage.get(a, R.string.dialog_select_save, look.found.size(), g.name))
                 .setItems(labels, (d, w) -> { picked[0] = true; confirm(a, g, look.found.get(w).dir, "the save of " + g.name + " found in " + what, after); })
                 .setNegativeButton("Cancel", null).setOnDismissListener(d -> { if (!picked[0]) after.run(); }).show();
     }
@@ -394,15 +392,15 @@ final class SaveUi {
         if (why != null) { if (after != null) after.run(); a.error("Not restored: " + why + "."); return; }
         String st = stamp();
         File to = target(a, g);
-        Ui.confirmDanger(a, "Restore " + UserSaves.saveOf(a, g, "save") + "?", UserSaves.yours(a, g) + " is replaced with " + what + ". It is backed up first (checked), so Restore "   // PEANUTS: whose
-                + "saves… can undo this. No backup is deleted." + UserSaves.restoreNote(a, g, from) + "\n\nSave: " + save + "\nBackup of it: " + new File(to, st + SaveStore.BEFORE_RESTORE),   // PEANUTS: restoreNote
+        Ui.confirmDanger(a, dev.peanuts.ui.AppLanguage.get(a, R.string.dialog_restore, UserSaves.saveOf(a, g, "save")),
+                AppLanguage.get(a, R.string.dialog_save_replace, UserSaves.yours(a, g), what,   // PEANUTS: whose
+                        UserSaves.restoreNote(a, g, from), save, new File(to, st + SaveStore.BEFORE_RESTORE)),   // PEANUTS: restoreNote
                 "Restore", () -> {
                     if (!ready(a, g, "restore")) { if (after != null) after.run(); return; }
                     run(a, g, "Restoring " + UserSaves.saveOf(a, g, "save") + "…", () -> UserSaves.locked(a, g, save, () -> SaveStore.restore(from, save, to, st)), (r, err) -> {   // PEANUTS: whose; the game's lock for another user's
                         if (after != null) after.run();
                         if (err != null) {
-                            Ui.explain(a, "Not restored", "The save is as it was" + (SaveStore.pending(save) ? ", but for a swap that finishes at the next backup, restore or game start" : "")
-                                    + ".", err + "\nSave: " + save).setPositiveButton("OK", null).show();
+                            Ui.explain(a, "Not restored", AppLanguage.get(a, SaveStore.pending(save) ? R.string.dialog_pending_swap : R.string.dialog_save_unchanged), err + "\nSave: " + save).setPositiveButton("OK", null).show();
                             return;
                         }
                         SaveStore.Restored x = (SaveStore.Restored) r;

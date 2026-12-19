@@ -77,7 +77,8 @@ class SaveUiTakesThePickedUser(unittest.TestCase):
         body = us[us.index('static String saveOf('):]
         body = body[:body.index('\n    }\n')]
         self.assertIn('if (!several(a, g)) return g.name + "\'s " + word;', body)
-        self.assertIn(': "Your current save"', us)
+        self.assertIn(': AppLanguage.get(a, R.string.dialog_save_current)', us)
+        self.assertIn('R.string.dialog_save_game, game', body)
 
 
 class Hooks(unittest.TestCase):
@@ -179,7 +180,7 @@ class Words(unittest.TestCase):
         self.assertIn('"a removed user"', src)
         body = src[src.index('static String forWhom('):]
         body = body[:body.index('\n    }\n')]
-        self.assertIn('return w.removed ? "" : " for " + w.name;', body)
+        self.assertIn('return w.removed ? "" : AppLanguage.get(a, R.string.dialog_for_user, w.name);', body)
         for helper in ('static String saveOf(', 'static String noSave(', 'static String yours('):
             h = src[src.index(helper):]
             h = h[:h.index('\n')] + h[h.index('\n'):][:400]

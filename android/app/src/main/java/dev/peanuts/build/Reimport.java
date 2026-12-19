@@ -32,6 +32,11 @@ public final class Reimport {
     /** What an import again would do; missing != null: nothing, and why */
     public static final class Plan {
         public String missing;
+        // Keep structured details for localized dialogs. The control interface still uses missing.
+        public long missingPicked = -1, missingUpdate = -1, olderVersion = -1, skippedUpdate = -1;
+        public String olderName;
+        public int skippedDlc;
+        public final List<String> missingDlc = new ArrayList<>(), searched = new ArrayList<>();
         public File nup, base, update;
         public long updateVersion;
         public final List<File> dlcs = new ArrayList<>();
@@ -80,14 +85,25 @@ public final class Reimport {
             if (chosenUpdate != null && f.file.equals(chosenUpdate)) { up = f; break; }
             if (up == null || f.version > up.version) up = f;
         }
-        if (picked && up == null && choice.update != FileChoice.NONE) gone.add("the update picked on the game page (" + version(choice.update) + ")");
+        if (picked && up == null && choice.update != FileChoice.NONE) {
+            p.missingPicked = choice.update;
+            gone.add("the update picked on the game page (" + version(choice.update) + ")");
+        }
         else if (picked) {
             if (up != null) { p.update = up.file; p.updateVersion = up.version; }
-            if (had > (up == null ? 0 : up.version)) p.leaves.add("the update the .nup has (" + version(had) + ")");
-        } else if (up == null && had >= 0) gone.add("the update the .nup has (" + version(had) + ")");
-        else if (up != null && had >= 0 && up.version != 0 && up.version < had)
+            if (had > (up == null ? 0 : up.version)) {
+                p.skippedUpdate = had;
+                p.leaves.add("the update the .nup has (" + version(had) + ")");
+            }
+        } else if (up == null && had >= 0) {
+            p.missingUpdate = had;
+            gone.add("the update the .nup has (" + version(had) + ")");
+        } else if (up != null && had >= 0 && up.version != 0 && up.version < had) {
+            p.missingUpdate = had;
+            p.olderVersion = up.version;
+            p.olderName = up.file.getName();
             gone.add("an update as new as the one the .nup has (" + version(had) + "; " + up.file.getName() + " is " + version(up.version) + ")");
-        else if (up != null) { p.update = up.file; p.updateVersion = up.version; }
+        } else if (up != null) { p.update = up.file; p.updateVersion = up.version; }
         // the add-on content: every one the .nup has, and whatever else was found
         List<String> have = new ArrayList<>();
         for (Part f : found) {
@@ -95,15 +111,16 @@ public final class Reimport {
             if (!p.dlcs.contains(f.file)) p.dlcs.add(f.file);
             have.add(f.titleId);
         }
-        List<String> lost = new ArrayList<>();
+        List<String> lost = p.missingDlc;
         int left = 0;
         for (Part i : inside) if (i.kind == DLC) { if (!choice.dlc(i.titleId)) left++; else if (!have.contains(i.titleId) && !lost.contains(i.titleId)) lost.add(i.titleId); }
+        p.skippedDlc = left;
         if (left > 0) p.leaves.add(left + " of the DLC the .nup has");
         p.take = new FileChoice(p.update == null ? choice.update : p.updateVersion > 0 ? p.updateVersion : FileChoice.ANY, choice.without);
         if (!lost.isEmpty()) gone.add(lost.size() + " of the DLC the .nup has (" + String.join(", ", lost) + ")");
         for (File f : p.inputs()) p.needBytes += f.length();
         if (!gone.isEmpty()) {
-            List<String> where = new ArrayList<>();
+            List<String> where = p.searched;
             if (roots != null) for (File r : roots) where.add(r.getPath());
             p.missing = "Import again makes the .nup from your game files, and not all of them were found. Missing: " + String.join("; ", gone) + ". Looked in "
                     + (where.isEmpty() ? "no folder (none is set in Settings › Library)" : String.join(", ", where))
@@ -147,7 +164,7 @@ public final class Reimport {
     }
 
     /** A version as the game sheet writes it: the Switch form when it is one (upper 16 bits = release), else the number */
-    static String version(long v) { return v == 0 ? "v0" : (v & 0xFFFF) == 0 ? "v" + (v >> 16) : "v" + v; }
+    public static String version(long v) { return v == 0 ? "v0" : (v & 0xFFFF) == 0 ? "v" + (v >> 16) : "v" + v; }
 
     /** A size in words: "6.2 GB", "310 MB" */
     public static String size(long bytes) {

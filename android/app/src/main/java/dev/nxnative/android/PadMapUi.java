@@ -62,7 +62,7 @@ final class PadMapUi {
         f.addView(t);
         f.setFocusable(true);
         f.setFocusableInTouchMode(true);
-        AlertDialog d = Ui.sheet(a, "Switch " + PadMap.SWITCH_NAMES[sw], f).setNegativeButton("Cancel", null).create();
+        AlertDialog d = Ui.sheet(a, AppLanguage.get(a, R.string.dialog_switch_key, PadMap.SWITCH_NAMES[sw]), f).setNegativeButton("Cancel", null).create();
         boolean[] done = {false};
         java.util.function.IntConsumer take = src -> {
             if (done[0] || src < 0) return;

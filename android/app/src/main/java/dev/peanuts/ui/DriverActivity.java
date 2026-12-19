@@ -314,8 +314,7 @@ public final class DriverActivity extends Activity {
 
     private void remove(DriverPort.Driver d) {
         if (installing) return;
-        PUi.confirmDanger(this, "Remove " + d.name + "?", "Deleted: the app's copy of this driver.\n\nKept: the zip you installed it from, your games, packs and saves. "
-                + "This removes the driver for every game in the app. Games that picked it will use System.", "Remove driver", () -> {
+        PUi.confirmDanger(this, AppLanguage.get(this, R.string.dialog_remove, d.name), AppLanguage.get(this, R.string.dialog_driver_remove), "Remove driver", () -> {
             if (installing) return;
             try { DriverPort.remove(this, d); } catch (ReflectiveOperationException | RuntimeException e) { Log.w(TAG, "remove driver: " + e); }
             render();
@@ -447,8 +446,7 @@ public final class DriverActivity extends Activity {
         top.addView(col, PUi.weight());
         Button b = PUi.button(this, installed ? "Install again" : "Install", other || installed ? PUi.Kind.TONAL : PUi.Kind.PRIMARY, v -> {
             if (!other) { download(a); return; }
-            new Sheet(this).setTitle("Install " + a.name + "?").setMessage("It is made for " + gpus + ". This phone's GPU is " + DriverPort.gpu()
-                    + ", so games may not start with it. You can pick System again at any time.").setPositiveButton("Install", (d, w) -> download(a)).setNegativeButton("Cancel", null).show();
+            new Sheet(this).setTitle(AppLanguage.get(this, R.string.dialog_install, a.name)).setMessage(AppLanguage.get(this, R.string.dialog_driver_check, gpus, DriverPort.gpu())).setPositiveButton("Install", (d, w) -> download(a)).setNegativeButton("Cancel", null).show();
         });
         b.setEnabled(!installing);
         if (beside != null) top.addView(beside);

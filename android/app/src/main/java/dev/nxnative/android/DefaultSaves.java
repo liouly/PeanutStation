@@ -157,7 +157,7 @@ public final class DefaultSaves {
                 a.runOnUiThread(() -> {
                     try { wait.dismiss(); } catch (RuntimeException x) { /* the activity went */ }
                     if (e != null && !a.isFinishing() && !a.isDestroyed())
-                        new dev.peanuts.ui.Sheet(a).setTitle("Saves folder").setMessage("The save was not copied: " + e).setPositiveButton("OK", null).show();
+                        new dev.peanuts.ui.Sheet(a).setTitle("Saves folder").setMessage(dev.peanuts.ui.AppLanguage.get(a, R.string.dialog_copy_failed, e)).setPositiveButton("OK", null).show();
                     done.run();
                 });
             }
