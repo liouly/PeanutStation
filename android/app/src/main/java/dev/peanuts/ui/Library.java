@@ -1416,6 +1416,9 @@ public final class Library {
         SetupPage.leave(box);
         View pc = ondeviceCard;
         List<Row> rows = rows();
+        Set<String> ids = new HashSet<>();
+        for (Row row : rows) ids.add(row.id());
+        TitleMetadata.include(a, ids);
         if (rows.isEmpty()) BottomScreen.idle(false);   // bottom screen: logo
 
         Build b = build;

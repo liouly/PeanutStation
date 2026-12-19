@@ -1864,11 +1864,11 @@
     <string name="home_play_time_2">"游玩时长  "</string>
     <string name="home_screenshot">"游戏截图 "</string>
     <string name="home_starting_game">"正在启动游戏"</string>
-    <string name="sync_info">"港区中文 · 下载约 51 MB，图片按需加载。同步失败时保留上次的数据。"</string>
+    <string name="sync_info">"已内置港区中文和美区英文资料。立即同步会下载最新港区目录（约 51 MB），图片按需加载。同步失败时保留现有资料。"</string>
     <string name="sync_now">"立即同步"</string>
     <string name="sync_local">"导入本地文件"</string>
     <string name="sync_region">"港区中文"</string>
-    <string name="sync_pending">"  ·  尚未同步"</string>
+    <string name="sync_pending">"  ·  内置 TitleDB"</string>
     <string name="sync_records">"%1$d 条记录"</string>
     <string name="sync_matches">"已匹配 %1$d/%2$d"</string>
     <string name="sync_start">"正在同步…"</string>

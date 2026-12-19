@@ -31,20 +31,24 @@ final class TitleMetadata {
     private static final Set<String> TEXT = Set.of("name","intro","description","publisher","developer","category");
     private static final Set<String> OTHER = Set.of("id","isDemo","iconUrl","bannerUrl","releaseDate","numberOfPlayers","languages","screenshots");
     private static volatile Map<String,JSONObject> data = Collections.emptyMap();
+    private static final Set<String> requested = new HashSet<>();
     private static String locale = "", busy = "", progress = "";
     private static long synced;
     private static WeakReference<android.widget.TextView> row = new WeakReference<>(null);
 
-    static JSONObject get(String id) { return data.get(id); }
+    static JSONObject get(String id) { return id == null ? null : data.get(id.toUpperCase(Locale.ROOT)); }
     // The game process has no launcher catalog in memory. Only called on the artwork worker.
     static String launchBanner(Context c, String id) {
         if (id == null) return "";
+        id = id.toUpperCase(Locale.ROOT);
         JSONObject item = get(id);
         if (item == null) {
+            String key = region(c);
             try {
-                byte[] saved = new AtomicFile(catalog(c, region(c))).readFully();
+                byte[] saved = new AtomicFile(catalog(c, key)).readFully();
                 item = new JSONObject(new String(saved, StandardCharsets.UTF_8)).optJSONObject(id);
-            } catch (IOException | org.json.JSONException missing) { return ""; }
+            } catch (IOException | org.json.JSONException missing) { /* Try the APK below. */ }
+            if (item == null) item = bundled(c,key,Collections.singleton(id)).get(id);
         }
         return item == null ? "" : item.optString("bannerUrl");
     }
@@ -61,6 +65,7 @@ final class TitleMetadata {
         String key = region(a);
         if (key.equals(locale)) return;
         locale = key;
+        requested.clear();
         data = Collections.emptyMap();
         synced = 0;
         Context c = a.getApplicationContext();
@@ -81,10 +86,62 @@ final class TitleMetadata {
         });
     }
 
+    // Called with the complete scan, before sorting, search or the active home filter.
+    static void include(Context context, Set<String> ids) {
+        Set<String> missing = new HashSet<>();
+        for (String id : ids) {
+            if (id == null) continue;
+            id = id.toUpperCase(Locale.ROOT);
+            if (!data.containsKey(id) && requested.add(id)) missing.add(id);
+        }
+        if (missing.isEmpty()) return;
+        Context c = context.getApplicationContext();
+        String key = locale;
+        IO.execute(() -> {
+            Map<String,JSONObject> found = bundled(c,key,missing);
+            android.util.Log.i("TitleDB", "APK " + key + " matched " + found.size() + "/" + missing.size());
+            UI.post(() -> {
+                if (!key.equals(locale)) return;
+                Map<String,JSONObject> merged = new HashMap<>(data);
+                found.forEach(merged::putIfAbsent);
+                if (merged.size() != data.size()) {
+                    data = merged;
+                    Library.metadataChanged();
+                }
+                updateRow();
+            });
+        });
+    }
+
+    private static Map<String,JSONObject> bundled(Context c, String key, Set<String> ids) {
+        Map<String,JSONObject> result = new HashMap<>();
+        Map<String,Set<String>> buckets = new HashMap<>();
+        for (String id : ids) if (id.matches("[0-9A-F]{16}"))
+            buckets.computeIfAbsent(id.substring(4,6), k -> new HashSet<>()).add(id);
+        for (String bucket : buckets.keySet()) {
+            Set<String> wanted = buckets.get(bucket);
+            for (String region : new String[]{key, key.equals("HK.zh") ? "US.en" : "HK.zh"}) {
+                if (wanted.isEmpty()) break;
+                String path = "TitleDB/" + region + "/" + bucket + ".json";
+                try (InputStream in = c.getAssets().open(path)) {
+                    Map<String,JSONObject> found = parse(in,wanted,region.equals("HK.zh"));
+                    result.putAll(found);
+                    wanted.removeAll(found.keySet());
+                } catch (Exception e) {
+                    android.util.Log.w("TitleDB","Cannot read " + path,e);
+                }
+            }
+        }
+        return result;
+    }
+
     private static void publish(String key, Map<String,JSONObject> items, long stamp) {
         UI.post(() -> {
             if (!key.equals(locale)) return;
-            data = items;
+            // A local import or online sync may cover only part of the current scan.
+            Map<String,JSONObject> merged = new HashMap<>(data);
+            merged.putAll(items);
+            data = merged;
             synced = stamp;
             Library.metadataChanged();
             updateRow();
@@ -121,7 +178,7 @@ final class TitleMetadata {
         String base = AppLanguage.get(c, R.string.sync_region);
         if (synced != 0) base += "  ·  " + matches(c) + "  ·  " +
                 android.text.format.DateFormat.format("yyyy-MM-dd HH:mm",synced);
-        else base += AppLanguage.get(c, R.string.sync_pending);
+        else base += AppLanguage.get(c, R.string.sync_pending) + "  ·  " + matches(c);
         s.setText(base);
     }
 
@@ -245,7 +302,7 @@ final class TitleMetadata {
             r.endObject();
             if (r.peek()!=JsonToken.END_DOCUMENT) throw new IOException("Trailing JSON");
         }
-        if (zh) {
+        if (zh && !items.isEmpty()) {
             try {
                 Transliterator convert = Transliterator.getInstance("Traditional-Simplified");
                 for (JSONObject o : items.values()) for (String k : TEXT)

@@ -16,6 +16,7 @@ Choose a theme in Settings → App → Theme. Both screenshots show Chrome selec
 
 ## Latest changes
 
+- PeanutStation now includes the complete [TitleDB](https://github.com/blawar/titledb) Hong Kong Chinese and US English catalogs. The library matches names and details offline on first use and when you add games. Banners and screenshots need a connection on first load.
 - The game and quick menus follow the NS or PS5 theme. Toggle sound effects in the menu settings. PS5 sounds require local audio files.
 - Device controls adjust game window brightness and media volume. Restore system brightness or open Android settings for Wi-Fi, Bluetooth, battery saver, display and sound.
 - With PeanutStation set as the default home app, press Home during play on the primary display to return home. The game requests picture-in-picture when the device supports it and permission is granted. Check access in the launcher mode settings.
@@ -27,7 +28,7 @@ Choose a theme in Settings → App → Theme. Both screenshots show Chrome selec
 | Feature | Behavior |
 | --- | --- |
 | Language | Simplified Chinese by default, with English and system language options. The interface language is independent of the game language. |
-| Game metadata | Sync a regional [TitleDB](https://github.com/blawar/titledb) catalog in Settings. Entries match by Title ID. Chinese uses Hong Kong data (`HK.zh`) with local ICU conversion to Simplified Chinese where available. Otherwise the original text is retained. Other languages use US English (`US.en`). |
+| Game metadata | Matches by Title ID. Chinese prefers Hong Kong data (`HK.zh`) with ICU conversion to Simplified Chinese when available. Other languages prefer US English (`US.en`). Missing titles fall back to the other catalog. Use Settings → Library → Sync game info to update the preferred region or import a local catalog. |
 | PS5-inspired home | Selected artwork fades in over a looping particle background. Particles pause during play and resume on return. Music and sound effects have separate controls. |
 | NS-inspired home | Light and dark layouts, square covers, separate sound effects and a Joy-Con-style launch screen. A longer shader preparation step reveals the game banner when available. |
 | Details and input | View available banners, descriptions, screenshots, publisher and play time. Tap the action prompts or press B on the controller to close details. |

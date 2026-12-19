@@ -571,6 +571,20 @@ def nxDigest = tasks.register('nxDigestAssets', Sync) {
 android.sourceSets.main.assets.srcDir(layout.buildDirectory.dir('generated/nxdigest/assets'))
 tasks.named('preBuild') { dependsOn nxDigest }
 
+// Each library scan reads only the matching Title ID buckets.
+def titleDbAssets = layout.buildDirectory.dir('generated/titledb/assets')
+def titleDb = tasks.register('titleDbAssets', Exec) {
+    def source = file('src/peanuts/titledb')
+    def script = new File(repo, 'peanuts/scripts/titledb.py')
+    def dest = titleDbAssets.get().dir('TitleDB').asFile
+    inputs.dir(source)
+    inputs.file(script)
+    outputs.dir(dest)
+    commandLine 'python3', script, source, dest
+}
+android.sourceSets.main.assets.srcDir(titleDbAssets)
+tasks.named('preBuild') { dependsOn titleDb }
+
 // The Advanced pages' table (AdvancedTable.java): peanuts-docs/reference/advanced_settings.tsv (and env_switches.tsv, for the developer rows' meanings), copied at every build into the APK's assets/advanced/ (dm/tools/advanced_switches.py keeps it
 // in step with peanuts-docs/reference/env_switches.tsv)
 def nxAdvanced = tasks.register('nxAdvancedAssets', Sync) {

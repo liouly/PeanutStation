@@ -32,7 +32,7 @@ See the linked notices and per-file headers for exact revisions, modifications a
 
 ## 数据与音频 / Data and audio
 
-- [TitleDB](https://github.com/blawar/titledb) 提供手动同步的地区目录。封面和截图按需加载。请另行核实数据及图片的复制和再分发权。Regional metadata is fetched on request. Check rights to the catalog and remote images separately before redistribution.
+- [TitleDB](https://github.com/blawar/titledb)（Blake Warner，[MIT 许可](android/app/src/main/assets/licenses/TitleDB-MIT.txt)）提供内置的港区和美区[目录快照](android/app/src/peanuts/titledb)。图片按需下载。分发前请另行核实商店文案及图片的权利。The APK bundles the HK.zh and US.en catalogs. Artwork downloads on demand. Check rights to third-party store descriptions and artwork separately before redistribution.
 - [baunov/ps5-ui](https://github.com/baunov/ps5-ui/tree/main/public/sounds)、[TOM-BadEN](https://github.com/TOM-BadEN/Nintendo-Switch-Sounds-Effect) 和 [Mipaichik](https://github.com/Mipaichik/Nintendo-Switch-UI-Steam-Deck-Sound-Pack-) 是可选音频参考来源。第三方录音未提交。GitHub 可下载不代表可再分发。The third-party recordings are excluded. Local audio enters the APK when present. Verify permission before sharing it. See [file mapping](android/app/src/themes/README.md).
 - 游戏、NUP、密钥、固件、个人存档和 Lossless.dll 需自行准备，不随源码提供。Game files, NUP packages, keys, firmware, saves and Lossless.dll are external to this source distribution.
 
