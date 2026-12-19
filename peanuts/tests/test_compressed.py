@@ -173,7 +173,7 @@ class Wiring(unittest.TestCase):
         self.assertIn('t.base.isCompressed() && s.needsImport() && !s.isCompressed()', scan, 'an uncompressed base wins over a compressed one')
         sheet = self.read('ui/GameSheet.java')
         self.assertIn('importBytes += s.importBytes(); unpackBytes += s.unpack;', sheet)
-        self.assertIn('SpaceEstimate.unpackSentence(unpackBytes)', sheet)
+        self.assertIn('needsImport && unpackBytes > 0 ? " " + tr(R.string.bt_unpack, SpaceEstimate.words(unpackBytes))', sheet)
         self.assertIn('"Pick the update (.nsp, .nsz, .xci or .xcz)"', sheet)
 
     def test_build(self):

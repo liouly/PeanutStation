@@ -63,7 +63,9 @@ class Source(unittest.TestCase):
         self.assertIn('BuiltWith.of(pack, id, dev.nxnative.android.BuildConfig.NX_DMSH_VK_CHAIN, dev.nxnative.android.BuildConfig.NX_DMSH_CHAIN)', body,
                       "a built game's Rebuild card says which release made its shaders")
         self.assertLess(body.index('new Thread('), body.index('BuiltWith.of('))
-        self.assertIn('String label = BuiltWith.label(r), warning = BuiltWith.warning(r), note = BuiltWith.note(r);', body)
+        self.assertRegex(body, r'BuiltWith.Kind.OLD\) \{\s+built.setText\(tr\(R.string.bt_old, r.release\)')
+        self.assertIn('tr(R.string.bt_built, r.release)', body)
+        self.assertIn('BuiltWith.Kind.REMAKE ? label + " " + tr(R.string.bt_remake)', body)
         self.assertIn('rebuild();', s[:s.index('private void rebuild()')], 'the Build area of a built game has it')
 
     def test_one_header_reader(self):

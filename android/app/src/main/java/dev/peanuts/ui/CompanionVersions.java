@@ -47,6 +47,8 @@ public final class CompanionVersions {
 
     private boolean busy;
     private String busyText = "";
+
+    private String tr(int id, Object... args) { return AppLanguage.get(act, id, args); }
     private long lastProgressRenderAt;   // throttles a download/verify's progress re-renders to ~4 Hz (found in review)
 
     private CompanionVersions(Activity act, String titleId, Runnable onClose) { this.act = act; this.titleId = titleId; this.onClose = onClose; }
@@ -161,13 +163,13 @@ public final class CompanionVersions {
             box.group(bar);
             return;
         }
-        if (loadError != null && versions.isEmpty()) { box.text("The catalog could not be loaded. Check the connection, then open it again."); return; }
-        if (root == null) { box.text("Build the game first. Its companion is installed next to the build."); return; }
-        if (versions.isEmpty()) { box.text("No dual-screen companion for this game yet."); return; }
-        box.group(PUi.small(act, busy ? busyText : PUi.joined(versions.size() + (versions.size() == 1 ? " version" : " versions"), "newest first")));
+        if (loadError != null && versions.isEmpty()) { box.text(tr(R.string.bt_catalog)); return; }
+        if (root == null) { box.text(tr(R.string.bt_before)); return; }
+        if (versions.isEmpty()) { box.text(tr(R.string.bt_none)); return; }
+        box.group(PUi.small(act, busy ? busyText : tr(R.string.bt_count, versions.size())));
         if (activeVersion != null) {
             LinearLayout actions = PUi.row(act);
-            android.widget.Button removeBtn = PUi.button(act, "Remove companion", PUi.Kind.QUIET, v -> removeCompanion());
+            android.widget.Button removeBtn = PUi.button(act, tr(R.string.bt_remove_comp), PUi.Kind.QUIET, v -> removeCompanion());
             removeBtn.setEnabled(!busy);
             actions.addView(removeBtn, PUi.wrap());
             box.group(actions);
@@ -180,9 +182,9 @@ public final class CompanionVersions {
         boolean isActive = item.version.equals(activeVersion);
         boolean isLocal = localVersions.contains(item.version);
         boolean installable = isLocal || (item.sha256 != null || item.sha256Url != null);   // Found in review: a digest-less release is refused by Installer anyway; grey it out here too rather than let the user hit the error
-        String state = isActive ? (activeVerified ? "Installed and verified. " : "Installed, not verified. ")
-                : !installable ? "No checksum, so it cannot be installed. " : isLocal ? "On this device. " : "";
-        String line = state + (item.date.isEmpty() ? "" : day(item.date, "d MMM yyyy") + ", ") + size(item.size) + ".";
+        String state = isActive ? tr(activeVerified ? R.string.bt_verified : R.string.bt_unchecked)
+                : !installable ? tr(R.string.bt_checksum_none) : isLocal ? tr(R.string.bt_local) : "";
+        String line = (state.isEmpty() ? "" : state + " · ") + (item.date.isEmpty() ? "" : day(item.date, "d MMM yyyy") + " · ") + size(item.size);
         String summary = CompanionNotes.summary(item.notes);
         PUi.Setting s = new PUi.Setting(act, "", item.version, v -> showVersion(item));
         Icons.tile((android.widget.TextView) s.view.getChildAt(0), "companion");
@@ -202,7 +204,7 @@ public final class CompanionVersions {
     }
 
     /** A version's button: Install with none installed, else Roll back to an older one or Switch to a newer one */
-    private String label(CompanionPort.Item item) { return activeVersion == null ? "Install" : isOlderThanActive(item.version) ? "Roll back" : "Switch to"; }
+    private String label(CompanionPort.Item item) { return activeVersion == null ? "Install" : isOlderThanActive(item.version) ? tr(R.string.bt_rollback) : tr(R.string.bt_switch); }
 
     /** True when version is older than the installed one (Roll back's label), false when newer or equal (Switch to's) */
     private boolean isOlderThanActive(String version) { return activeVersion != null && CompanionPort.compareVersions(version, activeVersion) < 0; }
@@ -210,8 +212,10 @@ public final class CompanionVersions {
     private static String size(long bytes) { return bytes >= 1 << 20 ? String.format(Locale.US, "%.1f MB", bytes / 1048576.0) : String.format(Locale.US, "%.0f KB", bytes / 1024.0); }
 
     /** A release's date ("2026-10-29T05:11:33Z") as words in the pattern ("29 October 2026"); the date as given when it is not one */
-    private static String day(String date, String pattern) {
-        try { return java.time.LocalDate.parse(date.substring(0, 10)).format(java.time.format.DateTimeFormatter.ofPattern(pattern, Locale.ENGLISH)); }
+    private String day(String date, String pattern) {
+        boolean zh = AppLanguage.chinese(act);
+        try { return java.time.LocalDate.parse(date.substring(0, 10)).format(java.time.format.DateTimeFormatter.ofPattern(
+                zh ? "yyyy年M月d日" : pattern, zh ? Locale.SIMPLIFIED_CHINESE : Locale.ENGLISH)); }
         catch (RuntimeException e) { return date; }
     }
 
@@ -223,7 +227,7 @@ public final class CompanionVersions {
         Sheet.Body page = new Sheet.Body(act);
         LinearLayout notes = page.group(PUi.card(act));   // what is new first; the details stay small below it
         String body = CompanionNotes.body(item.notes);
-        if (body.isEmpty()) notes.addView(PUi.small(act, "This release has no notes."));
+        if (body.isEmpty()) notes.addView(PUi.small(act, tr(R.string.bt_notes)));
         else {
             notes.setPadding(PUi.dp(act, 8), PUi.dp(act, 8), PUi.dp(act, 8), PUi.dp(act, 8));   // the text's own focus ring sits inside
             notes.addView(GitHubTextStyle.view(act, body));
@@ -232,10 +236,10 @@ public final class CompanionVersions {
         facts.setOrientation(LinearLayout.VERTICAL);
         String game = CompanionNotes.gameVersion(item.notes);
         if (!game.isEmpty()) fact(facts, "Game version", game);
-        if (!item.date.isEmpty()) fact(facts, "Released", day(item.date, "d MMMM yyyy"));
+        if (!item.date.isEmpty()) fact(facts, tr(R.string.bt_released), day(item.date, "d MMMM yyyy"));
         fact(facts, "Size", size(item.size));
-        fact(facts, "Checksum", isActive ? (activeVerified ? "Verified" : "Not verified, an older version of this app installed it")
-                : installable ? "Checked before it installs" : "None published, so it cannot be installed");
+        fact(facts, tr(R.string.bt_checksum), isActive ? tr(activeVerified ? R.string.bt_passed : R.string.bt_legacy)
+                : tr(installable ? R.string.bt_check : R.string.bt_checksum_none));
         AlertDialog.Builder b = PUi.sheet(act, AppLanguage.get(act, dev.nxnative.android.R.string.dialog_version, item.version), page).setNegativeButton("Close", null);
         if (!isActive && installable && !busy) b.setPositiveButton(label(item), (d, w) -> install(item, isLocal));
         b.show();
@@ -254,7 +258,7 @@ public final class CompanionVersions {
 
     private void install(CompanionPort.Item item, boolean isLocal) {
         if (busy) return;
-        busy = true; busyText = isLocal ? "Switching to " + item.version + "…" : "Downloading " + item.version + "…";
+        busy = true; busyText = tr(isLocal ? R.string.bt_switching : R.string.bt_download, item.version);
         lastProgressRenderAt = 0;
         render();
         new Thread(() -> {
@@ -268,7 +272,11 @@ public final class CompanionVersions {
                     boolean last = total > 0 && done >= total;
                     if (!last && now - lastProgressRenderAt < 250) return;   // Found in review: throttle to ~4 Hz, not every single chunk
                     lastProgressRenderAt = now;
-                    main.post(() -> { busyText = (what.equals("download") ? "Downloading " : what.equals("verify") ? "Verifying " : "Installing ") + item.version + (total > 0 ? " " + (done * 100 / total) + " %" : "") + "…"; render(); });
+                main.post(() -> {
+                    int step = what.equals("download") ? R.string.bt_download : what.equals("verify") ? R.string.bt_verify : R.string.bt_install;
+                    busyText = tr(step, item.version) + (total > 0 ? " " + (done * 100 / total) + " %" : "");
+                    render();
+                });
                 }, knownBuildId, act);
             } catch (IOException | RuntimeException e) { err = e.getMessage() == null ? e.toString() : e.getMessage(); }
             final String ferr = err; final String fwarning = warning;
@@ -277,9 +285,9 @@ public final class CompanionVersions {
                 busy = false;
                 refreshLocalState();
                 Haptics.play(act.getWindow().getDecorView(), ferr != null ? Haptics.Word.REJECT : Haptics.Word.CLICK);   // the install or switch ended: refused, or done
-                if (ferr != null) Toasts.makeText(act, "Failed: " + ferr, Toast.LENGTH_LONG).show();
+                if (ferr != null) Toasts.makeText(act, tr(R.string.bt_failed, ferr), Toast.LENGTH_LONG).show();
                 else if (fwarning != null) new Sheet(act).setTitle(AppLanguage.get(act, dev.nxnative.android.R.string.dialog_active_version, item.version)).setMessage(fwarning).setPositiveButton("OK", null).show();
-                else Toasts.makeText(act, item.version + " is active. It loads at the game's next start.", Toast.LENGTH_LONG).show();
+                else Toasts.makeText(act, tr(R.string.bt_active, item.version), Toast.LENGTH_LONG).show();
                 render();
             });
         }, "peanuts-companion-switch").start();
@@ -287,7 +295,7 @@ public final class CompanionVersions {
 
     private void forget(CompanionPort.Item item) {
         PUi.confirmDanger(act, AppLanguage.get(act, dev.nxnative.android.R.string.dialog_forget, item.version), "Its files are deleted from this device. It can be downloaded again from the catalog.", "Forget", () -> {
-            busy = true; busyText = "Removing " + item.version + "…";
+            busy = true; busyText = tr(R.string.bt_removing, item.version);
             render();
             new Thread(() -> {   // Found in review: a recursive delete, off the main thread like every other disk operation here
                 String err = null;
@@ -295,7 +303,7 @@ public final class CompanionVersions {
                 final String ferr = err;
                 main.post(() -> {
                     busy = false;
-                    if (ferr != null) Toasts.makeText(act, "Could not forget it: " + ferr, Toast.LENGTH_LONG).show();
+                    if (ferr != null) Toasts.makeText(act, tr(R.string.bt_forget, ferr), Toast.LENGTH_LONG).show();
                     refreshLocalState();
                     render();
                 });
@@ -305,7 +313,7 @@ public final class CompanionVersions {
 
     private void removeCompanion() {
         PUi.confirmDanger(act, "Remove the companion?", AppLanguage.get(act, R.string.dialog_companion_all, gameName), "Remove", () -> {
-            busy = true; busyText = "Removing the companion…";
+            busy = true; busyText = tr(R.string.bt_remove_busy);
             render();
             new Thread(() -> {   // Found in review: off the main thread
                 String err = null;
@@ -313,7 +321,7 @@ public final class CompanionVersions {
                 final String ferr = err;
                 main.post(() -> {
                     busy = false;
-                    if (ferr != null) Toasts.makeText(act, "Failed: " + ferr, Toast.LENGTH_LONG).show();
+                    if (ferr != null) Toasts.makeText(act, tr(R.string.bt_failed, ferr), Toast.LENGTH_LONG).show();
                     refreshLocalState();
                     render();
                 });

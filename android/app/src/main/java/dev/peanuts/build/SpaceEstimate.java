@@ -57,15 +57,23 @@ public final class SpaceEstimate {
      * never {@code getFilesDir()} (found in review)
      */
     public static String warning(long importBytes, long packBasisBytes, boolean needsImport, File gameDir, File appExternal) {
+        return warning(importBytes, packBasisBytes, needsImport, gameDir, appExternal, (folder, need, free) ->
+                folder ? "Needs about " + need + " free in the game folder, and " + free + " is free there now."
+                        : "Needs about " + need + " free on this device for the build, and " + free + " is free now.");
+    }
+
+    public interface WarningText { String format(boolean folder, String need, String free); }
+
+    public static String warning(long importBytes, long packBasisBytes, boolean needsImport, File gameDir, File appExternal, WarningText text) {
         StringBuilder s = new StringBuilder();
         if (needsImport) {
             long free = freeBytes(gameDir);
-            if (free < importBytes) s.append("Needs about ").append(words(importBytes)).append(" free in the game folder, and ").append(words(free)).append(" is free there now.");
+            if (free < importBytes) s.append(text.format(true, words(importBytes), words(free)));
         }
         long packNeed = packBytes(packBasisBytes), appFree = freeBytes(appExternal);
         if (appFree < packNeed) {
             if (s.length() > 0) s.append(' ');
-            s.append("Needs about ").append(words(packNeed)).append(" free on this device for the build, and ").append(words(appFree)).append(" is free now.");
+            s.append(text.format(false, words(packNeed), words(appFree)));
         }
         return s.length() == 0 ? null : s.toString();
     }

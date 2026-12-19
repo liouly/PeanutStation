@@ -259,7 +259,7 @@ public final class BuildsPage {
             t.setClickable(true);
             t.setFocusable(true);
             t.setSelected(on);
-            t.setContentDescription(labels[k] + (on ? ", tab, selected" : ", tab"));
+            t.setContentDescription(AppLanguage.get(a, on ? R.string.bt_selected : R.string.bt_tab, AppLanguage.text(a, labels[k])));
             t.setOnClickListener(Haptics.on(Haptics.Word.TICK, v -> { if (!key.equals(tab)) { tab = key; expanded = null; render(); } }));
             row.addView(t, PUi.wrap());
             keyed.add(t);
@@ -319,12 +319,14 @@ public final class BuildsPage {
         LinearLayout col = new LinearLayout(a);
         col.setOrientation(LinearLayout.VERTICAL);
         col.setPadding(PUi.dp(a, 14), 0, 0, 0);
-        TextView name = PUi.text(a, n.mods ? n.name + " with mods" : n.name, 17, R.color.bn_text, 800);
+        TextView name = PUi.text(a, n.mods ? AppLanguage.get(a, R.string.bt_with_mods, n.name) : n.name, 17, R.color.bn_text, 800);
         name.setMaxLines(2);
         col.addView(name);
         BuildQueue.Item it = n.mods ? null : q.get(n.id);
-        String place = it == null ? "" : q.placeText(it);
-        String sub = n.mods ? "Made in Mods & Cheats, apart from the game's own build" : (place.isEmpty() ? "Building" : place) + (n.companion ? ", the companion installs after it" : "");
+        String place = place(a, q, it);
+        String sub = place.isEmpty() ? AppLanguage.text(a, "Building").toString() : place;
+        if (n.mods) sub = AppLanguage.get(a, R.string.bt_mod_build);
+        else if (n.companion) sub = AppLanguage.get(a, R.string.bt_with_comp, sub);
         col.addView(PUi.small(a, sub));
         top.addView(col, PUi.weight());
         card.addView(top);
@@ -419,11 +421,11 @@ public final class BuildsPage {
         if (n == null) return;
         nowPct.setText(n.percent + " %");
         Motion.progress(nowBar, Math.max(0, Math.min(100, n.percent)), false);
-        nowLeft.setText(n.mods ? "" : BuildTime.leftWords(n.left));
+        nowLeft.setText(n.mods ? "" : words(a).left(n.left));
         for (int s = 0; s < BuildHistory.STEPS; s++) {
             TextView t = stepRight[s];
             if (t == null) continue;
-            if (s < n.stage) t.setText(BuildSteps.took(n.times[s]));
+            if (s < n.stage) t.setText(BuildSteps.took(a, n.times[s]));
             else if (s == n.stage) t.setText(n.stagePercent >= 0 ? n.stagePercent + " %" : "");
             else t.setText("");
         }
@@ -444,7 +446,8 @@ public final class BuildsPage {
     private static void paused(Activity a, LinearLayout c, BuildQueue.Item first) {
         LinearLayout card = card(a);
         card.addView(PUi.text(a, "The build queue is paused", 16, R.color.bn_text, 700));
-        PUi.add(card, PUi.small(a, "Resume goes on with " + first.name() + ", where it stopped."), 4);
+        String resume = AppLanguage.get(a, R.string.bt_resume, first.name());
+        PUi.add(card, PUi.small(a, resume), 4);
         LinearLayout b = PUi.row(a);
         Button go = PUi.button(a, "Resume", PUi.Kind.TONAL, v -> { Haptics.play(v, Haptics.Word.HEAVY); BuildPipeline.release(a); });
         b.addView(go, PUi.wrap());
@@ -457,7 +460,7 @@ public final class BuildsPage {
         keyed.add(stop);
         rowOf.put("now", go);
         PUi.add(c, card, 14);
-        explain(card, () -> show(a, start("paused", "pause", "The build queue is paused", "Nothing starts until Resume. " + first.name() + " goes on first, where it stopped.", null),
+        explain(card, () -> show(a, start("paused", "pause", "The build queue is paused", resume, null),
                 keys(new String[] {"A", "Resume"}, new String[] {"B", "Home"})));
     }
 
@@ -468,8 +471,8 @@ public final class BuildsPage {
         card.addView(PUi.text(a, BuildQueue.WAIT_HEAT.equals(w) ? "Waiting: the phone is hot" : BuildQueue.WAIT_BATTERY.equals(w) ? "Waiting: the battery is low"
                 : BuildQueue.WAIT_GAME.equals(w) ? "Waiting: a game is running" : BuildQueue.WAIT_CHARGER.equals(w) ? "Waiting for the charger"
                 : BuildQueue.WAIT_NIGHT.equals(w) ? "Waiting for the night" : "Waiting", 16, R.color.bn_text, 700));
-        PUi.add(card, PUi.small(a, BuildQueue.waitText(w)), 4);
-        PUi.add(card, PUi.small(a, next.name() + " builds next."), 4);
+        PUi.add(card, PUi.small(a, waitText(a, w)), 4);
+        PUi.add(card, PUi.small(a, AppLanguage.get(a, R.string.bt_up_next, next.name())), 4);
         View first;
         if (BuildQueue.WAIT_HEAT.equals(w)) {
             Button go = PUi.button(a, "Go on anyway", PUi.Kind.TONAL, v -> { Haptics.play(v, Haptics.Word.HEAVY); BuildPipeline.goOnAnyway(a); });
@@ -488,7 +491,7 @@ public final class BuildsPage {
         }
         rowOf.put("now", first);
         PUi.add(c, card, 14);
-        explain(card, () -> show(a, start("wait", "hourglass", "Waiting", BuildQueue.waitText(w), null), keys(new String[] {"B", "Home"})));
+        explain(card, () -> show(a, start("wait", "hourglass", "Waiting", waitText(a, w), null), keys(new String[] {"B", "Home"})));
     }
 
     /** The games that wait, in their order: each with its place and time; A or a tap: Build next, Move up, Move down, Remove from queue, Game page */
@@ -501,7 +504,7 @@ public final class BuildsPage {
         long total = (n == null || n.left < 0 ? 0 : n.left) + Math.max(0, wait);
         List<Long> each = new ArrayList<>();
         for (BuildQueue.Item i : waiting) { long t = estimate(a, i).total; each.add(t); total += t; }
-        if (wait >= 0) head.addView(PUi.small(a, "All done at about " + android.text.format.DateFormat.getTimeFormat(a).format(new java.util.Date(System.currentTimeMillis() + total))), PUi.wrap());
+        if (wait >= 0) head.addView(PUi.small(a, AppLanguage.get(a, R.string.bt_end, android.text.format.DateFormat.getTimeFormat(a).format(new java.util.Date(System.currentTimeMillis() + total)))), PUi.wrap());
         card.addView(head);
         for (int k = 0; k < waiting.size(); k++) {
             BuildQueue.Item i = waiting.get(k);
@@ -518,13 +521,14 @@ public final class BuildsPage {
             name.setSingleLine(true);
             name.setEllipsize(android.text.TextUtils.TruncateAt.END);
             col.addView(name);
-            String place = q.placeText(i);
-            col.addView(PUi.small(a, (place.isEmpty() ? "Waits" : place) + ", " + aboutShort(each.get(k))));
+            String place = place(a, q, i);
+            String status = place.isEmpty() ? AppLanguage.text(a, "Waits").toString() : place;
+            col.addView(PUi.small(a, status + " · " + words(a).about(each.get(k))));
             r.addView(col, PUi.weight());
             moreMark(a, r);
             r.setFocusable(true);
             r.setClickable(true);
-            r.setContentDescription(i.name() + ", " + (place.isEmpty() ? "waits" : place) + ". Build next, move or remove");
+            r.setContentDescription(AppLanguage.get(a, R.string.bt_move, i.name(), status));
             r.setOnClickListener(Haptics.on(Haptics.Word.CLICK, v -> menu(a, q, i)));
             r.setOnLongClickListener(v -> { menu(a, q, i); return true; });
             yOf.put(r, () -> removeAsk(a, i));
@@ -533,8 +537,10 @@ public final class BuildsPage {
             PUi.add(card, r, k == 0 ? 8 : 2);
             String before = k == 0 ? (n != null ? n.name : null) : waiting.get(k - 1).name();
             long t = each.get(k);
-            explain(r, () -> show(a, start("queue:" + i.id, "hourglass", i.name(), (before == null ? "It builds first." : "It builds after " + before + ".") + " It takes "
-                    + BuildTime.about(t).toLowerCase(Locale.ROOT) + ". Build next puts it right after the game that builds now.", place.isEmpty() ? null : "Queued, " + place),
+            String duration = words(a).about(t);
+            String detail = before == null ? AppLanguage.get(a, R.string.bt_first_in, duration) : AppLanguage.get(a, R.string.bt_follows, before, duration);
+            explain(r, () -> show(a, start("queue:" + i.id, "hourglass", i.name(), detail + " " + AppLanguage.get(a, R.string.bt_priority),
+                    place.isEmpty() ? null : AppLanguage.get(a, R.string.bt_queued, place)),
                     keys(new String[] {"A", "Build next, move or remove"}, new String[] {"Y", "Remove from queue"}, new String[] {"B", "Home"}, new String[] {"L", ""}, new String[] {"R", "Tabs"})));
         }
         LinearLayout foot = PUi.row(a);
@@ -550,10 +556,29 @@ public final class BuildsPage {
         PUi.add(c, card, 14);
     }
 
-    /** "about 9 min", "about 1 hour 20 minutes" */
-    private static String aboutShort(long ms) {
-        long min = Math.max(1, Math.round(ms / 60_000.0));
-        return min < 60 ? "about " + min + " min" : BuildTime.about(ms).replace("About ", "about ");
+    private static BuildText words(Activity a) {
+        return new BuildText((id, args) -> AppLanguage.get(a, id, args));
+    }
+
+    static String place(Activity a, BuildQueue q, BuildQueue.Item item) {
+        if (q == null || item == null) return "";
+        int position, total;
+        synchronized (q) { position = q.place(item); total = q.total(); }
+        return words(a).place(position, total);
+    }
+
+    static String waitText(Activity a, String reason) {
+        if (reason == null) return "";
+        switch (reason) {
+            case BuildQueue.WAIT_HEAT: return AppLanguage.get(a, R.string.bt_heat);
+            case BuildQueue.WAIT_BATTERY: return AppLanguage.get(a, R.string.bt_battery);
+            case BuildQueue.WAIT_GAME: return AppLanguage.get(a, R.string.bt_game);
+            case BuildQueue.WAIT_MODS: return AppLanguage.get(a, R.string.bt_mods);
+            case BuildQueue.WAIT_PACK: return AppLanguage.get(a, R.string.bt_pack);
+            case BuildQueue.WAIT_CHARGER: return AppLanguage.get(a, R.string.bt_charger);
+            case BuildQueue.WAIT_NIGHT: return AppLanguage.get(a, R.string.bt_night, BuildQueue.NIGHT_FROM);
+            default: return BuildQueue.waitText(reason);
+        }
     }
 
     /** A waiting game's menu: Build next, Move up, Move down, Remove from queue, its game page (only what it can do now) */
@@ -583,7 +608,7 @@ public final class BuildsPage {
         PUi.confirmDanger(a, "Remove from the queue?", AppLanguage.get(a, dev.nxnative.android.R.string.dialog_unqueue, i.name()), "Remove", () -> {
             boolean ok = BuildPipeline.remove(a, i.id);
             Haptics.play(a.getWindow().getDecorView(), ok ? Haptics.Word.CLICK : Haptics.Word.REJECT);
-            if (!ok) Toasts.makeText(a, i.name() + " is being built now.", Toast.LENGTH_LONG).show();
+            if (!ok) Toasts.makeText(a, AppLanguage.get(a, R.string.bt_already, i.name()), Toast.LENGTH_LONG).show();
         });
     }
 
@@ -630,7 +655,7 @@ public final class BuildsPage {
                 LinearLayout gh = PUi.row(a);
                 gh.setGravity(Gravity.BOTTOM);
                 gh.addView(PUi.section(a, d), PUi.weight());
-                gh.addView(PUi.small(a, all == 1 ? (ready == 1 ? "Ready" : "Stopped") : ready + " of " + all + " ready"), PUi.wrap());
+                gh.addView(PUi.small(a, all == 1 ? (ready == 1 ? "Ready" : "Stopped") : AppLanguage.get(a, R.string.bt_ready, ready, all)), PUi.wrap());
                 PUi.add(c, gh, k == 0 ? 14 : 18);
                 group = PUi.add(c, PUi.listCard(a), 6);
             }
@@ -670,12 +695,12 @@ public final class BuildsPage {
         LinearLayout col = new LinearLayout(a);
         col.setOrientation(LinearLayout.VERTICAL);
         col.setPadding(PUi.dp(a, 12), 0, PUi.dp(a, 8), 0);
-        TextView name = PUi.text(a, r.mods ? r.name() + " with mods" : r.name(), 15, R.color.bn_text, 600);
+        TextView name = PUi.text(a, r.mods ? AppLanguage.get(a, R.string.bt_with_mods, r.name()) : r.name(), 15, R.color.bn_text, 600);
         name.setSingleLine(true);
         name.setEllipsize(android.text.TextUtils.TruncateAt.END);
         col.addView(name);
         long took = r.ended - r.started;
-        String line = r.ready() ? (took > 0 && r.started > 0 ? "Ready, in " + BuildTime.about(took).replace("About ", "about ") : "Ready")
+        String line = r.ready() ? (took > 0 && r.started > 0 ? AppLanguage.get(a, R.string.bt_took, words(a).about(took)) : "Ready")
                 : r.companionOnly() ? "Ready, without its companion" : BuildSteps.shortCause(r.code);
         LinearLayout status = PUi.row(a);
         status.setGravity(Gravity.CENTER_VERTICAL);
@@ -691,7 +716,7 @@ public final class BuildsPage {
         row.addView(PUi.small(a, android.text.format.DateFormat.getTimeFormat(a).format(new java.util.Date(r.ended))), PUi.wrap());
         row.setFocusable(true);
         row.setClickable(true);
-        row.setContentDescription(r.name() + ", " + line);
+        row.setContentDescription(r.name() + ", " + AppLanguage.text(a, line));
         LibraryScanner.Title t = GameSheet.titleOf(r.titleId);
         row.setOnClickListener(Haptics.on(Haptics.Word.TICK, v -> {
             if (r.ready()) { GameSheet.open(a, r.titleId); return; }
@@ -839,8 +864,9 @@ public final class BuildsPage {
         if (a == null) return;
         BuildSteps.Now n = BuildSteps.now(a);
         int waiting = BuildPipeline.queue(a).waiting().size();
-        String text = n != null ? n.name + " builds now" + (waiting == 0 ? "." : waiting == 1 ? ", and 1 game waits." : ", and " + waiting + " games wait.")
-                : waiting > 0 ? waiting + (waiting == 1 ? " game waits." : " games wait.") : "Nothing builds now. History shows the builds that ended.";
+        String text = n == null ? "" : AppLanguage.get(a, R.string.bt_running, n.name);
+        if (waiting > 0) text += (text.isEmpty() ? "" : " · ") + AppLanguage.get(a, R.string.bt_waiting, waiting);
+        if (text.isEmpty()) text = "Nothing builds now. History shows the builds that ended.";
         show(a, start("page", "build", "Builds", text, null), keys(new String[] {"B", "Home"}, new String[] {"L", ""}, new String[] {"R", "Tabs"}));
     }
 
@@ -848,10 +874,11 @@ public final class BuildsPage {
         BuildSteps.Now n = BuildSteps.now(a);
         if (n == null) { explainPage(); return; }
         String step = n.stage >= 0 ? BuildSteps.NAMES[n.stage] : "Starting";
-        String left = BuildTime.leftWords(n.left);
-        BottomScreen.Explain e = start("running", "build", n.mods ? n.name + " with mods" : n.name, n.mods ? n.detail
-                : step + (n.stagePercent >= 0 ? ", " + n.stagePercent + " % of this step" : "") + ". " + (left.isEmpty() ? "" : left + ". ")
-                + "Before each game the queue waits while the phone is hot, the battery is low or a game runs. It goes on with the screens off.", n.percent + " %");
+        String left = words(a).left(n.left);
+        String detail = AppLanguage.text(a, step) + (n.stagePercent >= 0 ? " " + n.stagePercent + "%" : "")
+                + (left.isEmpty() ? "" : " · " + left) + "\n" + AppLanguage.get(a, R.string.bt_running_info);
+        BottomScreen.Explain e = start("running", "build", n.mods ? AppLanguage.get(a, R.string.bt_with_mods, n.name) : n.name,
+                n.mods ? n.detail : detail, n.percent + " %");
         show(a, e, keys(new String[] {"A", "Game page"}, new String[] {"Y", "Stop"}, new String[] {"B", "Home"}, new String[] {"L", ""}, new String[] {"R", "Tabs"}));
     }
 

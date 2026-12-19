@@ -46,7 +46,8 @@ class OneComponent(unittest.TestCase):
         self.assertIn('dev.nxnative.android.PadFocus.watch(w)', s, 'the focus frame shows')
         self.assertIn('l.setSelector(dev.nxnative.android.PadFocus.frame(d.getContext()))', s, 'a choice list shows its selection')
         self.assertIn('Feel.dialog(d);', s, 'a choice picked in the list clicks')
-        self.assertIn('super.setPositiveButton(s, Feel.confirm(l))', s, 'a confirm button clicks')
+        self.assertIn('super.setPositiveButton(AppLanguage.text(getContext(), s), Feel.confirm(l))', s,
+                      'a confirm button uses the selected language and keeps click feedback')
         self.assertIn('own != null && own.onKey(di, k, e)', s, "a key listener set on the builder still runs first")
 
 

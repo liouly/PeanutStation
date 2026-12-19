@@ -85,13 +85,17 @@ public final class BuildTime {
         return about(ms) + " left";
     }
 
+    public static long roundedMinutes(long ms) {
+        long min = Math.max(1, Math.round(ms / 60_000.0));
+        return min < 60 ? min : Math.round(min / 5.0) * 5;
+    }
+
     /** "About a minute", "About 32 minutes", "About an hour", "About 1 hour 20 minutes" */
     public static String about(long ms) {
-        long min = Math.max(1, Math.round(ms / 60_000.0));
+        long min = roundedMinutes(ms);
         if (min < 2) return "About a minute";
         if (min < 60) return "About " + min + " minutes";
-        long h = min / 60, m = Math.round((min % 60) / 5.0) * 5;
-        if (m == 60) { h++; m = 0; }
+        long h = min / 60, m = min % 60;
         if (m == 0) return h == 1 ? "About an hour" : "About " + h + " hours";
         return String.format(Locale.ROOT, "About %d %s %d minutes", h, h == 1 ? "hour" : "hours", m);
     }

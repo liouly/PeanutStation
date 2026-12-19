@@ -2084,5 +2084,25 @@
         <item>@string/dlg_pick_another_pack_folder</item>
         <item>@string/dlg_save_as</item>
         <item>@string/dlg_use_a_pack</item>
+        <item>@string/bt_stage_import</item>
+        <item>@string/bt_stage_code</item>
+        <item>@string/bt_stage_find</item>
+        <item>@string/bt_stage_make</item>
+        <item>@string/bt_stage_finish</item>
+        <item>@string/bt_stage_comp</item>
+        <item>@string/bt_stop_user</item>
+        <item>@string/bt_stop_space</item>
+        <item>@string/bt_stop_addon</item>
+        <item>@string/bt_stop_file</item>
+        <item>@string/bt_stop_version</item>
+        <item>@string/bt_cause_user</item>
+        <item>@string/bt_cause_space</item>
+        <item>@string/bt_cause_dlc</item>
+        <item>@string/bt_cause_file</item>
+        <item>@string/bt_cause_damage</item>
+        <item>@string/bt_cause_untested</item>
+        <item>@string/bt_cause_invalid</item>
+        <item>@string/bt_cause_version</item>
+        <item>@string/bt_cause_stall</item>
     </array>
 </resources>

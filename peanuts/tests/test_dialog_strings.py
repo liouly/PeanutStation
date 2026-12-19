@@ -25,12 +25,41 @@ def untranslated(roots, known):
 
 
 class DialogStringsTest(unittest.TestCase):
+    def test_build_text(self):
+        src = RES.parent / 'java/dev/peanuts'
+        files = [src / 'build' / (name + '.java') for name in
+                 ('BuildHistory', 'BuildListener', 'BuildPercent', 'BuildTime', 'SpaceEstimate')]
+        with tempfile.TemporaryDirectory() as d:
+            subprocess.run(['javac', '-encoding', 'UTF-8', '-d', d, resource_source(d), *files,
+                            src / 'ui/BuildText.java', RES.parents[1] / 'jvmtest/java/dev/peanuts/ui/BuildTextJvmTest.java'], check=True)
+            subprocess.run(['java', '-cp', d, 'dev.peanuts.ui.BuildTextJvmTest'], check=True)
+
+    def test_build_page_literals(self):
+        en = catalog('values')
+        known = {en[e.text.removeprefix('@string/')] for e in
+                 ET.parse(RES / 'values/legacy_ui.xml').findall('array/item')}
+        # Technical labels, date/size patterns and internal state keys aren't UI prose.
+        allowed = {'Switch 2 Edition', 'Mods & Cheats', 'NSP/XCI', 'DLC', 'queued ', 'stopped ',
+                   ' set', 'Paused', 'd MMM yyyy', 'd MMMM yyyy', 'yyyy年M月d日', '%.1f MB', '%.0f KB',
+                   'Turnip', 'Vulkan', 'Adreno'}
+        ui = RES.parent / 'java/dev/peanuts/ui'
+        for name in ('GameSheet', 'BuildsPage', 'BuildSteps', 'BuildText', 'GamePage', 'CompanionVersions'):
+            source = (ui / (name + '.java')).read_text(encoding='utf-8')
+            code = re.sub(r'/\*[\s\S]*?\*/|//.*', '', source)
+            literals = re.findall(r'"([^"\n]*)"', code)
+            missing = {v for v in literals if re.search(r'[A-Za-z]{2}', v)
+                       and (re.search(r'\s', v) or v.isalpha() and v[0].isupper())
+                       and v not in allowed and v not in known}
+            self.assertFalse(missing, (name, missing))
+            for old in ('BuildTime.leftWords(', 'BuildTime.about(', '.sentence()', '.placeText(', '.words()'):
+                self.assertNotIn(old, code, name)
+
     def test_catalog(self):
         with tempfile.TemporaryDirectory() as directory:
             resource_source(directory)
         en, zh = catalog('values'), catalog('values-zh-rCN')
         for key in en:
-            if key.startswith(('dialog_', 'dlg_', 'game_way_')):
+            if key.startswith(('dialog_', 'dlg_', 'game_way_', 'bt_')):
                 if re.search('[a-zA-Z]', re.sub(r'%[1-9]\d*\$[ds]', '', en[key])):
                     self.assertRegex(zh[key], r'[\u4e00-\u9fff]', key)
                 for text in (en[key], zh[key]):

@@ -106,10 +106,13 @@ class Wiring(unittest.TestCase):
     def test_the_page_says_it(self):
         g = self.read(MAIN / 'dev/peanuts/ui/GameSheet.java')
         self.assertIn('|| !directChoiceOk() || nupForPrograms() != null) return false;', g, 'the page never says direct for such a game')
-        self.assertIn('"One .nup for all of its games first, " + forAll', g, 'the Build tile says why and how big')
-        self.assertIn('" It holds other games too, which need a .nup: Rebuild makes one from your files first ("', g)
-        self.assertIn('removes the direct folder once the build is ready.', g)
-        self.assertNotIn('and removes the direct folder.")', g)
+        self.assertIn('tr(R.string.bt_multi, forAll)', g)
+        self.assertIn('tr(R.string.bt_programs, multi)', g)
+        for folder, removal in [('values', 'removes the direct folder once the build is ready'),
+                                ('values-zh-rCN', '转译成功后再移除直读目录')]:
+            strings = self.read(MAIN.parent / 'res' / folder / 'strings.xml')
+            self.assertRegex(strings, r'name="bt_multi">.*\.nup.*%1\$s')
+            self.assertRegex(strings, r'name="bt_programs">.*\.nup.*%1\$s.*' + removal)
 
 
 if __name__ == '__main__':

@@ -232,7 +232,7 @@ public final class GamePage {
         LinearLayout col = new LinearLayout(a);
         col.setOrientation(LinearLayout.VERTICAL);
         col.setPadding(PUi.dp(a, 14), 0, 0, 0);
-        TextView name = PUi.text(a, AppLanguage.literal(f.name), 20, R.color.bn_text, 800);
+        TextView name = PUi.text(a, AppLanguage.literal(TitleMetadata.name(f.titleId, f.name)), 20, R.color.bn_text, 800);
         name.setMaxLines(3);
         name.setEllipsize(android.text.TextUtils.TruncateAt.END);
         name.setAccessibilityHeading(true);
@@ -346,7 +346,7 @@ public final class GamePage {
         LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(PUi.dp(a, 140), PUi.dp(a, 140));
         cp.topMargin = PUi.dp(a, 10);
         side.addView(cover, cp);
-        TextView name = PUi.text(a, AppLanguage.literal(f.name), 18, R.color.bn_text, 800);
+        TextView name = PUi.text(a, AppLanguage.literal(TitleMetadata.name(f.titleId, f.name)), 18, R.color.bn_text, 800);
         name.setMaxLines(3);
         name.setEllipsize(android.text.TextUtils.TruncateAt.END);
         name.setAccessibilityHeading(true);
@@ -667,7 +667,7 @@ public final class GamePage {
         t.addView(col, PUi.weight());
         t.setFocusable(true);
         t.setClickable(true);
-        t.setContentDescription("What's new in the build kit. " + when + (said == null ? "" : ". " + said));
+        t.setContentDescription(AppLanguage.get(a, R.string.bt_news, when) + (said == null ? "" : ". " + said));
         t.setOnClickListener(Feel.row(x -> KitsUi.history(a, f.titleId, f.name, inUse(f))));
         newsView = t;
         return t;
@@ -686,14 +686,15 @@ public final class GamePage {
     private static void explainNews() {
         Facts f = facts;
         List<dev.peanuts.build.KitNotes.Version> h = news;
-        if (f == null || h == null) return;
-        BottomScreen.Explain e = start("news", "history", "What's new", f.name + ", build kit", null);
+        if (f == null || h == null || owner == null) return;
+        BottomScreen.Explain e = start("news", "history", "What's new", AppLanguage.get(owner, R.string.bt_kit, TitleMetadata.name(f.titleId, f.name)), null);
         String used = inUse(f);
         e.rows = new ArrayList<>();
         for (int i = 0; i < h.size() && i < 3; i++) {
             dev.peanuts.build.KitNotes.Version v = h.get(i);
             String day = KitsUi.day(v.date), said = firstSentence(v);
-            e.rows.add(new CharSequence[] {v.version + (day == null ? "" : ", " + day) + (v.version.equals(used) ? ", in use" : ""), said});
+            String version = v.version + (day == null ? "" : ", " + day);
+            e.rows.add(new CharSequence[] {v.version.equals(used) ? AppLanguage.get(owner, R.string.bt_used, version) : version, said});
         }
         e.keys = keys(new String[] {"A", "All versions"}, playKeyIf(), new String[] {"B", area == null ? "Home" : "Back"});
         show(e);
@@ -771,7 +772,7 @@ public final class GamePage {
         t.addView(col, upright ? PUi.fill() : PUi.weight());
         t.setFocusable(true);
         t.setClickable(true);
-        t.setContentDescription(ar.label + (line == null || line.length() == 0 ? "" : ". " + line));
+        t.setContentDescription(name.getText() + (l.length() == 0 ? "" : ". " + l.getText()));
         t.setOnClickListener(Feel.row(v -> open(ar.key)));
         return t;
     }
@@ -854,7 +855,7 @@ public final class GamePage {
         title.setAccessibilityHeading(true);
         t.addView(title);
         if (!wide) {
-            TextView game = PUi.text(a, AppLanguage.literal(f.name), 12, R.color.bn_text_2, 400);
+            TextView game = PUi.text(a, AppLanguage.literal(TitleMetadata.name(f.titleId, f.name)), 12, R.color.bn_text_2, 400);
             game.setSingleLine(true);
             game.setEllipsize(android.text.TextUtils.TruncateAt.END);
             t.addView(game);

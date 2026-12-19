@@ -1,6 +1,7 @@
 package dev.peanuts.ui;
 
 import android.content.Context;
+import dev.nxnative.android.R;
 
 import dev.peanuts.build.BuildHistory;
 import dev.peanuts.build.BuildListener;
@@ -88,10 +89,10 @@ final class BuildSteps {
     }
 
     /** "3 min", "Less than a minute" for a step's time; "" when it was not timed */
-    static String took(long ms) {
+    static String took(Context c, long ms) {
         if (ms < 0) return "";
-        if (ms < 60_000) return "Less than a minute";
-        return Math.round(ms / 60_000.0) + " min";
+        if (ms < 60_000) return AppLanguage.get(c, R.string.bt_brief);
+        return AppLanguage.get(c, R.string.bt_elapsed, Math.round(ms / 60_000.0));
     }
 
     /** Whether the build runs this step (an import only for a game file that needs one, the companion only when one is installed after it) */
