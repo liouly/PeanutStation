@@ -1238,13 +1238,13 @@ public final class SettingsPage {
             for (int i = 0; i < shown; i++) {
                 AdvancedPort.Hit h = adv.get(i);
                 PUi.Setting r = new PUi.Setting(a, "", h.title, v -> { d.dismiss(); AdvancedPort.open(a, query); })
-                        .value(h.tryIf.isEmpty() ? null : "Try this if " + h.tryIf + ".").chevron(a);
+                        .value(h.tryIf.isEmpty() ? null : AppLanguage.get(a, R.string.adv_try, h.tryIf)).chevron(a);
                 likeUpstream(r.view);
                 tileIcon(r.view, "settings");
                 card.addView(r.view);
             }
             if (adv.size() > shown) {
-                PUi.Setting more = new PUi.Setting(a, "", "All " + adv.size() + " in Advanced", v -> { d.dismiss(); AdvancedPort.open(a, query); }).chevron(a);
+                PUi.Setting more = new PUi.Setting(a, "", AppLanguage.get(a, R.string.adv_all, adv.size()), v -> { d.dismiss(); AdvancedPort.open(a, query); }).chevron(a);
                 likeUpstream(more.view);
                 tileIcon(more.view, "search");
                 card.addView(more.view);

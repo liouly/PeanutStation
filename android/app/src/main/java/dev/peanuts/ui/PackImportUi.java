@@ -9,6 +9,7 @@ import android.os.Looper;
 import android.widget.ProgressBar;
 import android.widget.Toast;
 
+import dev.nxnative.android.R;
 import dev.peanuts.PeanutsPrefs;
 import dev.peanuts.pack.FirstImport;
 import dev.peanuts.pack.PackImport;
@@ -85,12 +86,12 @@ final class PackImportUi {
         String[] no = refusal(a, lib, t, t == null ? "" : t.titleId);
         if (no != null) {
             Haptics.play(a.getWindow().getDecorView(), Haptics.Word.REJECT);
-            if (no[0].equals("no_access")) LibrarySettings.askAccess(a, "The app needs All files access to read the pack and write it where Build looks for it.");
-            else Toasts.makeText(a, no[1], Toast.LENGTH_LONG).show();
+            if (no[0].equals("no_access")) LibrarySettings.askAccess(a, AppLanguage.get(a, R.string.pack_access));
+            else Toasts.makeText(a, unavailable(a, no, t == null ? "" : TitleMetadata.name(t.titleId, t.name)), Toast.LENGTH_LONG).show();
             return;
         }
         FirstImport.Game g = game(a, t, chosenUpdate);
-        if (new File(g.target, "pack.tsv").isFile()) PUi.confirmDanger(a, "Replace the pack?", FirstImport.replaces(g), "Pick the new pack", () -> choose(a, g, g.target));
+        if (new File(g.target, "pack.tsv").isFile()) PUi.confirmDanger(a, "Replace the pack?", AppLanguage.get(a, R.string.pack_replace, TitleMetadata.name(g.titleId, g.name)), "Pick the new pack", () -> choose(a, g, g.target));
         else choose(a, g, null);
     }
 
@@ -116,7 +117,7 @@ final class PackImportUi {
         if (p == null || result != Activity.RESULT_OK || data == null || data.getData() == null) return true;
         String path = request == REQ_ZIP ? Upstream.documentToPath(data.getData()) : Upstream.treeToPath(data.getData());
         if (path == null) {
-            refused(a, "That " + (request == REQ_ZIP ? "file" : "folder") + " is not on the phone's storage by a path the app can read. Pick it from the phone's storage (the menu, then the phone's name), not from Recent, Downloads or a cloud provider.", String.valueOf(data.getData()));
+            refused(a, AppLanguage.get(a, R.string.pack_pick), String.valueOf(data.getData()));
             return true;
         }
         if (!Library.scannedOnce() && PeanutsPrefs.gameDir(a) != null) {   // a process made anew: the library knows the game once its first scan ended
@@ -147,13 +148,14 @@ final class PackImportUi {
         LibraryScanner.Title t = lib == null ? null : lib.title(p.titleId);
         String[] no = refusal(a, lib, t, p.titleId);
         if (no != null) {
-            if (no[0].equals("no_access")) LibrarySettings.askAccess(a, "The app needs All files access to read the pack and write it where Build looks for it.");
-            else refused(a, FirstImport.refusal(no[1]), "Picked: " + source);
+            if (no[0].equals("no_access")) LibrarySettings.askAccess(a, AppLanguage.get(a, R.string.pack_access));
+            else refused(a, AppLanguage.get(a, R.string.dialog_pack_failure, unavailable(a, no, t == null ? p.titleId : TitleMetadata.name(t.titleId, t.name))),
+                    AppLanguage.get(a, R.string.pack_source, source));
             return;
         }
         FirstImport.Game g = game(a, t, GameSheet.storedUpdate(a, t));   // the sheet's Update row is the stored choice (GameSheet.picked keeps it there)
         if (!p.asked(g.target) && new File(g.target, "pack.tsv").isFile())
-            PUi.confirmDanger(a, "Replace the pack?", FirstImport.replaces(g), "Replace it", () -> start(a, g, source, null));
+            PUi.confirmDanger(a, "Replace the pack?", AppLanguage.get(a, R.string.pack_replace, TitleMetadata.name(g.titleId, g.name)), "Replace it", () -> start(a, g, source, null));
         else start(a, g, source, null);
     }
 
@@ -177,7 +179,7 @@ final class PackImportUi {
         }
         Sheet.Body box = new Sheet.Body(a);
         box.text(AppLanguage.get(a, dev.nxnative.android.R.string.dialog_pack_progress, TitleMetadata.name(g.titleId, g.name)));
-        box.note("It is checked before it replaces anything.");
+        box.note(AppLanguage.get(a, R.string.pack_verify));
         ProgressBar bar = PUi.progress(a);
         bar.setIndeterminate(true);
         box.group(bar);
@@ -199,7 +201,11 @@ final class PackImportUi {
                 try { wait.dismiss(); } catch (RuntimeException e) { /* its activity is gone */ }
                 Activity now = front(a);
                 if (fr != null) {
-                    refused(now, fr.getMessage(), fr.detail);
+                String why = AppLanguage.chinese(now) ? failure(now, g, fr) : fr.getMessage();
+                String detail = details(now, fr.detail);
+                if (AppLanguage.chinese(now) && (fr.reason == PackImport.Reason.IO || fr.reason == PackImport.Reason.CHECK)
+                        && fr.values[0] != null) detail += "\n" + fr.values[0];
+                refused(now, why, detail);
                     if (answer != null) answer.answer(new String[] {"refused", fr.getMessage()});
                     return;
                 }
@@ -207,7 +213,13 @@ final class PackImportUi {
                 Library.rescan(now);
                 if (!now.isFinishing() && !now.isDestroyed()) {
                     Haptics.play(now.getWindow().getDecorView(), Haptics.Word.DONE);
-                    PUi.explain(now, "Pack imported", fd.text, fd.detail).setPositiveButton("OK", null).show();
+                String message = fd.text;
+                if (AppLanguage.chinese(now)) {
+                    if (fd.listed) message = fd.current ? AppLanguage.get(now, R.string.pack_ready, TitleMetadata.name(g.titleId, g.name))
+                            : AppLanguage.get(now, R.string.pack_old);
+                    else message = AppLanguage.get(now, fd.current ? R.string.pack_reuse : fd.older ? R.string.pack_refresh : R.string.pack_partial);
+                }
+                PUi.explain(now, "Pack imported", message, details(now, fd.detail)).setPositiveButton("OK", null).show();
                 }
                 if (answer != null) answer.answer(new String[] {null, fd.text});
             });
@@ -216,7 +228,9 @@ final class PackImportUi {
 
     /** The import did not start: why, in the "Pack not imported" dialog and to answer */
     private static void notStarted(Activity a, FirstImport.Game g, String[] no, Answer answer) {
-        refused(front(a), FirstImport.refusal(no[1]), "Pack folder: " + g.target);
+        Activity now = front(a);
+        refused(now, AppLanguage.get(now, R.string.dialog_pack_failure, unavailable(now, no, TitleMetadata.name(g.titleId, g.name))),
+                AppLanguage.get(now, R.string.pack_dir, g.target));
         if (answer != null) answer.answer(no);
     }
 
@@ -225,6 +239,51 @@ final class PackImportUi {
         Library l = Library.now();
         Activity x = l == null ? null : l.activity();
         return x != null && !x.isFinishing() && !x.isDestroyed() ? x : started;
+    }
+
+    private static String unavailable(Activity a, String[] no, String name) {
+        if (!AppLanguage.chinese(a)) return no[1];
+        switch (no[0]) {
+            case "built": return AppLanguage.get(a, R.string.pack_built);
+            case "no_base": return AppLanguage.text(a, "No base game found. Only an update or DLC is in the folder.").toString();
+            case "file_gone": return AppLanguage.get(a, R.string.pack_missing);
+            case "no_access": return AppLanguage.get(a, R.string.pack_access);
+            case "not_in_app": return AppLanguage.get(a, R.string.not_supported_yet);
+            case "busy": return AppLanguage.get(a, Library.now() != null && no[1].startsWith("Building now") ? R.string.pack_progress : R.string.pack_busy, name);
+            default: return AppLanguage.get(a, R.string.pack_scan);
+        }
+    }
+
+    private static String version(Activity a, FirstImport.Game game, long v) {
+        String label = game.builds.get(v);
+        if (v == 0) return label == null ? AppLanguage.get(a, R.string.pack_base) : AppLanguage.get(a, R.string.bt_base, label);
+        return AppLanguage.get(a, R.string.bt_update, label == null ? FirstImport.versionText(v) : label);
+    }
+
+    private static String failure(Activity a, FirstImport.Game g, PackImport.Refused failure) {
+        String name = TitleMetadata.name(g.titleId, g.name);
+        String[] values = failure.values;
+        String why;
+        switch (failure.reason) {
+            case SWAP: return AppLanguage.get(a, R.string.pack_swap, name);
+            case STOPPED: why = AppLanguage.get(a, R.string.pack_stop, name); break;
+            case BUILDING: why = AppLanguage.get(a, R.string.pack_progress, name); break;
+            case RUNNING: why = AppLanguage.get(a, R.string.pack_running, name); break;
+            case BUSY: why = AppLanguage.get(a, R.string.pack_busy, name); break;
+            case IN_USE: why = AppLanguage.get(a, R.string.pack_used, name); break;
+            case SPACE: why = AppLanguage.get(a, R.string.pack_space, values[0], values[1]); break;
+            case TITLE: why = AppLanguage.get(a, R.string.pack_wrong, TitleMetadata.name(values[0], values[1] == null ? values[0] : values[1]), name); break;
+            case MISMATCH: why = AppLanguage.get(a, R.string.pack_mismatch, name); break;
+            case VERSION: why = AppLanguage.get(a, R.string.pack_versions, version(a, g, FirstImport.parse(values[0])), version(a, g, g.version)); break;
+            case CHECK: why = AppLanguage.get(a, R.string.pack_check); break;
+            default: why = AppLanguage.get(a, R.string.pack_io);
+        }
+        return AppLanguage.get(a, R.string.dialog_pack_failure, why);
+    }
+
+    private static String details(Activity a, String detail) {
+        if (!AppLanguage.chinese(a)) return detail;
+        return PackDetails.translate(detail, (id, args) -> AppLanguage.get(a, id, args));
     }
 
     private static void refused(Activity a, String why, String detail) {

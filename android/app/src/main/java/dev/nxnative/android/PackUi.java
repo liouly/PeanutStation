@@ -36,8 +36,8 @@ final class PackUi {
 
     private static boolean ready(MainActivity a, Game g) {
         if (a.needAccess()) return false;
-        if (busy(g.titleId)) { a.error("An export or import of " + g.name + "'s pack is still working."); return false; }
-        if (SaveUi.gameRunning(a, g)) { a.error(g.name + " is running: stop it first (its in-game panel › Stop the game)."); return false; }
+        if (busy(g.titleId)) { a.error(AppLanguage.get(a, R.string.pack_busy, AppLanguage.gameName(g.titleId, g.name))); return false; }
+        if (SaveUi.gameRunning(a, g)) { a.error(AppLanguage.get(a, R.string.pack_running, AppLanguage.gameName(g.titleId, g.name))); return false; }
         return true;
     }
 
@@ -46,7 +46,7 @@ final class PackUi {
         try {
             Pack.read(new File(g.packDir));
         } catch (IOException e) {
-            a.error("There is no pack to export: " + e.getMessage());
+            a.error(AppLanguage.get(a, R.string.pack_export_fail, e.getMessage()));
             return;
         }
         pending = g;
@@ -91,7 +91,7 @@ final class PackUi {
         pending = null;
         if (g == null) return true;
         String p = PathUtil.documentToPath(doc);
-        if (p == null) { a.error("That file is not on this phone's storage by a path the app can read (" + doc + "). Pick it from the phone's storage (☰ › the phone's name), not from Recent or Downloads."); return true; }
+        if (p == null) { a.error(AppLanguage.get(a, R.string.pack_pick)); return true; }
         importRun(a, g, new File(p));
         return true;
     }
@@ -118,13 +118,13 @@ final class PackUi {
     private static void exportRun(MainActivity a, Game g, File dir) {
         if (!ready(a, g)) return;
         File pack = new File(g.packDir);
-        run(a, g, "Exporting " + g.name + "'s pack…", () -> {
+        run(a, g, AppLanguage.get(a, R.string.pack_exporting, AppLanguage.gameName(g.titleId, g.name)), () -> {
             long need = size(pack);
             if (dir.isDirectory() && dir.getUsableSpace() < need + (64L << 20))
-                throw new IOException("the zip needs " + SaveStore.size(need) + ", and " + dir + " has " + SaveStore.size(dir.getUsableSpace()) + " free");
+                throw new IOException(AppLanguage.get(a, R.string.pack_need, SaveStore.size(need), SaveStore.size(dir.getUsableSpace())));
             return PackZip.export(pack, dir);
         }, (r, err) -> {
-            if (err != null) { a.error("No pack was exported: " + err + "\n\nThe pack in " + pack + " was only read."); return; }
+            if (err != null) { a.error(AppLanguage.get(a, R.string.pack_export_fail, err)); return; }
             File z = (File) r;
             new dev.peanuts.ui.Sheet(a).setTitle("Pack exported").setMessage(AppLanguage.get(a, R.string.dialog_pack_export, z, SaveStore.size(z.length()))).setPositiveButton("OK", null).show();
         });
@@ -133,21 +133,22 @@ final class PackUi {
     private static void importRun(MainActivity a, Game g, File source) {
         if (!ready(a, g)) return;
         File packs = AppStorage.packs(a), target = AppStorage.pack(a, g.titleId);
-        run(a, g, "Importing " + g.name + "'s pack…", () -> {
+        String name = AppLanguage.gameName(g.titleId, g.name);
+        run(a, g, AppLanguage.get(a, R.string.dialog_pack_progress, name), () -> {
             long need = size(source);
             if (packs.getParentFile() != null && packs.getParentFile().getUsableSpace() < need + (256L << 20))
-                throw new IOException("the pack needs " + SaveStore.size(need) + ", and the app's storage has " + SaveStore.size(packs.getParentFile().getUsableSpace()) + " free");
+                throw new IOException(AppLanguage.get(a, R.string.pack_need, SaveStore.size(need + (256L << 20)), SaveStore.size(packs.getParentFile().getUsableSpace())));
             File remembered = Job.remembered(a);
             if (remembered != null && remembered.isFile()) {
                 Job j = Job.read(remembered);
                 if (SaveStore.same(j.pack(), target) && !"done".equals(j.state()))
-                    throw new IOException("a Prepare job of this game writes to " + target + " (" + j.statusText(false) + "): let it finish, or forget it in its ⋯ Manage, first");
+                    throw new IOException(AppLanguage.get(a, R.string.pack_pending, target));
             }
             Pack p = PackZip.stage(source, packs, g.titleId);
             try {
                 String bad = PackCheck.blocking(a, p, new File(g.gameDir));
                 if (bad != null) throw new IOException(bad);
-                if (SaveUi.gameRunning(a, g)) throw new IOException(g.name + " was started meanwhile");
+                if (SaveUi.gameRunning(a, g)) throw new IOException(AppLanguage.get(a, R.string.pack_running, name));
                 PackZip.swapIn(p.dir, target);
             } finally {
                 if (p.dir.exists()) SaveStore.deleteTree(p.dir);
@@ -155,9 +156,23 @@ final class PackUi {
             return target;
         }, (r, err) -> {
             if (err != null) {
-                int cut = err.indexOf("\n\n");   // a build check's sentence, then the build IDs
-                Ui.explain(a, "Pack not imported", AppLanguage.get(a, R.string.dialog_pack_failure, PrepareText.capital(cut > 0 ? err.substring(0, cut) : err)),
-                        (cut > 0 ? err.substring(cut + 2) + "\n" : "") + "Pack folder: " + target).setPositiveButton("OK", null).show();
+                File kept = new File(target.getPath() + ".replaced");
+                boolean aside = !target.exists() && kept.isDirectory();
+                String detail = AppLanguage.get(a, R.string.pack_dir, target);
+                String why;
+                if (aside) {
+                    why = AppLanguage.get(a, R.string.pack_swap, name);
+                    detail += "\n" + AppLanguage.get(a, R.string.pack_kept, kept) + "\n" + err;
+                } else {
+                    int cut = err.indexOf("\n\n");
+                    String message = cut > 0 ? err.substring(0, cut) : err;
+                    if (AppLanguage.chinese(a) && message.matches("(?s)^[a-zA-Z].*")) {
+                        detail += "\n" + err;
+                        message = AppLanguage.get(a, R.string.pack_io);
+                    } else if (cut > 0) detail += "\n" + err.substring(cut + 2);
+                    why = AppLanguage.get(a, R.string.dialog_pack_failure, PrepareText.capital(message));
+                }
+                Ui.explain(a, "Pack not imported", why, detail).setPositiveButton("OK", null).show();
                 return;
             }
             String old = Folders.pickedPack(a, g.titleId);
@@ -165,10 +180,11 @@ final class PackUi {
             if (old != null && old.equals(Prefs.folder(a, "pack"))) Prefs.folder(a, "pack", null);
             Folders.setPack(a, g.titleId, target);
             String lp = Pack.libraryProblem(target, g.titleId);
-            String shaders = lp == null ? "It has this app's shader library (" + BuildConfig.NX_DMSH_VK_CHAIN + "): ready to play."
-                    : Pack.playableLibrary(target, g.titleId) != null || Pack.legacyLibrary(target, g.titleId) != null
-                    ? "Its shaders are of an older version: the game plays with them while the app updates them, as after an app update." : lp + " The game's card offers what fixes it.";
-            Ui.explain(a, "Pack imported", shaders, "Pack folder: " + target + (old != null ? "\nThe pack folder picked before (" + old + ") is kept as it was; the game now uses this one." : ""))
+            String shaders = lp == null ? AppLanguage.get(a, R.string.pack_ready, name)
+                    : AppLanguage.get(a, Pack.playableLibrary(target, g.titleId) != null || Pack.legacyLibrary(target, g.titleId) != null
+                            ? R.string.pack_old : R.string.pack_partial);
+            String detail = AppLanguage.get(a, R.string.pack_dir, target) + (old != null ? "\n" + AppLanguage.get(a, R.string.pack_previous, old) : "");
+            Ui.explain(a, "Pack imported", shaders, lp == null ? detail : detail + "\n" + lp)
                     .setPositiveButton("OK", null).show();
         });
     }

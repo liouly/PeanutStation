@@ -17,6 +17,8 @@ final class AdvancedTable {
     static final String[] AREAS = {"Graphics", "Performance", "Memory", "Input", "Audio", "Packing", "Game", "Diagnostics"};
 
     static final class Row {
+        String summary = "", search = "", areaTitle = "";
+        String[] optionTitles;
         String name = "", tier = "", area = "", label = "", tryIf = "", type = "", choices = "", deflt = "", scope = "", warn = "", owner = "", profileKey = "", games = "", fixes = "", reason = "";
 
         boolean shown() { return !tier.equals("internal"); }
@@ -33,7 +35,10 @@ final class AdvancedTable {
             if (!type.equals("toggle") && !type.equals("choice")) return out;
             for (String c : choices.split(";")) {
                 int i = c.indexOf('=');
-                if (i > 0) out.add(new String[] {c.substring(0, i).trim(), c.substring(i + 1).trim()});
+                if (i > 0) {
+                    String title = optionTitles != null && out.size() < optionTitles.length ? optionTitles[out.size()] : c.substring(0, i).trim();
+                    out.add(new String[] {title, c.substring(i + 1).trim()});
+                }
             }
             return out;
         }
@@ -113,6 +118,31 @@ final class AdvancedTable {
         return rows;
     }
 
+    /** Only applied to display copies. Option values, scopes and original search terms stay intact. */
+    static void localize(List<Row> rows, String text, boolean chinese) {
+        java.util.Map<String, String[]> labels = new java.util.HashMap<>();
+        for (String line : text.split("\n")) {
+            String[] fields = line.split("\t", -1);
+            if (fields.length >= 2 && !line.startsWith("#")) labels.put(fields[0], fields);
+        }
+        for (Row r : rows) {
+            String[] f = labels.get(r.name);
+            if (f == null) continue;
+            String area = labels.containsKey(r.area) ? labels.get(r.area)[1] : r.area;
+            r.search = r.label + " " + r.tryIf + " " + area + " " + String.join(" ", f);
+            if (!chinese) continue;
+            r.areaTitle = area;
+            if (r.developer()) r.summary = f[1];
+            else r.label = f[1];
+            if (f.length > 2) r.deflt = f[2];
+            if (f.length > 3) r.tryIf = f[3];
+            if (f.length > 4) r.warn = f[4];
+            if (r.owned()) r.owner = (r.owner.startsWith("Game settings") ? "游戏设置" : "设置") + " › " + r.label;
+            if (f.length > 5) r.optionTitles = f[5].split(";");
+            else if (r.choices.equals("Off=0;On=1")) r.optionTitles = new String[] {"关闭", "开启"};
+        }
+    }
+
     private static int indexOf(String[] a, String s) { for (int i = 0; i < a.length; i++) if (a[i].equals(s)) return i; return -1; }
     private static String col(String[] head, String[] f, String name) { int i = indexOf(head, name); return i >= 0 && i < f.length ? f[i] : ""; }
 
@@ -142,7 +172,7 @@ final class AdvancedTable {
             boolean exact = q.equals(r.name.toLowerCase(Locale.ROOT));
             if (r.developer() && !dev && !exact) continue;
             if (r.owned() && !dev) continue;   // a launcher control already sets it: listed only for developers
-            String hay = (r.name + " " + r.label + " " + r.tryIf + " " + r.fixes.replace(';', ' ') + " " + r.area).toLowerCase(Locale.ROOT);
+            String hay = (r.name + " " + r.label + " " + r.tryIf + " " + r.fixes.replace(';', ' ') + " " + r.area + " " + r.search).toLowerCase(Locale.ROOT);
             boolean all = true;
             for (String w : words) if (!hay.contains(w)) { all = false; break; }
             if (!all) continue;

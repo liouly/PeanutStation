@@ -34,17 +34,17 @@ final class AdvancedPage {
 
     /** The page's content (MainActivity.build): header with Back, search, the two switches, the list */
     static void build(MainActivity a, LinearLayout content, String titleId, String name, Runnable back) {
-        List<AdvancedTable.Row> rows = AdvancedSettings.table(a);
+        List<AdvancedTable.Row> rows = AdvancedSettings.displayTable(a);
+        String game = titleId == null ? name : AppLanguage.gameName(titleId, name);
         LinearLayout list = new LinearLayout(a);
         list.setOrientation(LinearLayout.VERTICAL);
         Runnable[] fill = new Runnable[1];
-        TextView reset = pill(a, "Reset all", v -> Ui.confirmDanger(a, "Reset all", titleId == null ? "Every row you set under Advanced goes back to Auto, for every game." : AppLanguage.get(a, R.string.dialog_reset_rows, name),
+        TextView reset = pill(a, "Reset all", v -> Ui.confirmDanger(a, "Reset all", titleId == null ? AppLanguage.get(a, R.string.adv_reset) : AppLanguage.get(a, R.string.dialog_reset_rows, game),
                 "Reset all", () -> { AdvancedSettings.resetAll(a, titleId); fill[0].run(); }));
-        content.addView(Ui.header(a, Ui.back(a, v -> back.run()), "Advanced", name, reset));
-        Ui.add(content, Ui.small(a, titleId == null ? "Every switch starts at Auto: nothing is written and the app decides. A change applies at the next start; a line in env.txt or Extra environment wins."
-                : "For " + name + " only; these win over Settings > Advanced. Auto writes nothing. A change applies at the next start."), 6);
+        content.addView(Ui.header(a, Ui.back(a, v -> back.run()), "Advanced", game, reset));
+        Ui.add(content, Ui.small(a, titleId == null ? AppLanguage.get(a, R.string.adv_intro) : AppLanguage.get(a, R.string.adv_game, game)), 6);
         EditText q = new EditText(a);
-        q.setHint("Search a name, a symptom or DM_...");
+        q.setHint(AppLanguage.get(a, R.string.adv_search));
         q.setTextSize(15);
         q.setSingleLine(true);
         q.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
@@ -52,8 +52,8 @@ final class AdvancedPage {
         LinearLayout sw = new LinearLayout(a);
         sw.setOrientation(LinearLayout.HORIZONTAL);
         Switch exp = new Switch(a), dv = new Switch(a);
-        exp.setText("Experimental  ");
-        dv.setText("Developer  ");
+        exp.setText(AppLanguage.get(a, R.string.ui_experimental) + "  ");
+        dv.setText(AppLanguage.get(a, R.string.ui_developer) + "  ");
         exp.setChecked(experimental);
         dv.setChecked(dev);
         sw.addView(exp, Ui.wrap());
@@ -65,7 +65,7 @@ final class AdvancedPage {
             String query = q.getText().toString().trim();
             if (!query.isEmpty()) {
                 List<AdvancedTable.Row> hits = AdvancedTable.visible(rows, titleId, dev, query);
-                if (hits.isEmpty()) list.addView(note(a, "Nothing matches" + (dev ? "." : ". Turn on Developer to search every switch.")));
+                if (hits.isEmpty()) list.addView(note(a, AppLanguage.get(a, dev ? R.string.adv_empty : R.string.adv_more)));
                 for (AdvancedTable.Row r : hits) list.addView(row(a, r, titleId));
             } else if (dev) areas(a, list, rows, titleId, fill[0]);
             else common(a, list, rows, titleId);
@@ -101,8 +101,8 @@ final class AdvancedPage {
         for (String tier : new String[] {"friendly", "advanced"})
             for (AdvancedTable.Row r : AdvancedTable.visible(rows, titleId, false, ""))
                 if (r.editable() && r.tier.equals(tier) && (experimental || !r.experimental())) { list.addView(row(a, r, titleId)); n++; }
-        if (n == 0) list.addView(note(a, "Nothing to set here" + (experimental ? "." : ". Experimental shows the rest.")));
-        list.addView(note(a, "Search finds more switches."));
+        if (n == 0) list.addView(note(a, AppLanguage.get(a, experimental ? R.string.adv_none : R.string.adv_show_exp)));
+        list.addView(note(a, AppLanguage.get(a, R.string.adv_find)));
     }
 
     /** Developer on: every shown row by area, an area built when opened */
@@ -112,7 +112,8 @@ final class AdvancedPage {
             for (AdvancedTable.Row r : AdvancedTable.visible(rows, titleId, true, "")) if (r.area.equals(area)) mine.add(r);
             if (mine.isEmpty()) continue;
             boolean isOpen = open.contains(area);
-            TextView h = Ui.section(a, (isOpen ? "▾ " : "▸ ") + area + " (" + mine.size() + ")");
+            String title = mine.get(0).areaTitle.isEmpty() ? area : mine.get(0).areaTitle;
+            TextView h = Ui.section(a, (isOpen ? "▾ " : "▸ ") + AppLanguage.get(a, R.string.adv_area, title, mine.size()));
             h.setOnClickListener(v -> { if (!open.remove(area)) open.add(area); refresh.run(); });
             list.addView(h);
             if (!isOpen) continue;
@@ -148,8 +149,10 @@ final class AdvancedPage {
             t.addView(Ui.tag(a, "Experimental", true), bp);
         }
         box.addView(t, Ui.fill());
-        if (!r.tryIf.isEmpty()) box.addView(Ui.small(a, "Try this if " + r.tryIf + "."), Ui.fill());
-        box.addView(Ui.small(a, "Auto: " + r.deflt + (glob != null ? ". Settings: " + r.optionLabel(glob) + "." : ".")), Ui.fill());
+        if (!r.tryIf.isEmpty()) box.addView(Ui.small(a, AppLanguage.get(a, R.string.adv_try, r.tryIf)), Ui.fill());
+        String auto = AppLanguage.get(a, R.string.adv_default, r.deflt);
+        if (glob != null) auto += " · " + AppLanguage.get(a, R.string.adv_global, r.optionLabel(glob));
+        box.addView(Ui.small(a, auto), Ui.fill());
         if (r.experimental() && !r.warn.isEmpty()) {
             TextView w = Ui.small(a, r.warn);
             w.setTextColor(Ui.col(a, R.color.bn_danger));
@@ -220,20 +223,27 @@ final class AdvancedPage {
     private static View tapRow(MainActivity a, AdvancedTable.Row r, String titleId) {
         String own = AdvancedSettings.own(a, r.name, titleId), glob = titleId == null ? null : AdvancedSettings.own(a, r.name, null);
         Ui.Setting s = new Ui.Setting(a, r.developer() ? "🛠" : "⚙", r.developer() ? r.name : r.title(), null);
-        String shown = own != null ? r.optionLabel(own) : glob != null ? r.optionLabel(glob) + " (from Settings)" : "Auto" + (r.deflt.isEmpty() ? "" : ": " + r.deflt);
+        String shown = shown(a, r, own, glob);
         if (r.owned()) {
-            s.value("Set in " + r.owner + ".");
+            s.value(AppLanguage.get(a, R.string.adv_owner, r.owner));
             s.view.setOnClickListener(v -> new dev.peanuts.ui.Sheet(a).setTitle(r.title()).setMessage(AppLanguage.get(a, R.string.dialog_own_setting, r.owner)).setPositiveButton("OK", null).show());
         } else {
             s.value(shown).chevron(a);
             s.view.setOnClickListener(v -> edit(a, r, titleId, s));
         }
-        s.note(r.developer() ? AdvancedSettings.meaning(a, r.name) : r.tryIf.isEmpty() || r.owned() ? null : "Try this if " + r.tryIf + ".");
+        s.note(r.developer() ? (r.summary.isEmpty() ? AdvancedSettings.meaning(a, r.name) : r.summary)
+                : r.tryIf.isEmpty() || r.owned() ? null : AppLanguage.get(a, R.string.adv_try, r.tryIf));
         s.note.setMaxLines(8);
         s.value.setMaxLines(6);
         if (r.experimental()) s.badge("Experimental");
         if (own != null) s.tag(a, "Changed", false);
         return s.view;
+    }
+
+    private static String shown(Context c, AdvancedTable.Row r, String own, String global) {
+        if (own != null) return r.optionLabel(own);
+        if (global != null) return AppLanguage.get(c, R.string.adv_from, r.optionLabel(global));
+        return r.deflt.isEmpty() ? AppLanguage.get(c, R.string.ui_auto) : AppLanguage.get(c, R.string.adv_default, r.deflt);
     }
 
     private static void edit(MainActivity a, AdvancedTable.Row r, String titleId, Ui.Setting s) {
@@ -244,20 +254,34 @@ final class AdvancedPage {
         t.setInputType(r.type.equals("number") ? InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL : InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         if (cur != null) t.setText(cur);
         dev.peanuts.ui.Sheet.Body box = new dev.peanuts.ui.Sheet.Body(a);
-        String hint = (r.type.equals("number") && range != null ? "A number from " + trim(range[0]) + " to " + trim(range[1]) + (r.unit().isEmpty() ? "" : " " + r.unit()) + ". " : "The value after " + r.name + "=. ")
-                + "Empty or Auto writes nothing." + (r.experimental() ? "\n" + r.warn : "");
+        String hint = range == null ? AppLanguage.get(a, R.string.adv_text, r.name)
+                : AppLanguage.get(a, R.string.adv_number, trim(range[0]), trim(range[1]), r.unit().isEmpty() ? "" : " " + r.unit());
+        hint += " " + AppLanguage.get(a, R.string.adv_clear) + (r.experimental() ? "\n" + r.warn : "");
         box.text(hint);
         box.group(t);
+        if (!r.summary.isEmpty()) {
+            String original = AdvancedSettings.meaning(a, r.name);
+            if (original != null) {
+                TextView toggle = box.group(pill(a, AppLanguage.get(a, R.string.adv_original), null));
+                TextView full = box.text(AppLanguage.literal(original));
+                full.setVisibility(View.GONE);
+                toggle.setOnClickListener(v -> {
+                    boolean expand = full.getVisibility() == View.GONE;
+                    full.setVisibility(expand ? View.VISIBLE : View.GONE);
+                    toggle.setText(AppLanguage.get(a, expand ? R.string.adv_collapse : R.string.adv_original));
+                });
+            }
+        }
         Runnable after = () -> {
             String own = AdvancedSettings.own(a, r.name, titleId);
-            s.value(own != null ? r.optionLabel(own) : "Auto" + (r.deflt.isEmpty() ? "" : ": " + r.deflt));
+            s.value(shown(a, r, own, titleId == null ? null : AdvancedSettings.own(a, r.name, null)));
             s.tag(a, own != null ? "Changed" : null, false);
         };
         Ui.sheet(a, r.developer() ? r.name : r.title(), box).setPositiveButton("Save", (x, w) -> {
             String v = t.getText().toString().trim();
             if (v.isEmpty()) AdvancedSettings.set(a, r.name, titleId, null);
             else if (r.accepts(v)) AdvancedSettings.set(a, r.name, titleId, v);
-            else android.widget.Toast.makeText(a, "Not a value this row takes", android.widget.Toast.LENGTH_SHORT).show();
+            else android.widget.Toast.makeText(a, AppLanguage.get(a, R.string.adv_invalid), android.widget.Toast.LENGTH_SHORT).show();
             after.run();
         }).setNeutralButton("Auto", (x, w) -> { AdvancedSettings.set(a, r.name, titleId, null); after.run(); }).setNegativeButton("Cancel", null).show();
     }

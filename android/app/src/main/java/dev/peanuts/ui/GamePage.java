@@ -1187,12 +1187,9 @@ public final class GamePage {
                     return f.scanned ? "Import pack, home screen shortcut" : "Pack, folders and shortcut";
                 case GameAreas.HELP:
                     return f.scanned ? "Build log and title ID" : "Share log, title ID and folders";
-                case GameAreas.ADVANCED: {   // Advanced switches' line says how many are set ("3 set"; none: "Search every switch; ...")
-                    String v = values.getOrDefault("Advanced switches", "");
-                    int i = 0;
-                    while (i < v.length() && Character.isDigit(v.charAt(i))) i++;
-                    String n = v.substring(0, i);
-                    return !n.isEmpty() && v.startsWith(n + " set") ? AppLanguage.get(a, n.equals("1") ? R.string.switch_set : R.string.switches_set, n) : "For testing. Every switch at Auto";
+                case GameAreas.ADVANCED: {
+                    int count = dev.nxnative.android.GamePagePort.advancedCount(a, f.titleId);
+                    return count > 0 ? AppLanguage.get(a, count == 1 ? R.string.switch_set : R.string.switches_set, String.valueOf(count)) : "For testing. Every switch at Auto";
                 }
                 default:
                     return null;

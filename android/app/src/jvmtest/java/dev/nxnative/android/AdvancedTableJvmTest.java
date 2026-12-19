@@ -49,6 +49,28 @@ public final class AdvancedTableJvmTest {
 
         check(AdvancedTable.redact("DM_ROMFS", "/data/x").equals("<path>") && AdvancedTable.redact("DM_TEMP_DIR", "x").equals("<path>") && AdvancedTable.redact("DM_A", "3").equals("3"), "redact");
         try { AdvancedTable.parse("a\tb\n"); check(false, "a header without name and tier is refused"); } catch (IllegalArgumentException e) { /* expected */ }
+        String labels = Files.readString(Paths.get(a[2]));
+        List<AdvancedTable.Row> localized = AdvancedTable.parse(Files.readString(Paths.get(a[0])));
+        AdvancedTable.localize(localized, labels, true);
+        for (AdvancedTable.Row r : localized) {
+            if (!r.shown()) continue;
+            AdvancedTable.Row original = AdvancedTable.find(rows, r.name);
+            check(!r.areaTitle.isEmpty(), r.name + " missing area");
+            check(r.developer() ? !r.summary.isEmpty() && r.title().equals(r.name) : !r.title().equals(original.title()), r.name + " missing label");
+            check(r.choices.equals(original.choices) && r.editable() == original.editable(), r.name + " changed values");
+            if (original.deflt.matches("[0-9]+( fps)?")) check(original.deflt.equals(r.deflt), r.name + " numeric default");
+            else if (!original.deflt.isEmpty()) check(!original.deflt.equals(r.deflt), r.name + " default");
+            if (!original.tryIf.isEmpty()) check(!original.tryIf.equals(r.tryIf), r.name + " hint");
+            if (original.experimental()) check(!original.warn.equals(r.warn) && r.experimental(), r.name + " warning");
+            for (String[] option : original.options()) {
+                check(r.accepts(option[1]) && !r.optionLabel(option[1]).equals(option[0]), r.name + " option " + option[1]);
+            }
+        }
+        for (String term : new String[] {"纹理缓存上限", "Texture cache limit", "DM_VK_IMG_LIMIT_MB"})
+            check(AdvancedTable.visible(localized, null, false, term).contains(AdvancedTable.find(localized, n.name)), term);
+        check(!AdvancedTable.visible(localized, null, true, "锐化强度").isEmpty(), "developer search");
+        AdvancedTable.localize(rows, labels, false);
+        check(n.title().equals("Texture cache limit") && AdvancedTable.visible(rows, null, false, "纹理缓存上限").contains(n), "English display");
         System.out.println(bad == 0 ? "ok" : bad + " failures");
         if (bad != 0) System.exit(1);
     }

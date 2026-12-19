@@ -12,6 +12,11 @@ public final class BuildTextJvmTest {
     public static void main(String[] args) {
         BuildText.Strings zh = (id, values) -> String.format(Locale.SIMPLIFIED_CHINESE, R.ZH[id], values);
         BuildText cn = new BuildText(zh);
+        check("工作文件目录：Demo 100%/测试-work\n转译包目录：Demo: Pack folder: A",
+                PackDetails.translate("Working files: Demo 100%/测试-work\nPack folder: Demo: Pack folder: A", zh::get));
+        check("复制详情", zh.get(R.string.pack_copy));
+        String stopped = zh.get(R.string.dialog_pack_failure, zh.get(R.string.pack_stop, "Demo 100%"));
+        if (!stopped.contains("《Demo 100%》上次转译中断") || !stopped.endsWith("未更改任何文件。")) throw new AssertionError(stopped);
         BuildText en = new BuildText((id, values) -> String.format(Locale.ENGLISH, R.EN[id], values));
         check("游戏本体 v1", zh.get(R.string.bt_base, "v1"));
         check("约需 7.9 GB，当前可用 49.4 GB。", cn.space(8090L << 20, 50600L << 20));

@@ -43,7 +43,8 @@ class Table(unittest.TestCase):
     def test_table_on_the_jvm(self):
         with tempfile.TemporaryDirectory(prefix='advanced_') as t:
             subprocess.run(['javac', '-Xlint:all', '-Werror', '-encoding', 'UTF-8', '-d', t, str(JAVA / 'AdvancedTable.java'), str(TEST)], check=True, capture_output=True, text=True)
-            r = subprocess.run(['java', '-cp', t, 'dev.nxnative.android.AdvancedTableJvmTest', str(REPO / 'peanuts-docs/reference/advanced_settings.tsv'), str(REPO / 'peanuts-docs/reference/env_switches.tsv')],
+            r = subprocess.run(['java', '-cp', t, 'dev.nxnative.android.AdvancedTableJvmTest', str(REPO / 'peanuts-docs/reference/advanced_settings.tsv'), str(REPO / 'peanuts-docs/reference/env_switches.tsv'),
+                                str(REPO / 'android/app/src/main/assets/advanced/zh-CN.tsv')],
                                capture_output=True, text=True)
             self.assertEqual(r.stdout.strip(), 'ok', r.stdout + r.stderr)
 

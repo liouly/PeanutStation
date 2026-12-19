@@ -14,6 +14,7 @@ import java.io.File;
  * ({@link #openBuild}) with the areas it can have before its first build (Build, Files, Help) and none of upstream's rows.
  */
 public final class GamePagePort {
+    public static int advancedCount(android.content.Context c, String titleId) { return AdvancedSettings.count(c, titleId); }
     private GamePagePort() {}
 
     private static boolean harvesting;   // upstream's page is being built off the page for its rows: the hooks stand aside

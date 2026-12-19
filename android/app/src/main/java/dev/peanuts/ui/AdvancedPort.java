@@ -33,7 +33,7 @@ final class AdvancedPort {
     static List<Hit> find(Context c, String query) {
         if (SettingsSearch.words(query).length == 0) return Collections.emptyList();
         try {
-            Method table = Class.forName(P + "AdvancedSettings").getDeclaredMethod("table", Context.class);
+            Method table = Class.forName(P + "AdvancedSettings").getDeclaredMethod("displayTable", Context.class);
             table.setAccessible(true);
             Method visible = Class.forName(P + "AdvancedTable").getDeclaredMethod("visible", List.class, String.class, boolean.class, String.class);
             visible.setAccessible(true);

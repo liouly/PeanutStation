@@ -204,10 +204,10 @@ public final class PUi {
             text.setTextIsSelectable(true);
             text.setVisibility(GONE);
             addView(text, fill());
-            copy = button(c, "Copy details", Kind.QUIET, v -> {
+            copy = button(c, dev.peanuts.ui.AppLanguage.get(c, R.string.pack_copy), Kind.QUIET, v -> {
                 android.content.ClipboardManager cm = c.getSystemService(android.content.ClipboardManager.class);
                 if (cm != null) cm.setPrimaryClip(android.content.ClipData.newPlainText("Peanuts Native details", text.getText()));   // PEANUTS: rebrand
-                android.widget.Toast.makeText(c, "Details copied", android.widget.Toast.LENGTH_SHORT).show();
+                android.widget.Toast.makeText(c, dev.peanuts.ui.AppLanguage.get(c, R.string.pack_copied), android.widget.Toast.LENGTH_SHORT).show();
             });
             copy.setPadding(dp(c, 4), 0, dp(c, 4), 0);
             copy.setVisibility(GONE);
@@ -221,7 +221,7 @@ public final class PUi {
             text.setVisibility(on ? VISIBLE : GONE);
             copy.setVisibility(on ? VISIBLE : GONE);
             toggle.setText(on ? "Hide details" : "Details");
-            toggle.setContentDescription(on ? "Hide details" : "Show details");
+            toggle.setContentDescription(dev.peanuts.ui.AppLanguage.get(getContext(), on ? R.string.ui_hide_details : R.string.ui_show_details));
         }
 
         /** The details to show (the view hides when there are none); an open view stays open */

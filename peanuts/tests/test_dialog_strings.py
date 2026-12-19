@@ -31,7 +31,8 @@ class DialogStringsTest(unittest.TestCase):
                  ('BuildHistory', 'BuildListener', 'BuildPercent', 'BuildTime', 'SpaceEstimate')]
         with tempfile.TemporaryDirectory() as d:
             subprocess.run(['javac', '-encoding', 'UTF-8', '-d', d, resource_source(d), *files,
-                            src / 'ui/BuildText.java', RES.parents[1] / 'jvmtest/java/dev/peanuts/ui/BuildTextJvmTest.java'], check=True)
+                            src / 'ui/BuildText.java', src / 'ui/PackDetails.java',
+                            RES.parents[1] / 'jvmtest/java/dev/peanuts/ui/BuildTextJvmTest.java'], check=True)
             subprocess.run(['java', '-cp', d, 'dev.peanuts.ui.BuildTextJvmTest'], check=True)
 
     def test_build_page_literals(self):
@@ -59,7 +60,7 @@ class DialogStringsTest(unittest.TestCase):
             resource_source(directory)
         en, zh = catalog('values'), catalog('values-zh-rCN')
         for key in en:
-            if key.startswith(('dialog_', 'dlg_', 'game_way_', 'bt_')):
+            if key.startswith(('dialog_', 'dlg_', 'game_way_', 'bt_', 'adv_', 'pack_')):
                 if re.search('[a-zA-Z]', re.sub(r'%[1-9]\d*\$[ds]', '', en[key])):
                     self.assertRegex(zh[key], r'[\u4e00-\u9fff]', key)
                 for text in (en[key], zh[key]):

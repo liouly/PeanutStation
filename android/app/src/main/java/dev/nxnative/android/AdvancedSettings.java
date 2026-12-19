@@ -33,6 +33,22 @@ final class AdvancedSettings {
         return cache;
     }
 
+    private static List<AdvancedTable.Row> display;
+    private static boolean displayChinese;
+
+    static synchronized List<AdvancedTable.Row> displayTable(Context c) {
+        boolean zh = dev.peanuts.ui.AppLanguage.chinese(c);
+        if (display != null && displayChinese == zh) return display;
+        try (InputStream rows = c.getAssets().open(AdvancedTable.ASSET);
+             InputStream labels = c.getAssets().open("advanced/zh-CN.tsv")) {
+            List<AdvancedTable.Row> result = AdvancedTable.parse(new String(Streams.readAll(rows), StandardCharsets.UTF_8));
+            AdvancedTable.localize(result, new String(Streams.readAll(labels), StandardCharsets.UTF_8), zh);
+            displayChinese = zh;
+            display = result;
+            return display;
+        } catch (IOException | IllegalArgumentException e) { return table(c); }
+    }
+
     private static Map<String, String> meanings;
 
     /** What a switch does, from peanuts-docs/reference/env_switches.tsv (assets/advanced/), for the developer rows; null when unknown */

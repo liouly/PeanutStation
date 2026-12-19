@@ -1,0 +1,590 @@
+# name	label_or_developer_summary	default	try_if	warn	choice_labels
+Graphics	图形
+Performance	性能
+Memory	内存
+Input	输入
+Audio	音频
+Packing	转译打包
+Game	游戏
+Diagnostics	诊断
+DM_FPS_LIMIT	帧率上限
+DM_FPS_TARGET	帧率上限
+DM_LANG	游戏语言
+DM_LSFG_MIN_FPS	插帧最低帧率	30 fps	游戏低帧率时插帧画面异常，可提高此值。设为 0 时始终插帧。
+DM_MEM_FILEBACK	节省内存
+DM_MOTION_SENS	体感灵敏度
+DM_NVN_GPU_TS	GPU 计时
+DM_RUMBLE	振动
+DM_VK_CLASSIC_RP	传统渲染通道
+DM_VK_DRIVER	GPU 驱动
+DM_VK_IMG_LIMIT_MB	纹理缓存上限	根据可用内存估算	游戏因内存不足被系统关闭时可降低上限，纹理反复加载时可提高上限。	上限过高可能导致 Android 关闭游戏。
+DM_VK_IMG_PSI	内存压力保护	开启，Android 因内存压力出现停顿时缩小纹理缓存	内存充足但纹理反复加载并引起卡顿时，可关闭此项恢复旧版行为。
+DM_VK_INSTANCE	实例化绘制
+DM_VK_MESH_PREPASS_SKIP	网格预处理兼容修正	仅在 Qualcomm 驱动启用网格着色器时开启	使用 Qualcomm 驱动时，若模型出现尖刺或闪烁，可尝试此项。
+DM_VK_PSO_ASYNC	后台管线编译
+DM_VK_TEX_SOFT	降低纹理精度	由游戏配置决定	游戏内存不足时，可去掉大型纹理最精细的一层。	纹理会略微模糊，尚未在所有游戏上测试。
+DM_VK_TEX_SOFT_LEVELS	降低纹理精度的层数	1 层	降低纹理精度后内存仍不足时，可增加层数来节省更多内存。	层数越多，纹理越模糊。	1 层;2 层;3 层
+DM_VK_VEGETATION	完整植被
+DMSH_VK_BATCH	每次调用转译器处理的着色器数量，默认 64
+DMSH_VK_DELTA_FROM	增量更新可复用的旧着色器库，用冒号分隔路径
+DMSH_VK_KEEP	设为 0 时，写入着色器库后删除结果目录
+DMSH_VK_LOOSE	设为 1 时额外输出独立 SPIR-V 模块
+DMSH_VK_PROCS	转译工作解释器数量，默认 1
+DMSH_VK_PROGRESS	输出 JSON 转译进度的文件
+DMSH_VK_RAW	设为 1 时不使用 zstd 压缩，不支持增量更新
+DMSH_VK_REQUIRE_ALL	设为 1 时要求所有未排除的着色器成功生成
+DMSH_VK_RESULTS	各着色器的转译结果目录
+DMSH_VK_SPVN	选择 SPIR-V 后处理库，0 使用 Python 实现
+DMSH_VK_WORKER	着色器转译工作进程的启动命令
+DMSH_VK_WORKERS	着色器转译工作进程数量
+DMSH_VK_XLATE_J	并行调用转译器的数量
+DMSH_VK_ZSTD_LEVEL	Vulkan 着色器库的 zstd 压缩级别，默认 19
+DM_ALIAS_WINDOWS	按指定窗口大小统计别名内存区域，每 30 秒记录一次
+DM_ALLOC_BIG_ALIGN	设为 0 时保留 SDK 的内存分配对齐方式
+DM_AOC_OWNED	设为 0 时向游戏报告没有 DLC
+DM_APP_POOL_MB	游戏可见的内存总量，单位 MiB
+DM_ASPECT_PLAN	与当前游戏版本匹配的画面宽高比配置
+DM_AUDIO_CLOCK	音频时钟模式，own 或 frames	游戏配置指定 audio_clock 为 own 时使用 own，否则使用 frames
+DM_AUDIO_DUMP	将原始 PCM 音频写入指定文件
+DM_AUDIO_FEED	控制 Android 音频输出环形缓冲区，0 关、1 开
+DM_AUDIO_STALL_MS	音频渲染停滞的检测阈值，单位 ms
+DM_AUDREN_TRACE	记录 CPU 音频渲染器每次更新的帧数
+DM_AUDREN_WAIT	控制音频渲染器无新帧时的等待行为，默认 1
+DM_AV1_DAV1D	设为 1 时强制使用 dav1d 软件解码 AV1
+DM_AV1_MC_FAIL	模拟 Android 硬件 AV1 解码器故障，默认关闭
+DM_AVC_LOW_LATENCY	覆盖 AVC 低延迟解码配置，重启生效
+DM_AVC_REORDER_AUTO	设为 0 时禁用 AVC 自动重排上限
+DM_BUILD_COMMIT	启动日志中显示的构建提交号
+DM_CHEATS	Atmosphère 金手指文件所在目录
+DM_CHEATS_ANY_BUILD	设为 1 时允许载入其他版本的唯一金手指文件，可能不兼容
+DM_CHEATS_DEBUG	记录金手指写入和文件选择信息
+DM_CHEATS_ON	启动时额外启用的金手指名称，用逗号分隔
+DM_CODEC_STATS	设为 1 时每 5 秒记录视频解码统计
+DM_CODEC_THREAD	视频解码线程模式，默认开启，重启生效
+DM_COOP	联机模式，可选 auto、join 或 host
+DM_COOP_JOIN	自动联机时加入的 IPv4 地址，可附端口
+DM_COOP_ROOM	互联网联机的 16 位房间码
+DM_COOP_TCP	设为 1 时通过 TCP 传输联机数据
+DM_CORE_LOCK_SECS	启动后保持核心锁定的秒数，默认 20，0 表示一直锁定
+DM_CORE_PREEMPT	覆盖游戏的核心抢占策略，可选 0、1 或 lock
+DM_CRA_LIB	指定 libcra 库路径
+DM_DAV1D_FRAME_DELAY	dav1d 解码 AV1 的最大帧延迟，默认 0
+DM_DAV1D_THREADS	dav1d 解码 AV1 的线程数
+DM_DBFZ_ASPECT	DBFZ 画面宽高比，支持宽:高或比值
+DM_DBFZ_AXIS	DBFZ 相机宽高比约束轴，取值 0、1 或 2
+DM_DBFZ_CAM_LOG	记录接下来指定次数的 DBFZ 相机参数
+DM_DBFZ_COVER	DBFZ 角色选择画面的缩放比例
+DM_DBFZ_CS_BACK	DBFZ 角色选择相机的固定移动距离
+DM_DBFZ_CS_D1	DBFZ 角色选择画面的角色深度
+DM_DBFZ_CS_D2	DBFZ 角色选择画面的背景深度
+DM_DBFZ_CS_SHIFT	DBFZ 角色选择画面的垂直偏移，单位 NDC
+DM_DBFZ_HEIGHT	DBFZ 底座模式下的渲染高度，单位为行
+DM_DBFZ_UI	DBFZ 全屏 16:9 界面的适配方式
+DM_DBFZ_UI_LOG	记录指定数量的 DBFZ Slate 元素布局
+DM_DBFZ_UI_VS	额外的 DBFZ 界面顶点着色器标识，用逗号分隔
+DM_DBFZ_VSCAM	设为 0 时保留 DBFZ 对战画面的 16:9 构图
+DM_DBG	将游戏调试输出写入标准错误流
+DM_DETCLOCK	每帧推进的固定游戏时钟步长，单位 ns
+DM_DETCLOCK_PACE	设为 1 时每帧实际耗时至少为一个固定时钟步长
+DM_DEVTOOLS	设为 1 时在 Android 启动开发工具线程
+DM_DIRTY_BLOCK_AT	启用分块写保护的区域数量阈值，默认 8192
+DM_DIRTY_BLOCK_KB	写保护块大小，Android 默认 64 KiB
+DM_DIRTY_FAULT_RUN_KB	写入异常时连续处理的范围，Android 默认 128 KiB
+DM_DIRTY_FAULT_SITES	按指定毫秒间隔记录高频写入异常位置，0 关闭
+DM_DRS	Donkey Kong Bananza 动态分辨率范围，填写最小和最大百分比
+DM_DRS_FLOOR_ROWS	游戏配置中的动态分辨率下限
+DM_DYNAMIC_RESOLUTION	设为 1 时允许 NieR:Automata 1.0.3 在 70% 到 100% 间动态调整分辨率
+DM_EOS_STANDIN	控制 Epic Online Services 的离线替代实现
+DM_FASTBOOT	设为 1 时应用游戏配置中尚未设置的快速启动选项
+DM_FD_LOG	按指定秒数记录文件描述符数量和类型
+DM_FIXED_TIME	固定游戏时间和时区，时间以秒为单位
+DM_FONT_DIR	共享字体替代文件目录
+DM_FORCE_STRICT	设为 1 时遇到未被引用的强制挂钩条目会停止加载
+DM_FPS	将显示与帧节奏目标固定在 30 或 60 FPS
+DM_FPSLOCKER	与游戏版本匹配的 FPSLocker 内存配置
+DM_FPSLOCKER_INTERVAL	设为 1 时统一使用 FPSLocker 的 NVN 间隔 1
+DM_FPSLOCKER_OWNED	设为 1 时恢复旧版帧率指令并停用 FPSLocker 写入
+DM_FPSLOCKER_PLAN	与游戏版本匹配的 FPSLocker 代码配置
+DM_FPS_DECOUPLE	设为 0 时关闭启动时的帧率解耦
+DM_FPS_HOLD	使用 on 或 off 覆盖游戏的延迟帧保持策略
+DM_FPS_HOLD60	设为 1 时每帧保持完整的固定时间步
+DM_FPS_LOCK_ROWS	游戏配置中的引擎帧率限制
+DM_FS	记录文件打开、路径异常和读取统计
+DM_FSLOG	将每次文件读取信息写入 TSV 文件
+DM_FSLOG_HASH	在文件读取日志中追加 FNV-1a 64 位哈希
+DM_GAME	按游戏编号选择配置
+DM_GAMES_DIR	额外游戏配置目录，用冒号分隔
+DM_GAMES_FIRST	设为 1 时优先搜索额外的游戏配置目录
+DM_GAME_ARGS_ADD	附加给游戏的命令行参数，用空格分隔
+DM_GAME_ENV	游戏可见的环境变量，使用空格分隔的 KEY=VALUE
+DM_GLSLC_CAPTURE	保存运行时 GLSLC 编译结果的目录
+DM_GL_CAPTURE	保存游戏编译的 GL 着色器源码的目录
+DM_GRAPHICS_SCALE	游戏可见的 Switch 2 图形缩放级别
+DM_GUEST_BASE	Android 游戏地址空间的起始地址，使用十六进制
+DM_GUEST_SPAWN_TEST	设为 1 时在 nnMain 前执行游戏线程自检
+DM_HITCH_DUMP	长时间未显示新帧时采集诊断信息，单位 ms
+DM_HLECOUNT	退出时写入 HLE 调用次数统计的 TSV 文件
+DM_HLECOUNT_AT	额外输出 HLE 统计的时间点，单位秒，用逗号分隔
+DM_IMPORTS	记录加载器绑定到宿主函数的导入项
+DM_KBD	系统键盘自动确认并返回的文本
+DM_KEYS	按时间或帧序号回放的输入脚本
+DM_LOADHASH	设为 1 时记录各模块与地址无关的 SHA-256
+DM_LONGFRAME	长帧日志，设为 0 关闭
+DM_LONGFRAME_THREADS	Android 长帧线程采样间隔，默认 250 ms，0 关闭
+DM_LSFG	Lossless Scaling 插帧开关，默认关闭
+DM_LSFG_DLL	Lossless.dll 文件路径，重启生效
+DM_LSFG_DUMP	保存接下来指定数量的游戏帧用于插帧分析
+DM_LSFG_FLOW	插帧运动估计的分辨率百分比，默认 75
+DM_LSFG_GEN_PREWAIT	控制生成帧的预等待，默认开启
+DM_LSFG_MULT	插帧倍率，默认 2
+DM_LSFG_TARGET	插帧目标帧率，单位 FPS，默认 0
+DM_MARK_DRAWS	达到绘制次数条件时记录帧标记
+DM_MARK_KEYS_STOP	设为 1 时命中绘制标记后停止剩余输入脚本
+DM_MEASURE_LOCK	回归测试使用的测量锁文件
+DM_MEM_FILEBACK_KINDS	文件支持的内存类型，可选 shader 或 shader,texture
+DM_MEM_FILEBACK_RAM_GB	启用文件后备内存的 RAM 阈值，默认 9 GiB
+DM_MEM_MAP_LIMIT	内存映射限制模式，可选 0、1 或 2
+DM_MII_DB	当前玩家的 Mii 数据库文件
+DM_MII_MODEL	Mii 模型资源目录
+DM_MODULE_ARENA	控制模块的地址空间分配方式
+DM_MOD_INIT_ARRAY	设为 1 时为特定模块调用 init_array 初始化入口
+DM_MOTION	设为 0 时忽略实时体感输入
+DM_MOTION_ACC_SIGN	设为 -1 时反转 GameController 加速度方向
+DM_MOTION_AXES	手柄体感轴映射，例如 x,-z,y
+DM_MOTION_LOG	设为 1 时每秒记录玩家 1 的体感采样
+DM_MOVIE_RGBA_NEON	视频 RGBA 转换的 NEON 优化，0 使用标量实现
+DM_MOVIE_SKIP	跳过视频播放的规则，默认正常播放
+DM_MOVIE_TRACE	记录视频解码调用和线程信息
+DM_NRO	设为 0 时禁用 NRO 模块加载
+DM_NRO_COLLECT_J	NRO 扫描并行度，1 使用当前进程
+DM_NRO_DIR	供着色器分析和加载使用的 NRO 目录
+DM_NSP_ROMFS	挂载 RomFS 所用的游戏本体及更新目录
+DM_NUP_CACHE_MB	已关闭的 .nup 解压文件缓存大小，单位 MB
+DM_NUP_DISK_MB	.nup 解压磁盘缓存阈值，默认 64 MB，0 关闭
+DM_NUP_FD	读取 .nup 所用的文件描述符和路径
+DM_NVN_API	覆盖 NVN API 版本，格式为主版本.次版本
+DM_NVN_CBLOG	记录 NVN 命令缓冲区新增的命令内存
+DM_NVN_CMDSTAT	每 300 帧记录 NVN 命令录制统计
+DM_NVN_FRAMES	逐帧输出前 N 帧的 NVN 调用表
+DM_NVN_LOG	记录 NVN 对象创建过程
+DM_NVN_POOLS	按内存池统计资源占用和标志
+DM_NVN_PROF	启用 NVN 函数耗时统计
+DM_NVN_PROGTRACE	按顶点着色器标识追踪 ProgramSetShaders 调用
+DM_NVN_REPORT_VALUE_TS	控制 NVN 数值报告的时间戳
+DM_NVN_SHDUMP	保存着色器映射表中缺失程序的目录
+DM_NVN_SHDUMP_DIR	供着色器分析工具读取的 NVN 程序目录
+DM_NVN_SHOT	指定截图帧序号和交换链纹理保存路径
+DM_NVN_TEXINFO	按宽度和高度记录匹配纹理的存储及描述信息
+DM_NVN_TEXPOOL_RANGE	NVN 纹理池跟踪范围，按条目计，0 关闭
+DM_NVN_TSV	每帧 NVN 调用和耗时统计的 TSV 路径
+DM_NVN_TSV_CALLS	设为 0 时 TSV 只记录耗时
+DM_NVN_VLOG	记录每个新建 NVN 内存池的详细信息
+DM_NX_KEYS	本机密钥文件路径
+DM_OE_SCRIPT	按时间模拟小程序状态变化的脚本
+DM_OODLE_JOB	使用游戏内 Oodle 解码器的任务文件
+DM_OODLE_OOZ_LIB	Oodle 解码库路径
+DM_OODLE_SERVE	控制 Oodle 解码请求服务
+DM_OPMODE	游戏运行模式，0 为掌机，1 为主机
+DM_OPTION_PATCHES	重启生效的版本专属选项配置
+DM_OPUS_DUMP	保存硬件 Opus 解码结果的文件
+DM_OPUS_SDK	控制硬件 Opus 解码器是否使用 SDK 实现
+DM_OVERLAY	显示游戏叠加层，0 隐藏、1 显示
+DM_PACKER_COMMIT	转译工具记录的打包器提交号
+DM_PAD_ANTI_DEADZONE	手柄摇杆径向反死区，默认 0
+DM_PAD_DEADZONE	手柄摇杆径向死区，默认 0.1
+DM_PAD_LABELLED	按键映射依据，1 按标签、0 按位置
+DM_PAD_MAP	手柄按键重映射，重启生效
+DM_PAD_MOTION	设为 0 时禁用手柄内置陀螺仪和加速度计
+DM_PATCH_FRONT	模块前置补丁区的大小，单位字节
+DM_PATCH_VARIANT	启动时选用的补丁变体
+DM_PRESENT_HZ	画面呈现的节奏频率，默认 60 Hz
+DM_PRESENT_INTERVAL	画面呈现间隔，display 跟随显示刷新节奏
+DM_PROBE_DUMP	首次命中探针时的诊断数据输出配置
+DM_PROBE_EVERY	探针命中记录的采样间隔
+DM_PROBE_HEAP	诊断探针的堆布局信息
+DM_PROBE_HEAPFRAME	探针遍历堆时使用的虚表偏移
+DM_PROBE_HEAPNAME	按名称筛选探针的堆遍历结果
+DM_PROBE_LIMIT	每个探针的命中输出数量上限
+DM_PROBE_LIVE	运行时探针位置和筛选条件
+DM_PROBE_POLL	探针轮询的地址与长度
+DM_PROBE_WATCH	监视写入的地址与长度
+DM_PROFILE_MANIFEST	通用宿主的游戏配置清单文件
+DM_PROFILE_PAIRS	通用宿主的着色器配对文件
+DM_PROFILE_PATH	通用宿主读取的 profile.bin 文件
+DM_PROFILE_PROGRAMS	通用宿主的程序列表文件
+DM_PROFILE_SEED	通用宿主的配置种子文件
+DM_PROGRAM_ID	宿主报告的程序 ID，使用十六进制
+DM_PSO_PAIRS	预构建时使用的第二张着色器配对表
+DM_PSO_PREBUILD_DEPTH	PSO 预构建的深度模式
+DM_QOS_EDGES	映射到 QoS 等级的两个线程优先级分界值
+DM_QOS_MAP	设为 1 时将游戏线程优先级映射到 QoS 等级
+DM_REC	录制玩家 1 实际输入的文件
+DM_REGIONS	输出 SDK 地址区域表的文件
+DM_RENDER_COND	覆盖游戏的条件渲染配置，重启生效
+DM_RENDER_SCALE	固定游戏 3D 渲染比例，范围 0.5 到 1.0
+DM_RESOURCE_MARKER	RomFS 中标识资源的文件
+DM_RESOURCE_ROMFS	构建时使用的 RomFS 目录
+DM_RES_SCALE	Android 渲染分辨率缩放倍率
+DM_RES_SCALE_POT	分辨率缩放时处理尺寸为 2 的幂的资源
+DM_REWRITE_J	每个模块用于代码重写的工作进程数
+DM_REWRITE_NATIVE	选择自旋等待分析库
+DM_ROMFS_OVERLAY	RomFS 优先读取的覆盖目录，用冒号分隔
+DM_ROMFS_SUBST	指定替代 RomFS 文件的路径映射
+DM_ROMFS_ZSTD_CHECK	设为 0 时关闭 RomFS 的 zstd 帧检查
+DM_ROOT	宿主和工具使用的工作根目录
+DM_RT	控制获取窗口的线程是否使用实时调度
+DM_RT_COMP	画面呈现线程的计算时间预算，单位 ms
+DM_RT_VALUES	记录辅助屏模块发布的整数值
+DM_RUMBLE_GAIN	振动强度倍率，范围 0 到 3，默认 1
+DM_RUMBLE_LOG	记录游戏振动请求
+DM_SAVE_DUMP_AFTER	按指定秒数输出存档期间各线程的等待信息
+DM_SAVE_WATCH	存档操作监测时限，单位秒，0 关闭
+DM_SF_TRACE	记录游戏的 HIPC 客户端请求
+DM_SHARED_FONT	常规共享字体文件
+DM_SHARED_FONT_EXT	Nintendo 扩展字符的共享字体文件
+DM_SLOWFRAME	输出每帧各阶段耗时
+DM_SPARSE3D_STD	控制 SPARSE 3D 纹理的内存布局
+DM_SPIN	等待循环的处理策略，用逗号分隔
+DM_SPIN_LIST	列出代码重写时发现的轮询循环
+DM_SPLIT_DIFF_DIR	保留着色器拆分差异表的目录
+DM_SPLIT_DIRECT	控制着色器拆分时的直接读取
+DM_SPLIT_FILES	保存拆分阶段访问的 RomFS 文件列表
+DM_SPLIT_LARGE	按大文件处理的大小阈值，单位字节
+DM_SPLIT_SELECTED	只拆分配置选中的着色器
+DM_SPLIT_SPILL	拆分时转存到磁盘的阈值，默认 32 MiB
+DM_SPLIT_TARGETED	控制按目标进行着色器扫描
+DM_SPLIT_WORKER	着色器拆分工作进程的启动命令
+DM_STALL_DUMP	画面停滞多少秒后输出诊断信息
+DM_SVC	记录内存相关 SVC 调用
+DM_SWKBD_INLINE_DELAY	内联键盘出现前的 Calc 等待次数
+DM_SYMCHECK	校验模块符号查找结果
+DM_TEAM_ID	Xcode 游戏工程的 Apple 团队 ID
+DM_TEST_CRASH	模拟游戏进程崩溃，仅供测试
+DM_TEST_FS_FAIL	模拟存档写入失败，仅供测试
+DM_TEST_FS_FAILAT	模拟存档事务指定步骤失败，仅供测试
+DM_TEST_KEYRACE	模拟线程键并发分配，仅供测试
+DM_TEST_KILL_AT	在指定存档步骤模拟进程退出，可能丢失进度
+DM_TEST_PRESENT_LAG	模拟画面呈现延迟，单位 ms
+DM_TEST_SWKBD_HOLD_MS	测试时保持系统键盘显示的时间，单位 ms
+DM_TEST_SWKBD_LAG_MS	模拟键盘提交延迟，单位 ms
+DM_THR	记录线程 SVC 调用，排除 SleepThread
+DM_TIME	设置游戏内日期和时间
+DM_TIME_OFFSET	游戏时钟相对系统时间的偏移秒数
+DM_TOUCH_LOG	记录触摸屏输入
+DM_UE_FREE_CHECK	记录 UE 内存块释放或移动的异常情况
+DM_UE_HOST	UE 解码工作进程的宿主命令
+DM_UE_HOST_LIB	UE 解码所用的游戏宿主库
+DM_UE_MODULES	UE 解码所用的已转译模块目录
+DM_UE_SHADERS	Unreal 着色器代码存档目录
+DM_USER	启动游戏时使用的用户 UID
+DM_USERS	主机用户列表，使用 UID 和名称配对
+DM_USER_IMAGES	用户头像目录，按 UID 命名 JPEG 文件
+DM_VK_ADPF	Android ADPF 性能提示会话开关
+DM_VK_ADPF_GPU	ADPF 耗时报告是否包含 GPU 时间
+DM_VK_ADPF_PIPELINE	控制 ADPF 会话的管线模式
+DM_VK_ADPF_SPAN	调整 ADPF 工作时长的比例
+DM_VK_AFF_ALL	调整线程 CPU 亲和性掩码，0 不更改
+DM_VK_AFF_REPLAY	调整回放线程 CPU 亲和性掩码，0 不更改
+DM_VK_B2T_MIRROR	控制缓冲区到纹理复制的镜像处理
+DM_VK_BANDS	控制重新上传时的分带处理
+DM_VK_BAR_KEEP	控制渲染通道内屏障的保留策略
+DM_VK_BAR_NARROW	控制游戏内存屏障的作用范围
+DM_VK_BAR_SCOPED	控制按作用域处理屏障，默认开启
+DM_VK_BC_RT	控制块压缩纹理作为渲染目标时的处理
+DM_VK_BIGIMG_MB	记录大型图像的阈值，默认 64 MiB
+DM_VK_BIND_LOG	按十六进制着色器标识记录资源绑定
+DM_VK_BIND_LOG_N	限制资源绑定日志条数，默认 12
+DM_VK_BISECT	按着色阶段、掩码和值二分排查绘制问题
+DM_VK_BLEND_COPY	控制混合时的附件复制策略
+DM_VK_CHUNK	命令分块提交的数量阈值
+DM_VK_CHUNK_PASS	按渲染通道分块提交的阈值，默认 150
+DM_VK_COALESCE_PCT	触发映射合并的 vm.max_map_count 百分比
+DM_VK_COMPILE_TRACE	记录驱动编译过程，重启生效
+DM_VK_CRT	选择 CRT 画面效果，0 关闭
+DM_VK_CRT_LINES	CRT 扫描线数量，0 使用效果默认值
+DM_VK_CS_ASYNC	控制计算管线的异步处理
+DM_VK_CS_ASYNC_RETYPE	控制计算管线类型转换的异步处理
+DM_VK_CS_IMG_ALIAS	为只读计算存储图像创建别名副本
+DM_VK_CS_IMG_UBO	控制计算着色器图像的 UBO 处理
+DM_VK_CS_LANE	计算管线工作线程数，最多 2
+DM_VK_CS_WARM	计算着色器预热，Turnip 默认开启	Turnip 为 1，其他驱动为 0。设为 1 可强制开启
+DM_VK_CUBE_VIEW_FIX	立方体纹理视图兼容性修正
+DM_VK_DEFER_FREE	控制内存池的延迟释放
+DM_VK_DEPTH_FEEDBACK_SPLIT	深度反馈绘制时拆分渲染通道
+DM_VK_DEPTH_ONLY_BLEND	仅写深度的管线混合设置	仅在 512.800 之前的 Qualcomm 驱动上开启
+DM_VK_DESC_LOCK	控制更新 Vulkan 描述符时的加锁策略	仅在 512.800 之前的 Qualcomm 驱动上开启
+DM_VK_DEVICE_FAULT	控制 VK_EXT_device_fault 设备故障诊断
+DM_VK_DISPATCH_LOG	从下一帧开始记录计算调度
+DM_VK_DISPATCH_ORDER	每次计算调度后插入完整屏障
+DM_VK_DISPATCH_SKIP	指定跳过的计算调度序号范围
+DM_VK_DISPATCH_SKIP_KEY	按着色器标识跳过计算调度
+DM_VK_DISP_OBJ	按计算着色器标识选择调度对象，1 表示全部
+DM_VK_DLOOP_KEEP	控制循环绘制时是否保持渲染通道开启
+DM_VK_DLSS	选择 NVN2 的 DLSS 替代渲染方式
+DM_VK_DLSS_SHARP	DLSS 替代实现的锐化强度，范围 0 到 100
+DM_VK_DONE_LAST	控制完成线程等待最后一次提交的行为
+DM_VK_DRAW	控制绘制与计算调度，0 关闭、1 开启
+DM_VK_DRAW_SKIP_KEY	按着色器标识跳过绘制
+DM_VK_DRV_MEMO	缓存驱动数据段以减少重复处理
+DM_VK_DRV_STAMP	控制图形驱动数据的更新标记
+DM_VK_DS_PASS	控制渲染通道内的深度与模板设置
+DM_VK_DYN_FILTER	动态过滤策略，下次提交生效	默认开启，512.800 之前的 Qualcomm 驱动为 0（关闭）
+DM_VK_EAGER_TEX	控制纹理池条目的提前处理
+DM_VK_ENC	控制命令编码线程，下次提交生效
+DM_VK_ENC_BATCH	命令编码批次的大小，默认 4096 字节
+DM_VK_ENC_SPIN	编码线程的自旋等待时间，默认 200 微秒
+DM_VK_ENC_TAIL	编码尾部数据大小，默认 16384 字节
+DM_VK_EVENT_GATE	GPU 事件等待模式 2 的别名
+DM_VK_EVENT_LOG	记录前 N 次事件等待的挂起情况
+DM_VK_EVENT_WAIT	GPU 事件等待策略，重启生效
+DM_VK_FB_LOOP	控制 VK_EXT_attachment_feedback_loop_layout 的使用
+DM_VK_FD_ALIAS	控制通过文件描述符创建内存别名
+DM_VK_FG_REFRESH_CAP	限制插帧输出不超过屏幕刷新率
+DM_VK_FOUT_COMPS	控制片段着色器输出分量处理
+DM_VK_FRAME_RATE	是否向 Android 窗口报告游戏帧率
+DM_VK_FRAME_RATE_HOLD	窗口帧率保持时间，默认 5000 ms
+DM_VK_FSR	设为 1 时启用 FSR 画面放大
+DM_VK_FSR3_OUT	FSR 3.1 输出分辨率，格式为宽x高
+DM_VK_FSR3_SHARP	FSR 3.1 锐化强度，范围 0 到 1，默认 0.5
+DM_VK_FSR3_WAVE	FSR 3.1 的 Wave 运算开关	Turnip 为 1（四像素组交换），其他驱动为 0
+DM_VK_FSR_SHARP	FSR 的 RCAS 锐化参数，默认 0.25
+DM_VK_GAR_MEMO	缓存回放线程从 GPU 地址范围到缓冲区的映射，默认开启
+DM_VK_GATE_EVENT	GPU 事件等待模式 3 的别名
+DM_VK_GIVEBACK_ASYNC	控制已结束内存池的异步归还
+DM_VK_GMEM_BYPASS	GMEM 旁路开关，默认开启	开启
+DM_VK_GMEM_REACH	配合 DM_VK_SB_PEEK 设置内存访问范围，单位 MiB
+DM_VK_GPL	控制 Vulkan 图形管线库的使用
+DM_VK_GPL_GIVEUP	放弃使用图形管线库的失败次数阈值，默认 3
+DM_VK_GPL_OPT	控制管线库链接优化
+DM_VK_GPL_PROBE	诊断图形管线库首次创建失败的原因
+DM_VK_GPUPROF	每 N 帧采集一次 GPU 耗时，0 关闭
+DM_VK_GPUPROF_LIST	输出 GPU 分析明细
+DM_VK_GPUPROF_SPLIT	控制 GPU 耗时采样的分段粒度
+DM_VK_GPU_FLOOR	GPU 最低频率百分比，默认 100
+DM_VK_GPU_FLOOR_ADPF	控制 GPU 最低频率调节中的 ADPF 路径
+DM_VK_GPU_FLOOR_AUTO	GPU 最低频率自动调节模式
+DM_VK_GPU_FLOOR_HI	GPU 自动调节高阈值，默认 2 ms
+DM_VK_GPU_FLOOR_KGSL	控制 GPU 最低频率调节中的 KGSL 路径
+DM_VK_GPU_FLOOR_LO	GPU 自动调节低阈值，默认 5 ms
+DM_VK_GPU_FLOOR_LOG	记录 GPU 最低频率调整情况
+DM_VK_GPU_FLOOR_OVER	GPU 帧时间超出预算的容差，单位 ms
+DM_VK_GPU_FLOOR_PERIOD	GPU 调频目标周期，单位 ms
+DM_VK_GPU_FLOOR_VIA	GPU 调频方式，可选 auto、kgsl、adpf 或 off
+DM_VK_GSR2_CLARITY	GSR2 清晰度，范围 0 到 4，默认 2
+DM_VK_GSR2_OVR	按字段覆盖 GSR2 参数
+DM_VK_GSR2_TUNE	强制选择 GSR2 调优配置，范围 0 到 7
+DM_VK_GS_CLAIM	控制几何着色器的内存申请方式
+DM_VK_GS_FILL	控制几何着色器的填充策略	Qualcomm 驱动为 1，其他驱动为 0
+DM_VK_GUEST_FPCR	控制回放线程对游戏浮点控制寄存器的使用
+DM_VK_GW_SORT_KEEP	控制活跃图像排序结果的复用
+DM_VK_HANG_EXIT	GPU 卡死后是否退出游戏
+DM_VK_HANG_S	GPU 卡死判定时限，默认 6 秒，最小 0.5 秒
+DM_VK_HOOKDIR	libadrenotools 挂钩库所在目录
+DM_VK_I64_ADDR_LOWER	控制 64 位地址运算转换
+DM_VK_IMGMEM	控制新建图像的内存分配方式
+DM_VK_IMG_DEAD	控制不再使用的图像的回收策略
+DM_VK_IMG_DECL	控制图像格式声明处理	Qualcomm 驱动为 0，其他驱动为 1
+DM_VK_IMG_DECL_REMAKE	控制图像声明变化后的重建
+DM_VK_IMG_DUMP	按宽高和可选的 VkFormat 编号保存图像
+DM_VK_IMG_FAMILY	控制图像格式族的兼容处理	所有游戏为 1，设为 0 时每张图像独立分配内存
+DM_VK_IMG_FLOAT	浮点图像处理模式，可选 0、1 或 2
+DM_VK_IMG_GPU_ONCE	控制 GPU 图像的一次性处理
+DM_VK_IMG_RESERVE_MB	为图像缓存预留的 RAM，单位 MiB
+DM_VK_IMG_RETYPE	控制计算调度时的图像类型转换
+DM_VK_IMG_UPGRADE	绑定纹理时是否升级图像用途
+DM_VK_IR3_NOPREAMBLE	控制 IR3 的 preamble 优化，重启生效
+DM_VK_LC_GLOBAL	控制录制线程地址缓存的作用域
+DM_VK_LOG_FROM	从指定帧开始输出诊断日志
+DM_VK_LOG_LINES	诊断日志最大行数
+DM_VK_LRZ_TOUCH	控制 LRZ 处理模式，默认 0
+DM_VK_MAPS	内存映射管理模式，重启生效
+DM_VK_MAPS_BUDGET	内存映射预算占 vm.max_map_count 的百分比，默认 75
+DM_VK_MAPS_HIST	输出内存映射分布统计的百分比阈值，0 关闭
+DM_VK_MDI_GPU	控制 GPU 处理多次间接绘制的方式
+DM_VK_MEMLOG	内存日志触发阈值，默认 512 MiB，0 关闭
+DM_VK_MESH	控制原生网格着色器，重启生效	默认开启，Qualcomm 驱动关闭并通过计算着色器绘制网格
+DM_VK_MESH_EMU	网格着色器模拟开关，重启生效
+DM_VK_MESH_EMU_BAR	控制网格着色器模拟中的屏障处理
+DM_VK_MESH_EMU_MB	网格着色器模拟内存区大小上限，单位 MiB
+DM_VK_MESH_LOG	记录任务、网格与片段着色器的转换信息
+DM_VK_MESH_PREPASS_DEPTH	控制网格预处理兼容方案的深度处理
+DM_VK_MESH_PREPASS_SIDE	控制网格预处理兼容方案的副作用处理
+DM_VK_MESH_SCAN_ALWAYS	始终预扫描后续网格绘制
+DM_VK_NANSCAN	NaN 检测模式，需要推送描述符
+DM_VK_NANSCAN_DRAWS	NaN 检测的绘制序号范围
+DM_VK_NANSCAN_DUMP	指定 NaN 检测的图像输出格式和宽度
+DM_VK_NANSCAN_FS	指定 NaN 检测的片段着色器标识
+DM_VK_NANSCAN_SERIAL	指定 NaN 检测模式 2 的序号
+DM_VK_NANSCAN_STEP	NaN 检测步长，默认 64
+DM_VK_NDSR	选择 NDSR 画面放大方式
+DM_VK_NDSR_INPUT	NDSR 输入模式，可选 linear 或 sqrt
+DM_VK_NDSR_SHARP	NDSR 的 FSR 锐化参数，默认 0.25
+DM_VK_NO_FB_LOOP	禁用附件反馈循环，重启生效
+DM_VK_NO_OCCLUSION	设为 1 时禁用遮挡查询
+DM_VK_OCCLUSION	控制遮挡查询，设为 0 关闭
+DM_VK_ONE_LANE	控制单通道执行的子组策略	Qualcomm 驱动使用游戏配置中的单通道着色器，其他驱动不使用
+DM_VK_ONE_LANE_BASE	控制计算着色器的单通道基准策略
+DM_VK_OQ_SPLIT_PASS	遮挡查询后是否拆分深度渲染通道	0
+DM_VK_OQ_SYSMEM	控制 Turnip 遮挡查询使用系统内存渲染
+DM_VK_OVERLAY	控制 Vulkan 回放时的叠加层显示
+DM_VK_PACE_LOG	帧节奏日志间隔，默认 5000 ms
+DM_VK_PACE_PANEL	帧节奏时钟是否参考屏幕刷新周期
+DM_VK_PACE_PROF	帧节奏性能采样频率
+DM_VK_PARTLOG	记录内存分区信息
+DM_VK_PASS_CLEARS	控制渲染通道的清除操作
+DM_VK_PASS_KEEP	控制渲染通道的保留策略
+DM_VK_PCACHE	Vulkan 管线缓存文件路径
+DM_VK_PCACHE_KEEP	管线缓存保留百分比，默认 50
+DM_VK_PCACHE_SAVE_BIG_S	大型管线缓存的保存间隔，默认 150 秒，0 关闭
+DM_VK_PCACHE_SAVE_S	管线缓存保存间隔，默认 20 秒，最少 1 秒
+DM_VK_PEEK_DUMP	保存存储缓冲区检查结果的目录
+DM_VK_PICTURE_ASPECT	显示宽高比，格式为宽:高
+DM_VK_PICTURE_SIZE	画面大小百分比，范围 50 到 100
+DM_VK_PLACED	控制内存池使用指定地址映射
+DM_VK_PLACE_JOIN_MB	合并相邻内存映射的阈值，单位 MB
+DM_VK_PLACE_PART_MB	内存映射分块大小，默认 1024 MB，0 不分块
+DM_VK_PLACE_SHADER_POOLS	是否为着色器内存池使用指定地址映射
+DM_VK_POOL_FB	控制 GPU 对内存池的反馈处理
+DM_VK_POOL_SLOT_BIND	控制直接绑定纹理池条目的行为
+DM_VK_PREFAULT	控制映射内存页的预访问
+DM_VK_PRESENT_BY_STORAGE	控制按存储位置选择呈现图像
+DM_VK_PRESENT_DEADLINE	是否参考显示设备的呈现截止时间
+DM_VK_PRESENT_GATE_WAIT	画面呈现等待时限，单位 ms，0 关闭	Turnip 为 30 ms，其他驱动为 0（关闭）
+DM_VK_PRESENT_GRID	控制目标呈现时间与刷新周期的对齐
+DM_VK_PRESENT_NEAREST	设为 1 时使用最近邻缩放
+DM_VK_PRESENT_PREWAIT	控制画面呈现线程的预等待
+DM_VK_PRESENT_SGSR	设为 1 时使用 SGSR 放大画面
+DM_VK_PRESENT_TL_NO_PREWAIT	控制时间线模式下跳过呈现预等待的行为
+DM_VK_PRESENT_TRACE	记录画面呈现队列的进入和返回时间
+DM_VK_PRETRANSFORM	交换链预变换开关，更改后会重建交换链
+DM_VK_PREWARM	管线预热线程数，最多 4	默认 4 个线程，512.800 之前的 Qualcomm 驱动为 0（关闭）
+DM_VK_PREWARM_FILE	管线预热列表文件
+DM_VK_PREWARM_KEEP	预热列表写入时保留的条目数，默认 16384
+DM_VK_PREWARM_MAX	预热任务数量上限，默认 8192
+DM_VK_PREWARM_MEM_MB	预热内存阈值，默认 2048 MiB
+DM_VK_PREWARM_SEED	是否使用游戏配置中的预热种子
+DM_VK_PREWARM_WHY	输出预热原因的条目数，默认 64，0 关闭
+DM_VK_PROF	开启 Vulkan 回放性能统计
+DM_VK_PRUNE_MS	清理工作时间预算，单位 ms，0 一次完成
+DM_VK_PSO_LINK_NOW	控制绘制时的即时管线链接
+DM_VK_PSO_PARTS_DELTA	控制管线组件缓存的增量更新
+DM_VK_PSO_PARTS_KEEP_MB	着色器组件缓存保留大小，默认 640 MiB
+DM_VK_PSO_PREFETCH	管线状态预取开关
+DM_VK_PSO_PREP	启动前的管线准备步骤，默认开启
+DM_VK_PSO_PREP_COVER	控制管线准备阶段的覆盖范围
+DM_VK_PSO_PREP_DEPTH0	管线准备阶段的零深度模式
+DM_VK_PSO_PREP_GUARD	管线准备阶段的保护机制
+DM_VK_PSO_PREP_MIN_AVAIL_MB	准备管线所需的最小可用内存，默认 1024 MiB，0 不检查
+DM_VK_PSO_PREP_THREADS	管线准备线程数，范围 1 到 8，默认 4
+DM_VK_PSO_SLOTS	管线状态槽位数量	Turnip 为 1，其他驱动为 4
+DM_VK_PUSH_DELTA	控制增量推送描述符	Turnip 和 Qualcomm 驱动为 1，其他驱动为 0
+DM_VK_PUSH_DESC	控制管线布局使用推送描述符	仅在游戏配置要求且 Qualcomm 驱动早于 512.800 时为 0（关闭），其余为 1（开启）
+DM_VK_QS_TRACE	队列提交跟踪条数，默认 512，0 关闭
+DM_VK_QUAD_SHFL	控制四像素组内的数据交换	Turnip 为 1，其他驱动为 0
+DM_VK_RANGE_WATCH	监测内存范围，使用十六进制地址和可选长度
+DM_VK_RANGE_WATCH_FRAMES	指定内存范围的监测帧数
+DM_VK_RAW32	控制新建视图的 32 位原始格式处理
+DM_VK_RC_GPU	控制在 GPU 上处理条件渲染
+DM_VK_RC_LOG	条件渲染日志的行数限制
+DM_VK_RC_QUERY_MEM	控制条件渲染查询使用的内存
+DM_VK_RD_GW	控制读取 GPU 写入的统一缓冲区数据
+DM_VK_READBACK_LOG	记录辅助屏回读数据的情况
+DM_VK_RED_REPEAT	控制单次诊断操作的重复次数，默认 1
+DM_VK_RELEASE_PART	控制游戏内存的分区释放
+DM_VK_REPLAY_NICE	回放线程的 nice 优先级
+DM_VK_REUP_LOG	纹理重新上传日志间隔，单位 ms，0 关闭
+DM_VK_REUP_SAME	控制相同数据的重复上传处理
+DM_VK_ROWS	控制按行重新上传纹理数据
+DM_VK_RP_AREA	控制加载附件时的渲染区域
+DM_VK_RT_LOG	按宽高记录匹配的渲染通道
+DM_VK_RT_LOG_LINES	限制渲染目标日志行数
+DM_VK_SAMP_LOG	记录采样器信息
+DM_VK_SAMP_SLOTS	设备初始化时分配的采样器槽位数量
+DM_VK_SB_GW	控制 GPU 写入的存储缓冲区处理	所有游戏为 1（开启）
+DM_VK_SB_PEEK	按着色器标识检查存储缓冲区
+DM_VK_SB_UNBOUNDED	控制无界存储缓冲区的处理
+DM_VK_SB_WATCH	监视 DM_VK_SB_PEEK 选中的缓冲区
+DM_VK_SHADER_STATS	按着色器统计绘制和顶点数量
+DM_VK_SHARED_SPILL_MB	共享内存溢出区域大小，默认 16 MiB
+DM_VK_SHARE_MISS	记录图像共享未命中的情况
+DM_VK_SHLIB	Vulkan 着色器库路径
+DM_VK_SHLIB_CHECK	启动时检查着色器库
+DM_VK_SHPOOL_LOG	记录 NVN 着色器内存池
+DM_VK_SHUFFLE_LDS	控制使用 LDS 实现数据交换	Turnip 为 1（通过工作组内存交换），其他驱动为 0
+DM_VK_SKIP_FS	按片段着色器标识跳过绘制
+DM_VK_SKIP_NDVE	设为 0 时执行原本跳过的 NDVE 计算着色器
+DM_VK_SKIP_WARN	跳过绘制的警告阈值，默认 5%
+DM_VK_SPARSE_PLAIN_ALL	控制全部稀疏纹理的普通布局处理
+DM_VK_SPARSE_PLAIN_TRACK	控制普通布局下的稀疏纹理跟踪
+DM_VK_SPARSE_RES	控制 Vulkan 稀疏驻留功能
+DM_VK_SPV_OVERRIDE	指定原始和替代 SPIR-V 文件的对应关系
+DM_VK_STATS	控制 Vulkan 回放统计日志
+DM_VK_STRETCH	设为 1 时拉伸游戏画面
+DM_VK_SUBGROUP_GS	几何着色器子组处理开关	Turnip 为 0（单通道几何子组），其他驱动为 1
+DM_VK_SUBGROUP_PIN	固定子组大小的着色阶段掩码	Qualcomm 驱动为 0（不固定），其他驱动为 1（固定所有支持的阶段）
+DM_VK_SWAP_RB	画面呈现时交换红蓝通道的模式
+DM_VK_SYNCLOG	记录游戏同步操作，0 关闭
+DM_VK_TABLE_POOL	控制资源表使用内存池
+DM_VK_TABLE_PREMAKE	控制预先创建资源表的行为
+DM_VK_TBUF	控制纹理缓冲区处理
+DM_VK_TBUF_COPY	控制纹理缓冲区的数据复制	游戏配置指定 tbuf_copy 为 off 时为 0（关闭），否则为 1（开启）
+DM_VK_TBUF_GW	控制读取 GPU 写入的纹理缓冲区
+DM_VK_TBUF_LOG	纹理缓冲区日志行数
+DM_VK_TBUF_STATIC	控制静态纹理缓冲区的处理	所有游戏为 1，设为 0 时每次提交都复制
+DM_VK_TEST_HANG	模拟 GPU 卡死，仅供测试
+DM_VK_TEXU_ELEM	控制纹理句柄数组元素的处理
+DM_VK_TEX_DYN	控制着色器的动态纹理访问	所有游戏均使用分析结果
+DM_VK_TEX_FOLLOW	控制纹理关联跟踪模式	所有游戏为 1，设为 0 时仅使用游戏配置中指定的标识
+DM_VK_TEX_LINGER	控制纹理图像延迟回收
+DM_VK_TEX_LINGER_FRESH	控制新纹理图像的延迟回收
+DM_VK_TEX_MEMO	控制录制线程的纹理缓存
+DM_VK_TEX_PEEK	按标识检查纹理，all 表示全部
+DM_VK_TEX_STATS	按片段着色器标识收集纹理统计
+DM_VK_TEX_STATS_DRAWS	限制纹理统计的绘制次数
+DM_VK_TEX_STATS_LINES	限制纹理统计日志行数
+DM_VK_TEX_STATS_TABLE	指定纹理统计表的缓冲区和索引布局
+DM_VK_TEX_TRACK	控制新纹理的变更跟踪
+DM_VK_TILED_WB	控制分块纹理写回
+DM_VK_TL_HOST	控制宿主使用时间线同步，重启生效
+DM_VK_TL_POLL	设为 1 时使用轮询等待时间线
+DM_VK_TS_LOG	记录前 N 条时间戳信息
+DM_VK_TU_FLUSHALL	控制 Turnip 的完整刷新策略
+DM_VK_TU_UBWC_HINT	控制 Turnip 的 UBWC 提示
+DM_VK_UBM_HASH	控制统一缓冲区复制缓存的哈希匹配，默认开启
+DM_VK_UBWC	控制新建图像启用 UBWC
+DM_VK_UBWC_RAWVIEW	控制 UBWC 图像的原始视图
+DM_VK_UB_DEFER	控制延迟更新内联统一缓冲区
+DM_VK_UB_DEFER_OUTSIDE	控制渲染通道外的统一缓冲区延迟更新
+DM_VK_UB_INC	控制统一缓冲区的增量更新
+DM_VK_UB_PEEK	按着色器标识检查统一缓冲区
+DM_VK_UB_STATS	统一缓冲区统计间隔，单位 ms，0 关闭
+DM_VK_UNPLACE_REMAP	归还指定地址内存时重新映射，实验功能
+DM_VK_UPGRADE_INPUTS	原地更新着色器时使用的配置输入
+DM_VK_UPGRADE_VALIDATE	设为 1 时使用 spirv-val 校验更新后的模块
+DM_VK_UPLOAD_INFLIGHT_MB	未完成上传的暂存内存预算，默认 256 MiB
+DM_VK_UPLOAD_MT	辅助上传线程数量，默认 3
+DM_VK_UPLOAD_MT_MIN	多线程上传的最小数据量，默认 262144 字节
+DM_VK_UPSCALE_DEBUG	按名称调整画面放大的调试参数
+DM_VK_VALIDATE	启用 Khronos Vulkan 验证层，重启生效
+DM_VK_VATTR_CLEAR	控制顶点属性清除
+DM_VK_VB_FILTER	控制顶点缓冲区过滤
+DM_VK_VIEW_LEARN	控制纹理视图格式学习
+DM_VK_VIEW_RELIST	控制重新生成纹理视图格式列表
+DM_VK_VIN_DYN	控制动态顶点输入，重启生效	设备支持时开启，512.800 之前的 Qualcomm 驱动关闭
+DM_VK_VIN_SCALED_CVT	控制缩放型顶点格式转换	Qualcomm 驱动为 1，其他驱动为 0
+DM_VK_VIN_SKIP	控制跳过冗余顶点输入设置
+DM_VK_VWIN	控制存储缓冲区的窗口范围
+DM_VK_WORKER	控制提交和画面呈现工作线程
+DM_VK_WORKER_FRAMES	回放工作线程的帧数限制，默认 1
+DM_VK_XFB	控制变换反馈功能
+DM_VK_XP_TS	时间戳实验功能掩码，0 关闭
+DM_VK_ZEROLOG	记录前 N 个零值纹理的诊断信息
+DM_VK_ZLOG	记录内存分区的零值诊断信息
+DM_VK_ZSHARE	控制新建图像的零页共享
+DM_VK_ZSHARE_MAX_MB	限制共享大小，单位 MiB	Turnip 不限，其他驱动为 32 MiB
+DM_VSYNC_HZ	宿主垂直同步信号频率，单位 Hz
+DM_WATCH	指定秒数后输出所有线程的状态
+DM_WATCH_STALL	帧循环停滞指定秒数后输出诊断信息
+DM_WINDOW_SIZE	窗口尺寸，格式为宽x高
+DM_XBOX_LABELS	设为 1 时使用 Xbox 按键标识，重启生效
+DM_ZBIC_LIB	ZBIC 解码库 libzbicdec 的路径

@@ -335,7 +335,8 @@ final class GameSettings {
                 .says("Back from the background: paused until a tap", "Back from the background: runs at once"));
         Ui.Setting advRow = new Ui.Setting(a, "🛠️", "Advanced switches", null).chevron(a);   // every switch for this game, by area, with search (AdvancedPage.java)
         advRow.view.setOnClickListener(v -> AdvancedPage.show(a, id, g.name, again));
-        advRow.value(AdvancedSettings.count(a, id) == 0 ? "Search every switch; each starts at Auto" : AdvancedSettings.count(a, id) + " set");
+        int advancedCount = AdvancedSettings.count(a, id);
+        advRow.value(advancedCount == 0 ? "Search every switch; each starts at Auto" : dev.peanuts.ui.AppLanguage.get(a, R.string.settings_advanced_count, advancedCount));
         advanced.add(advRow);
         String env = Prefs.gameEnv(a, id);
         int envLines = env.isEmpty() ? 0 : env.split("\n").length;
@@ -416,14 +417,15 @@ final class GameSettings {
             head.setClickable(true);
             head.setFocusable(true);
             Ui.add(content, head, 12);
-            TextView sum = info(a, content, s.info + " " + String.join(", ", s.titles) + ".");
+            String summary = dev.peanuts.ui.AppLanguage.text(a, s.info) + " " + String.join(" · ", s.titles);
+            TextView sum = info(a, content, summary);
             Ui.add(content, s.rows, 6);
             Runnable show = () -> {
                 s.rows.setVisibility(advancedOpen ? View.VISIBLE : View.GONE);
-                sum.setText(advancedOpen ? s.info : s.info + " " + String.join(", ", s.titles) + ".");
-                act.setText(advancedOpen ? "Hide" : "Show " + s.titles.size());
+                sum.setText(advancedOpen ? s.info : summary);
+                act.setText(advancedOpen ? "Hide" : dev.peanuts.ui.AppLanguage.get(a, R.string.adv_expand, s.titles.size()));
                 ch.setRotation(advancedOpen ? -90 : 90);
-                head.setContentDescription(advancedOpen ? "Hide Advanced" : "Show Advanced, " + s.titles.size() + " settings");
+                head.setContentDescription(dev.peanuts.ui.AppLanguage.get(a, advancedOpen ? R.string.adv_hide : R.string.adv_expand, s.titles.size()));
             };
             head.setOnClickListener(v -> { advancedOpen = !advancedOpen; show.run(); });
             show.run();
@@ -606,7 +608,7 @@ final class GameSettings {
                 ResPresets.Preset p = ps.get(k);
                 boolean missing = p.overlay() && SceneRes.overlay(rows, pd, p.id) == null;
                 rb.setText(ResPresets.itemText(p, k == 0, p.id.equals(recPreset)) + (missing ? " \u00b7 needs Prepare again" : ""));
-            } else rb.setText("Advanced (for testers)\nwindow and 3D scene set apart");
+            } else rb.setText(dev.peanuts.ui.AppLanguage.get(a, R.string.ui_advanced_for_testers_window_and_3d_scene_set_apart));
             rb.setId(k + 1);
             rg.addView(rb);
         }
