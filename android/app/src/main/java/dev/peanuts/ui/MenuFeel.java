@@ -3,6 +3,7 @@ package dev.peanuts.ui;
 import android.content.Context;
 import android.os.SystemClock;
 import android.view.View;
+import dev.peanuts.ingame.Look;
 
 /**
  * How the in-game menus feel (dev.peanuts.ingame: the game menu, the quick menu, the bottom screen's menu), as a console's menus do: a fine tick of the
@@ -13,6 +14,16 @@ import android.view.View;
  */
 public final class MenuFeel {
     private MenuFeel() {}
+
+    public static void prepare(Context c) {
+        switch (Themes.current(c)) {
+            case Themes.NS: Look.menu = Look.Palette.WHITE; break;
+            case Themes.NS_DARK: Look.menu = Look.Palette.BLACK; break;
+            case Themes.PS5: Look.menu = Look.Palette.STATION; break;
+            default: Look.menu = Look.Palette.CLASSIC;
+        }
+        Sounds.prepareMenu(c);
+    }
 
     private static boolean ready, haptics = true;
     private static long lastMove, lastOther;   // a step's tick waits for neither a held direction nor the firmer word of the same press

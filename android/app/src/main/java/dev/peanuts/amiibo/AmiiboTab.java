@@ -81,9 +81,9 @@ public final class AmiiboTab {
         search.setHint("Search all amiibo");
         search.setText(query);
         search.setTextSize(15);
-        search.setTextColor(Look.TEXT);
+        search.setTextColor(Look.menu.text);
         search.setHintTextColor(0xFF8E9196);
-        search.setBackground(Look.round(Look.ROW, Look.dp(a, 12)));
+        search.setBackground(Look.round(Look.menu.row, Look.dp(a, 12)));
         search.setPadding(Look.dp(a, 12), Look.dp(a, 9), Look.dp(a, 12), Look.dp(a, 9));
         Drawable mag = dev.peanuts.ui.Icons.get(a, "search", dev.peanuts.ui.Icons.Ink.QUIET);
         if (mag != null) { mag.setBounds(0, 0, Look.dp(a, 18), Look.dp(a, 18)); search.setCompoundDrawablesRelative(mag, null, null, null); search.setCompoundDrawablePadding(Look.dp(a, 8)); }
@@ -121,7 +121,7 @@ public final class AmiiboTab {
             RadioButton r = new RadioButton(a);
             r.setId(View.generateViewId());
             r.setText(words[i]);
-            r.setTextColor(Look.TEXT);
+            r.setTextColor(Look.menu.text);
             r.setTextSize(15);
             int k = i;
             r.setOnClickListener(v -> PeanutsPrefs.amiiboWhen(a, k));
@@ -166,12 +166,12 @@ public final class AmiiboTab {
         else if (o != null) { title = db.get(o.id).title() + " is ready"; line = "The game gets it the next time it looks"; }
         else if (!st.lib) { title = "The game has not asked for an amiibo yet"; line = "Pick one to have it ready"; }
         else { title = "Pick one to have it ready"; line = "The game gets it the next time it looks"; }
-        s.setBackground(Look.round(lit ? 0xFF2E2717 : Look.ROW, Look.dp(a, 14)));
+        s.setBackground(Look.round(lit ? Look.menu.selected : Look.menu.row, Look.dp(a, 14)));
         View pic;
         if (o != null && !lit) pic = tile(a, o.id, 40, false);
         else {
             ImageView ic = new ImageView(a);
-            Drawable d = Look.icon(a, "amiibo", lit ? Look.Ink.SELECTED : Look.Ink.REST);
+            Drawable d = Look.menuIcon(a, "amiibo", lit ? Look.Ink.SELECTED : Look.Ink.REST);
             if (d != null) ic.setImageDrawable(d);
             pic = ic;
         }
@@ -181,11 +181,11 @@ public final class AmiiboTab {
         LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1);
         cl.setMarginStart(Look.dp(a, 10));
         s.addView(col, cl);
-        TextView t = text(a, title, 14.5f, Look.TEXT, true);
+        TextView t = text(a, title, 14.5f, Look.menu.text, true);
         t.setSingleLine(false);
         t.setMaxLines(2);
         col.addView(t);
-        col.addView(text(a, line, 12.5f, Look.QUIET, false));
+        col.addView(text(a, line, 12.5f, Look.menu.quiet, false));
         boolean any = st.onStand() || !st.ready.isEmpty();
         Runnable run = any ? () -> { AmiiboWatch.takeOff(); s.postDelayed(() -> status(a, s, host), 200); } : null;
         host.action("X", any ? "Take off" : null, run);
@@ -251,7 +251,7 @@ public final class AmiiboTab {
             t.setContentDescription(x.title() + (o != null ? ", yours" : ""));
             t.setOnClickListener(v -> pick(a, o, x));
             cell.addView(t, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-            TextView n = text(a, x.title(), 11.5f, Look.QUIET, false);
+            TextView n = text(a, x.title(), 11.5f, Look.menu.quiet, false);
             n.setGravity(Gravity.CENTER);
             n.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
             LinearLayout.LayoutParams nl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -282,7 +282,7 @@ public final class AmiiboTab {
     /** A square tile with the picture (Peanuts' own card until it comes); sizeDp 0: as wide as its cell */
     private static FrameLayout tile(Activity a, String id, int sizeDp, boolean square) {
         FrameLayout f = square ? new Square(a) : new FrameLayout(a);
-        f.setBackground(Look.round(Look.ROW, Look.dp(a, 12)));
+        f.setBackground(Look.round(Look.menu.row, Look.dp(a, 12)));
         int pad = Look.dp(a, 6);
         f.setPadding(pad, pad, pad, pad);   // also keeps PanelPolish's inset away (it pads a focusable with less than 6 dp)
         f.setOutlineProvider(new ViewOutlineProvider() {
@@ -292,7 +292,7 @@ public final class AmiiboTab {
         f.setDefaultFocusHighlightEnabled(false);
         ImageView img = new ImageView(a);
         img.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        Drawable stand = Look.icon(a, "amiibo", Look.Ink.REST);
+        Drawable stand = Look.menuIcon(a, "amiibo", Look.Ink.REST);
         if (stand != null) img.setImageDrawable(new android.graphics.drawable.InsetDrawable(stand, Look.dp(a, sizeDp > 0 && sizeDp < 50 ? 4 : 12)));
         f.addView(img, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         img.setTag(id);
@@ -306,7 +306,7 @@ public final class AmiiboTab {
     }
 
     private static TextView head(Activity a, String s) {
-        TextView h = text(a, s, 12, Look.TAN, true);
+        TextView h = text(a, s, 12, Look.menu.heading, true);
         h.setAllCaps(true);
         h.setLetterSpacing(0.08f);
         h.setSingleLine(false);

@@ -983,7 +983,7 @@ public final class StatsView extends FrameLayout {
             String note = h.capNote();
             if (note != null) { TextView n = PUi.small(c, note); n.setTextColor(labelCol); PUi.add(box, n, 8); }
         }
-        PanelPolish.apply(box);   // as the top screen panel's choices: up to 4 short ones one track, more a list with round marks
+        PanelPolish.apply(box, Look.Palette.CLASSIC);   // as the top screen panel's choices: up to 4 short ones one track, more a list with round marks
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(Math.min(PUi.dp(c, 360), getWidth() - 2 * PUi.dp(c, 24)), ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER);
         View shown = box;
         if (kind == FG) { android.widget.ScrollView sv = new android.widget.ScrollView(c); sv.addView(box); shown = sv; }   // four settings: taller than a small screen
@@ -1132,7 +1132,7 @@ public final class StatsView extends FrameLayout {
         TextView note = PUi.small(c, "Tip: hold any number to see what it means. Kept for every game; a touch wakes a dimmed screen.");
         note.setTextColor(labelCol);
         PUi.add(col, note, 6);
-        PanelPolish.apply(col);
+        PanelPolish.apply(col, Look.Palette.CLASSIC);
         sv.addView(col);
         f.addView(sv, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         guide.setVisibility(View.GONE);
@@ -1209,7 +1209,7 @@ public final class StatsView extends FrameLayout {
         b.setTextColor(text);
         b.setChecked(on);
         b.setOnClickListener(v -> { Haptics.play(v, Haptics.Word.CLICK); l.onClick(v); });
-        PanelPolish.apply(b);   // before it has a place: the switch, but not the panel's full width (half keeps it to its half)
+        PanelPolish.apply(b, Look.Palette.CLASSIC);   // before it has a place: the switch, but not the panel's full width (half keeps it to its half)
         return b;
     }
 

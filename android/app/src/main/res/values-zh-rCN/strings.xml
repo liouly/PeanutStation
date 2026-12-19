@@ -2162,4 +2162,20 @@
     <string name="panel_heading_players">"位玩家"</string>
     <string name="panel_heading_room">"个房间"</string>
     <string name="panel_heading_rooms">"个房间"</string>
+    <string name="ui_device_controls">"设备控制"</string>
+    <string name="device_brightness">"游戏亮度"</string>
+    <string name="device_volume">"媒体音量"</string>
+    <string name="device_bluetooth">"蓝牙"</string>
+    <string name="device_wifi">"Wi-Fi"</string>
+    <string name="device_battery">"省电模式"</string>
+    <string name="device_display">"显示设置"</string>
+    <string name="device_sound">"声音设置"</string>
+    <string name="device_reset">"恢复系统亮度"</string>
+    <string name="device_unavailable">"当前设备无法调整此项设置。"</string>
+    <string name="device_fixed">"音量固定"</string>
+    <string name="home_pip">"按 Home 进入画中画"</string>
+    <string name="home_pip_message">"在系统设置中允许画中画，回到桌面时就能用小窗继续显示游戏。"</string>
+    <string name="home_pip_denied">"允许画中画"</string>
+    <string name="home_pip_unavailable">"设备不支持画中画"</string>
+    <string name="home_pip_allowed">"已允许"</string>
 </resources>

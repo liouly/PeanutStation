@@ -28,7 +28,12 @@ final class NsSound {
     }
 
     void play(int cue) {
-        if (pool==null || !loaded[cue] || !context.getSharedPreferences(PREFS,0).getBoolean(ConsoleAudio.EFFECTS,true)) return;
+        if (context.getSharedPreferences(PREFS,0).getBoolean(ConsoleAudio.EFFECTS,true)) playMenu(cue);
+    }
+
+    // The in-game menu has its own sound preference, independent of the Home player.
+    void playMenu(int cue) {
+        if (pool==null || !loaded[cue]) return;
         if (stream!=0) pool.stop(stream);
         float gain=cue==FOCUS ? .30f : cue==START ? .68f : .54f;
         int id=pool.play(ids[cue],gain,gain,1,0,1);

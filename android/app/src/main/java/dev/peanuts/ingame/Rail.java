@@ -59,7 +59,7 @@ public final class Rail {
         this.content = rows;
         sheet.removeAllViews();
         sheet.setOrientation(LinearLayout.HORIZONTAL);
-        sheet.setBackgroundColor(Look.SHEET);
+        Look.sheet(sheet);
 
         box = new FrameLayout(c) {
             // Right from the rail goes into the rows beside it (the first one in sight), not to the header's Back (the nearer one by the default search)
@@ -68,9 +68,12 @@ public final class Rail {
                 return super.focusSearch(focused, direction);
             }
         };
-        box.setBackgroundColor(Look.RAIL);
+        box.setBackgroundColor(Look.menu.rail);
         block = new View(c);
-        block.setBackgroundColor(Look.PEANUT);
+        if (Look.menu == Look.Palette.STATION) {
+            block.setBackground(new android.graphics.drawable.InsetDrawable(
+                    Look.round(Look.menu.selected, Look.dp(c, 22)), Look.dp(c, 5), 0, Look.dp(c, 5), 0));
+        } else block.setBackgroundColor(Look.menu.selected);
         block.setVisibility(View.INVISIBLE);
         box.addView(block, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, itemHeight()));
         LinearLayout column = new LinearLayout(c);
@@ -81,7 +84,7 @@ public final class Rail {
             gameItem.setOnClickListener(v -> game());
             column.addView(gameItem, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, itemHeight()));
             View sep = new View(c);
-            sep.setBackgroundColor(Look.ROW);
+            sep.setBackgroundColor(Look.menu.row);
             LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, Look.dp(c, 1)));
             sl.leftMargin = sl.rightMargin = Look.dp(c, 12);
             sl.topMargin = sl.bottomMargin = Look.dp(c, 4);
@@ -90,11 +93,15 @@ public final class Rail {
         tabs.setOrientation(LinearLayout.VERTICAL);
         tabs.setBackground(null);
         tabs.setPadding(0, 0, 0, 0);
-        column.addView(tabs, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
-        box.addView(column, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        sheet.addView(box, new LinearLayout.LayoutParams(Look.dp(c, game != null ? 56 : 60), ViewGroup.LayoutParams.MATCH_PARENT));
+        column.addView(tabs, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        box.addView(column, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        ScrollView railScroll = new ScrollView(c);
+        railScroll.setFillViewport(true);
+        railScroll.setVerticalScrollBarEnabled(false);
+        railScroll.addView(box);
+        sheet.addView(railScroll, new LinearLayout.LayoutParams(Look.dp(c, game != null ? 56 : 60), ViewGroup.LayoutParams.MATCH_PARENT));
         View edge = new View(c);
-        edge.setBackgroundColor(Look.RAIL_EDGE);
+        edge.setBackgroundColor(Look.menu.line);
         sheet.addView(edge, new LinearLayout.LayoutParams(Math.max(1, Look.dp(c, 1)), ViewGroup.LayoutParams.MATCH_PARENT));
 
         LinearLayout col = new LinearLayout(c) {
@@ -114,12 +121,12 @@ public final class Rail {
         head.setGravity(Gravity.CENTER_VERTICAL);
         head.setPadding(Look.dp(c, 12), Look.dp(c, game != null ? 14 : 10), Look.dp(c, 12), Look.dp(c, 2));
         ImageView b = new ImageView(c);
-        Drawable bd = Look.icon(c, "back", Look.Ink.MENU);
+        Drawable bd = Look.menuIcon(c, "back", Look.Ink.MENU);
         if (bd != null) b.setImageDrawable(bd);
         b.setScaleType(ImageView.ScaleType.FIT_CENTER);
         int p = Look.dp(c, 7);
         b.setPadding(p, p, p, p);
-        b.setBackground(Look.round(Look.ROW, Look.dp(c, 8)));
+        b.setBackground(Look.round(Look.menu.row, Look.dp(c, 8)));
         b.setFocusable(true);
         b.setClickable(true);
         b.setDefaultFocusHighlightEnabled(false);   // the panel's yellow frame alone shows the focus (no grey veil over the button)
@@ -128,7 +135,7 @@ public final class Rail {
         head.addView(b, new LinearLayout.LayoutParams(Look.dp(c, 36), Look.dp(c, 32)));
         title = new dev.peanuts.ui.AppLanguage.Label(c);
         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
-        title.setTextColor(Look.TEXT);
+        title.setTextColor(Look.menu.text);
         title.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         title.setSingleLine(true);
         title.setPadding(Look.dp(c, 12), 0, 0, 0);
@@ -182,7 +189,7 @@ public final class Rail {
         FrameLayout item = new FrameLayout(c);
         ImageView ic = new ImageView(c);
         ic.setScaleType(ImageView.ScaleType.CENTER);
-        Drawable d = Look.icon(c, icon, Look.Ink.REST);
+        Drawable d = Look.menuIcon(c, icon, Look.Ink.REST);
         if (d != null) ic.setImageDrawable(d);
         item.addView(ic, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         item.setFocusable(true);
@@ -214,23 +221,23 @@ public final class Rail {
         a.setOrientation(LinearLayout.HORIZONTAL);
         a.setGravity(Gravity.CENTER_VERTICAL);
         a.setPadding(Look.dp(c, 5), Look.dp(c, 4), Look.dp(c, 14), Look.dp(c, 4));
-        a.setBackground(Look.round(Look.ROW, Look.dp(c, 999)));
+        a.setBackground(Look.round(Look.menu.row, Look.dp(c, 999)));
         TextView k = new TextView(c);
         k.setText(key);
         k.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         k.setTypeface(Typeface.DEFAULT_BOLD);
-        k.setTextColor(Look.SHEET | 0xFF000000);
+        k.setTextColor(Look.menu.sheet | 0xFF000000);
         k.setGravity(Gravity.CENTER);
         k.setIncludeFontPadding(false);
         android.graphics.drawable.GradientDrawable dot = new android.graphics.drawable.GradientDrawable();
         dot.setShape(android.graphics.drawable.GradientDrawable.OVAL);
-        dot.setColor(Look.TEXT);
+        dot.setColor(Look.menu.text);
         k.setBackground(dot);
         a.addView(k, new LinearLayout.LayoutParams(Look.dp(c, 24), Look.dp(c, 24)));
         TextView t = new dev.peanuts.ui.AppLanguage.Label(c);
         t.setText(label);
         t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
-        t.setTextColor(Look.TEXT);
+        t.setTextColor(Look.menu.text);
         t.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         t.setSingleLine(true);
         t.setPadding(Look.dp(c, 8), 0, 0, 0);
@@ -252,6 +259,21 @@ public final class Rail {
 
     /** Whether the bottom screen's Game shows */
     public boolean onGame() { return onGame; }
+
+    public void resumeTab() { pick(selected); }
+
+    public void openTab(String name, boolean pad) {
+        for (int i = 0; i < names.length; i++) {
+            if (!name.equals(names[i])) continue;
+            pick(i);
+            View item = items.get(i);
+            if (pad) item.post(() -> {
+                View row = firstRow();
+                if (row != null) row.requestFocusFromTouch();
+            });
+            return;
+        }
+    }
 
     /** A tab picked on the rail: from Game back to the panel's rows, and the panel to that tab unless it shows it already */
     private void pick(int i) {
@@ -325,6 +347,7 @@ public final class Rail {
             selected = -1;
             placed = false;
             int h = itemHeight();
+            tabs.setMinimumHeight(names.length * (h + Look.dp(c, 2)));
             for (int i = 0; i < names.length; i++) {
                 int k = i;
                 View item = item(iconOf(names[i]), AppLanguage.get(c, R.string.panel_tab, AppLanguage.text(c, titleOf(names[i])), i + 1, names.length));
@@ -333,7 +356,7 @@ public final class Rail {
                 if (i == names.length - 1) {   // the menu's own settings, at the bottom of the rail
                     FrameLayout rest = new FrameLayout(c);
                     rest.addView(item, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, h, Gravity.BOTTOM));
-                    tabs.addView(rest, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
+                    tabs.addView(rest, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, h, 1));
                 } else {
                     LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, h);
                     lp.bottomMargin = Look.dp(c, 2);
@@ -369,13 +392,13 @@ public final class Rail {
             ImageView ic = (ImageView) ((FrameLayout) items.get(i)).getChildAt(0);
             boolean glow = names[i].equals(litTab);
             any |= glow;
-            Drawable d = Look.icon(c, iconOf(names[i]), glow || !onGame && i == selected ? Look.Ink.SELECTED : Look.Ink.REST);
+            Drawable d = Look.menuIcon(c, iconOf(names[i]), glow || !onGame && i == selected ? Look.Ink.SELECTED : Look.Ink.REST);
             if (d != null) ic.setImageDrawable(d);
             items.get(i).setBackground(glow ? ring() : null);
         }
         breathe(any);
         if (gameItem != null) {
-            Drawable d = Look.icon(c, "game", onGame ? Look.Ink.SELECTED : Look.Ink.REST);
+            Drawable d = Look.menuIcon(c, "game", onGame ? Look.Ink.SELECTED : Look.Ink.REST);
             if (d != null) ((ImageView) ((FrameLayout) gameItem).getChildAt(0)).setImageDrawable(d);
         }
     }
@@ -388,6 +411,7 @@ public final class Rail {
         Runnable go = () -> {
             View to = blockAt;
             if (to == null || to.getHeight() == 0) return;
+            to.requestRectangleOnScreen(new android.graphics.Rect(0, 0, to.getWidth(), to.getHeight()));
             int y = 0;
             for (View v = to; v != null && v != box; v = v.getParent() instanceof View ? (View) v.getParent() : null) y += v.getTop();
             block.setVisibility(View.VISIBLE);
@@ -417,8 +441,8 @@ public final class Rail {
     private Drawable ring() {
         if (ring == null) {
             android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
-            g.setStroke(Look.dp(c, 2), Look.YELLOW);
-            g.setColor(0x14FFD54F);
+            g.setStroke(Look.dp(c, 2), Look.menu.accent);
+            g.setColor(Look.menu.tint(0x14));
             g.setCornerRadius(Look.dp(c, 12));
             ring = new android.graphics.drawable.InsetDrawable(g, Look.dp(c, 9), Look.dp(c, 5), Look.dp(c, 9), Look.dp(c, 5));
         }
@@ -445,6 +469,7 @@ public final class Rail {
             case "Cheats": return "cheats";
             case "Mods": return "mods";
             case "Controls": return "controller";
+            case "Device controls": return "gauge";
             case "amiibo": return "amiibo";
             case "Players": return "players";
             default: return "settings";

@@ -9,6 +9,7 @@
     <!-- All files access: the host opens the game folder and the pack folder by their /storage paths (POSIX open, not the Storage Access Framework) -->
     <!-- Vibrate: the game's rumble on the phone's motor when the controller has none (Rumble.java) -->
     <uses-permission android:name="android.permission.VIBRATE" />
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />   <!-- PEANUTS: the game hold (dev.peanuts.GameHold) -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />   <!-- PEANUTS -->
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />   <!-- PEANUTS: Overnight's alarm at the night's start (dev.peanuts.build.BuildService.nightAlarm); Android 14+ asks the player (LibrarySettings) -->
@@ -174,6 +175,8 @@
         <!-- The game runs in a process of its own: the host starts once per process and ends it when it stops, the launcher stays. sensorLandscape is for a phone: GameActivity.fitOrientation drops the request on a large screen (GameOrientation), where it would letterbox the window -->
         <activity
             android:name=".GameActivity"
+            android:supportsPictureInPicture="true"
+            android:resizeableActivity="true"
             android:taskAffinity="${applicationId}.game"
             android:exported="false"
             android:launchMode="singleTask"

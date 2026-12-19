@@ -61,7 +61,7 @@ public final class GameMenu extends FrameLayout {
             valueText = v; valueBad = bad;
             for (TextView value : values) {
                 value.setText(v == null ? "" : v);
-                value.setTextColor(bad ? Look.BAD : Look.QUIET);
+                value.setTextColor(bad ? Look.menu.bad : Look.menu.quiet);
                 value.setVisibility(v == null || v.isEmpty() ? GONE : VISIBLE);
             }
         }
@@ -101,7 +101,7 @@ public final class GameMenu extends FrameLayout {
 
         sheet = new LinearLayout(c);
         sheet.setOrientation(LinearLayout.VERTICAL);
-        sheet.setBackgroundColor(Look.SHEET);
+        Look.sheet(sheet);
         sheet.setElevation(Look.dp(c, 16));
         sheet.setPadding(Look.dp(c, 10), Look.dp(c, 12), Look.dp(c, 10), Look.dp(c, 10));
         sheet.setClickable(true);   // a touch on the sheet's empty part does not reach the scrim or the game
@@ -114,7 +114,7 @@ public final class GameMenu extends FrameLayout {
         head.setPadding(Look.dp(c, 4), Look.dp(c, 2), Look.dp(c, 4), Look.dp(c, 10));
         cover = new ImageView(c);
         cover.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        cover.setBackground(Look.round(Look.CHIP, Look.dp(c, 12)));
+        cover.setBackground(Look.round(Look.menu.chip, Look.dp(c, 12)));
         cover.setOutlineProvider(new ViewOutlineProvider() {
             @Override public void getOutline(View v, Outline o) { o.setRoundRect(0, 0, v.getWidth(), v.getHeight(), Look.dp(c, 12)); }
         });
@@ -124,7 +124,7 @@ public final class GameMenu extends FrameLayout {
         LinearLayout col = new LinearLayout(c);
         col.setOrientation(LinearLayout.VERTICAL);
         col.setPadding(Look.dp(c, 12), 0, 0, 0);
-        name = label(c, 16, Look.TEXT, Typeface.BOLD);
+        name = label(c, 16, Look.menu.text, Typeface.BOLD);
         name.setMaxLines(2);
         name.setEllipsize(TextUtils.TruncateAt.END);
         col.addView(name);
@@ -132,12 +132,12 @@ public final class GameMenu extends FrameLayout {
         line.setOrientation(LinearLayout.HORIZONTAL);
         line.setGravity(Gravity.CENTER_VERTICAL);
         line.setPadding(0, Look.dp(c, 5), 0, 0);
-        version = label(c, 12, Look.TEXT, Typeface.NORMAL);
-        version.setBackground(Look.round(Look.CHIP, Look.dp(c, 999)));
+        version = label(c, 12, Look.menu.text, Typeface.NORMAL);
+        version.setBackground(Look.round(Look.menu.chip, Look.dp(c, 999)));
         version.setPadding(Look.dp(c, 9), Look.dp(c, 3), Look.dp(c, 9), Look.dp(c, 3));
         version.setVisibility(GONE);
         line.addView(version);
-        time = label(c, 13, Look.QUIET, Typeface.NORMAL);
+        time = label(c, 13, Look.menu.quiet, Typeface.NORMAL);
         time.setSingleLine(true);
         LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         tl.leftMargin = Look.dp(c, 8);
@@ -155,14 +155,14 @@ public final class GameMenu extends FrameLayout {
         list.setOrientation(LinearLayout.VERTICAL);
         scroll.addView(list);
         sheet.addView(scroll, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
-        note = label(c, 12, Look.TAN, Typeface.NORMAL);
+        note = label(c, 12, Look.menu.heading, Typeface.NORMAL);
         note.setPadding(Look.dp(c, 8), Look.dp(c, 4), Look.dp(c, 8), Look.dp(c, 4));
         note.setVisibility(GONE);
         sheet.addView(note);
 
         // Stop, set apart
         View hair = new View(c);
-        hair.setBackgroundColor(Look.HAIRLINE);
+        hair.setBackgroundColor(Look.menu.line);
         LinearLayout.LayoutParams hl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, Look.dp(c, 1)));
         hl.topMargin = hl.bottomMargin = Look.dp(c, 6);
         sheet.addView(hair, hl);
@@ -226,26 +226,26 @@ public final class GameMenu extends FrameLayout {
         r.setMinimumHeight(rowPx);
         r.setPadding(Look.dp(c, 8), 0, Look.dp(c, 8), 0);
         ImageView ic = new ImageView(c);
-        Drawable d = Look.icon(c, it.icon, Look.Ink.MENU);
+        Drawable d = Look.menuIcon(c, it.icon, Look.Ink.MENU);
         if (d != null) ic.setImageDrawable(d);
         ic.setScaleType(ImageView.ScaleType.CENTER);
         int is = Look.dp(c, 30);
         r.addView(ic, new LinearLayout.LayoutParams(is, is));
-        TextView t = label(c, 15, Look.TEXT, Typeface.NORMAL);
+        TextView t = label(c, 15, Look.menu.text, Typeface.NORMAL);
         t.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         t.setText(it.title);
         t.setSingleLine(true);
         t.setEllipsize(TextUtils.TruncateAt.END);
         t.setPadding(Look.dp(c, 10), 0, Look.dp(c, 8), 0);
         r.addView(t, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-        TextView value = label(c, 13, Look.QUIET, Typeface.NORMAL);
+        TextView value = label(c, 13, Look.menu.quiet, Typeface.NORMAL);
         value.setSingleLine(true);
         r.addView(value);
         it.bind(value);
         if (it.chevron) {
             ImageView ch = new ImageView(c);
             Drawable cd = c.getDrawable(dev.nxnative.android.R.drawable.ic_chevron);   // the launcher's own (PUi.Setting.chevron)
-            if (cd != null) { cd = cd.mutate(); cd.setTint(Look.QUIET); ch.setImageDrawable(cd); }
+            if (cd != null) { cd = cd.mutate(); cd.setTint(Look.menu.quiet); ch.setImageDrawable(cd); }
             int chs = Look.dp(c, 18);
             LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(chs, chs);
             cl.leftMargin = Look.dp(c, 4);
@@ -253,7 +253,7 @@ public final class GameMenu extends FrameLayout {
         }
         r.setClickable(true);
         r.setContentDescription(t.getText());
-        r.setOnClickListener(v -> { pad = false; sel = indexOf(it); paint(); press(it); });
+        r.setOnClickListener(v -> { MenuFeel.select(v); pad = false; sel = indexOf(it); paint(); press(it); });
         return r;
     }
 
@@ -273,10 +273,10 @@ public final class GameMenu extends FrameLayout {
         ask = new LinearLayout(c);
         ask.setOrientation(LinearLayout.VERTICAL);
         ask.setPadding(Look.dp(c, 8), Look.dp(c, 4), Look.dp(c, 8), Look.dp(c, 2));
-        TextView q = label(c, 15, Look.TEXT, Typeface.BOLD);
+        TextView q = label(c, 15, Look.menu.text, Typeface.BOLD);
         q.setText("Stop the game?");
         ask.addView(q);
-        TextView w = label(c, 13, Look.QUIET, Typeface.NORMAL);
+        TextView w = label(c, 13, Look.menu.quiet, Typeface.NORMAL);
         w.setText("Unsaved progress is lost. The log stays for Share log.");
         w.setPadding(0, Look.dp(c, 4), 0, Look.dp(c, 8));
         ask.addView(w);
@@ -284,7 +284,7 @@ public final class GameMenu extends FrameLayout {
         b.setOrientation(LinearLayout.HORIZONTAL);
         keep = button(c, "Keep playing", v -> { pad = false; cancelStop(); });
         stopNow = button(c, "Stop", v -> { pad = false; if (stop.run != null) stop.run.run(); });
-        stopNow.setTextColor(Look.BAD);
+        stopNow.setTextColor(Look.menu.bad);
         LinearLayout.LayoutParams kl = new LinearLayout.LayoutParams(0, rowPx, 1);
         LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(0, rowPx, 1);
         sl.leftMargin = Look.dp(c, 8);
@@ -299,11 +299,11 @@ public final class GameMenu extends FrameLayout {
     }
 
     private TextView button(Context c, String s, View.OnClickListener l) {
-        TextView t = label(c, 14, Look.TEXT, Typeface.NORMAL);
+        TextView t = label(c, 14, Look.menu.text, Typeface.NORMAL);
         t.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         t.setText(s);
         t.setGravity(Gravity.CENTER);
-        t.setBackground(Look.round(Look.ROW, Look.dp(c, 10)));
+        t.setBackground(Look.round(Look.menu.row, Look.dp(c, 10)));
         t.setClickable(true);
         t.setOnClickListener(l);
         return t;
@@ -326,14 +326,14 @@ public final class GameMenu extends FrameLayout {
             if (r != null) r.setBackground(pad && !asking && i == sel ? Look.focus(c, 12) : null);
         }
         if (asking && keep != null) {
-            keep.setBackground(pad && askSel == 0 ? withRing(c) : Look.round(Look.ROW, Look.dp(c, 10)));
-            stopNow.setBackground(pad && askSel == 1 ? withRing(c) : Look.round(Look.ROW, Look.dp(c, 10)));
+            keep.setBackground(pad && askSel == 0 ? withRing(c) : Look.round(Look.menu.row, Look.dp(c, 10)));
+            stopNow.setBackground(pad && askSel == 1 ? withRing(c) : Look.round(Look.menu.row, Look.dp(c, 10)));
         }
     }
 
     private Drawable withRing(Context c) {
-        android.graphics.drawable.GradientDrawable d = Look.round(Look.ROW, Look.dp(c, 10));
-        d.setStroke(Math.round(2.5f * c.getResources().getDisplayMetrics().density), Look.YELLOW);
+        android.graphics.drawable.GradientDrawable d = Look.round(Look.menu.row, Look.dp(c, 10));
+        d.setStroke(Math.round(2.5f * c.getResources().getDisplayMetrics().density), Look.menu.accent);
         return d;
     }
 
@@ -386,7 +386,7 @@ public final class GameMenu extends FrameLayout {
     /** A line under the rows (a backup that did not finish), null to hide it */
     public void note(String s, boolean bad) {
         note.setText(s == null ? "" : s);
-        note.setTextColor(bad ? Look.BAD : Look.TAN);
+        note.setTextColor(bad ? Look.menu.bad : Look.menu.heading);
         note.setVisibility(s == null ? GONE : VISIBLE);
     }
 

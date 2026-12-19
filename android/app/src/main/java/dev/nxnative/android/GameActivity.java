@@ -153,13 +153,14 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
         tagBlock = new Overlay.Block(0, tagPic);
         fpsBlock = new Overlay.Block(1, overlayText(Gravity.TOP | Gravity.END, 0.85f));
         stats = new Overlay(this);
+        dev.peanuts.ui.MenuFeel.prepare(this);
         panel = new SidePanel(this, new SidePanel.Rows() {
             @Override public void controls(LinearLayout box) { controls.controlRows(GameActivity.this, box); }
             @Override public void position(LinearLayout box) { controls.positionRows(GameActivity.this, box); }
         });
         root.addView(panel, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
         controls.openSettings = panel::open;
-        controls.onHome = () -> InGamePanel.toggle(this, false);   // the on-screen Home: the game menu, as a controller's Home opens it
+        controls.onHome = () -> { if (!homeFromGame()) InGamePanel.toggle(this, false); };
         controls.onCapture = () -> GameCapture.take(this, surface, controls.pictureRect(),
                 "Peanuts " + titleId() + " " + new java.text.SimpleDateFormat("yyyyMMdd-HHmmss", java.util.Locale.ROOT).format(new java.util.Date()));
         combo = new PadPanel.Combo(Prefs.panelPad(this));   // Settings › Controller: in-game panel
@@ -185,6 +186,8 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
         });
         handle.setId(R.id.ingame_panel_handle);
         handle.setContentDescription(dev.peanuts.ui.AppLanguage.get(this, R.string.ui_open_the_in_game_panel));
+        handle.setFocusable(false);   // Keep controller focus off the invisible swipe area, as on the left edge.
+        handle.setDefaultFocusHighlightEnabled(false);
         handle.setOnClickListener(v -> panel.open());   // TalkBack's double tap
         root.addView(handle, root.indexOfChild(panel), new FrameLayout.LayoutParams(Math.round(20 * dp), Math.round(140 * dp), Gravity.END | Gravity.TOP));
         // Auto with a gamepad connected, or Off: the handle goes with the controls (Back or a gamepad's Home button opens the panel)
@@ -1392,7 +1395,10 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
             if (audioMode != null) { audio.removeOnModeChangedListener(audioMode); audioMode = null; }   // PEANUTS: Play with other apps' sound
             if (route != null) { audio.unregisterAudioDeviceCallback(route); route = null; }
         }
-        if (activeInstance == this) activeInstance = null;
+        if (activeInstance == this) {
+            dev.peanuts.ui.Sounds.releaseMenu();
+            activeInstance = null;
+        }
         super.onDestroy();
     }
 
@@ -1960,6 +1966,7 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
     }
     @Override protected void onResume() {
         super.onResume();
+        leavingForActivity = false;
         resumedNow = true;   // also before the start: start() can come after the first onResume (the readiness check), and hostSetup() then starts the sensors
         if (!started) return;
         Native.lifecycle(3);
@@ -1987,6 +1994,66 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
         dev.peanuts.controllers.PadSetup s = dev.peanuts.controllers.PadPrefs.get(this, d);
         Native.deviceSetup(id, s.map, s.dzLeft, s.dzRight, s.rangeLeft, s.rangeRight);
     }
+    private boolean leavingForActivity;
+
+    // A settings picker, controller page or share sheet also sends a leave hint.
+    @Override public void startActivityForResult(android.content.Intent intent, int requestCode, Bundle options) {
+        leavingForActivity = true;
+        try {
+            super.startActivityForResult(intent, requestCode, options);
+        } catch (RuntimeException e) {
+            leavingForActivity = false;
+            throw e;
+        }
+    }
+
+    private boolean canGoHome() {
+        return started && drawing && !failed && !stopped && !isFinishing() && !isInPictureInPictureMode()
+                && prewarmCover == null && !controls.editing() && !dev.peanuts.build.ShaderCapture.active(this)
+                && getDisplay() != null && getDisplay().getDisplayId() == android.view.Display.DEFAULT_DISPLAY
+                && dev.peanuts.ui.LauncherMode.active(this);
+    }
+
+    private boolean homeFromGame() {
+        if (InGamePanel.showing() || !canGoHome()) return false;
+        enterGamePip();
+        android.content.Intent home = new android.content.Intent(android.content.Intent.ACTION_MAIN)
+                .addCategory(android.content.Intent.CATEGORY_HOME)
+                .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
+        try { startActivity(home); }
+        catch (android.content.ActivityNotFoundException | SecurityException unavailable) { moveTaskToBack(true); }
+        return true;
+    }
+
+    private void enterGamePip() {
+        if (!dev.peanuts.ui.LauncherMode.pipAllowed(this)) return;
+        android.app.PictureInPictureParams params = new android.app.PictureInPictureParams.Builder()
+                .setAspectRatio(new android.util.Rational(16, 9))
+                .setSeamlessResizeEnabled(false).build();
+        try { enterPictureInPictureMode(params); }
+        catch (IllegalStateException | IllegalArgumentException | SecurityException unavailable) {
+            android.util.Log.w("PeanutStation", "Picture-in-picture unavailable", unavailable);
+        }
+    }
+
+    @Override protected void onUserLeaveHint() {
+        super.onUserLeaveHint();
+        if (!leavingForActivity && canGoHome()) enterGamePip();
+    }
+
+    @Override public void onPictureInPictureModeChanged(boolean small, Configuration config) {
+        super.onPictureInPictureModeChanged(small, config);
+        if (controls == null) return;
+        if (small) {
+            releaseGameInput();
+            InGamePanel.minimize();
+            dev.peanuts.Companion.away();
+        } else if (!stopped && !isFinishing()) {
+            dev.peanuts.Companion.back(this);
+        }
+        controls.setAlpha(small ? 0f : 1f);
+    }
+
     @Override protected void onPause() {
         runningDisplayMode.clear(this);   // PEANUTS: a background activity keeps no display request
         resumedNow = false;
@@ -2002,7 +2069,7 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
     }
     @Override public void onConfigurationChanged(Configuration c) {
         super.onConfigurationChanged(c);
-        fitOrientation();   // a fold or an unfold changes the display: the other screen may want the other answer
+        if (!isInPictureInPictureMode()) fitOrientation();   // a fold or an unfold changes the display: the other screen may want the other answer
         dev.peanuts.TvPicture.fit(this);   // PEANUTS: the game moved to a TV or back to the device's screen (#358)
         if (started) rotationWatch.now();   // PEANUTS: through RotationWatch, which tells the host only a change (#811)
     }
@@ -2085,6 +2152,7 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
         if (InGamePanel.quickKey(this, e)) return true;   // PEANUTS: the player's own button for the quick menu (dev.peanuts.ui.QuickButton)
         if (gamepad(e.getSource()) || k == KeyEvent.KEYCODE_BUTTON_MODE) {
             int c = InGamePanel.key(this, combo, k, down, e.getRepeatCount(), e.getEventTime());   // PEANUTS: Home held opens the quick menu
+            if (c == PadPanel.TOGGLE && k == PadPanel.KEY_MODE && homeFromGame()) return true;
             if (c == PadPanel.TOGGLE) { InGamePanel.toggle(this, true); return true; }   // PEANUTS: Home pressed opens the game menu, or closes either menu
             if (c == PadPanel.EAT) { if (up) panelKeys.remove(k); return true; }   // the pair's release after it fired (the panel may have taken its press)
             long due = combo.due();

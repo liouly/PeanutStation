@@ -175,7 +175,7 @@ public final class PeanutsTab extends LinearLayout {
         LinearLayout col = new LinearLayout(a);
         col.setOrientation(VERTICAL);
         col.addView(label(a, "THIS SESSION"));
-        TextView played = text(a, 20, Look.TEXT, true);
+        TextView played = text(a, 20, Look.menu.text, true);
         col.addView(played);
         top.addView(col, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
         // The peanuts cracked: the app's cracked peanut, small, and the count
@@ -219,7 +219,7 @@ public final class PeanutsTab extends LinearLayout {
         LinearLayout t = new LinearLayout(c);
         t.setOrientation(VERTICAL);
         t.addView(label(c, name));
-        TextView v = text(c, 17, Look.TEXT, true), s = text(c, 11, Look.QUIET, false);
+        TextView v = text(c, 17, Look.menu.text, true), s = text(c, 11, Look.menu.quiet, false);
         v.setMaxLines(1);   // four tiles side by side on a phone held upright: the value shrinks to one line ("Charging")
         v.setAutoSizeTextTypeUniformWithConfiguration(11, 17, 1, TypedValue.COMPLEX_UNIT_SP);
         s.setSingleLine(true);
@@ -241,7 +241,7 @@ public final class PeanutsTab extends LinearLayout {
         tiles.setPadding(0, Look.dp(a, 8), 0, 0);
         TextView[] avg = tile(a, tiles, "AVERAGE"), pow = tile(a, tiles, "POWER"), peak = tile(a, tiles, "PEAK");
         card.addView(tiles);
-        TextView facts = text(a, 12, Look.QUIET, false);
+        TextView facts = text(a, 12, Look.menu.quiet, false);
         facts.setPadding(0, Look.dp(a, 6), 0, Look.dp(a, 8));
         facts.setLineSpacing(0, 1.15f);
         card.addView(facts);
@@ -310,7 +310,7 @@ public final class PeanutsTab extends LinearLayout {
             for (int i = 0; i < v.length; i++) {
                 if (Float.isNaN(v[i])) continue;
                 float bh = Math.max(2, (h - 2) * v[i] / max);
-                p.setColor(v[i] < avg * 0.75f ? Look.BAD : Look.YELLOW);
+                p.setColor(v[i] < avg * 0.75f ? Look.menu.bad : Look.menu.accent);
                 c.drawRoundRect(i * bw, h - 1 - bh, i * bw + bw - gap, h - 1, 2, 2, p);
             }
         }
@@ -366,7 +366,7 @@ public final class PeanutsTab extends LinearLayout {
         b.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10);
         b.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         b.setLetterSpacing(0.08f);
-        b.setTextColor(Look.TAN);
+        b.setTextColor(Look.menu.heading);
         android.graphics.drawable.GradientDrawable d = new android.graphics.drawable.GradientDrawable();
         d.setStroke(Math.max(1, Look.dp(c, 1)), 0xFF5A4A33);
         d.setCornerRadius(Look.dp(c, 999));
@@ -392,7 +392,7 @@ public final class PeanutsTab extends LinearLayout {
         LinearLayout row = new LinearLayout(c);
         row.setOrientation(HORIZONTAL);
         row.setPadding(0, Look.dp(c, 8), 0, 0);
-        TextView n = text(c, 14, Look.TEXT, false), v = text(c, 14, Look.TEXT, false);
+        TextView n = text(c, 14, Look.menu.text, false), v = text(c, 14, Look.menu.text, false);
         n.setText(name);
         v.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         row.addView(n, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
@@ -403,7 +403,7 @@ public final class PeanutsTab extends LinearLayout {
     private static LinearLayout card(Context c) {
         LinearLayout card = new LinearLayout(c);
         card.setOrientation(VERTICAL);
-        card.setBackground(Look.round(Look.ROW, Look.dp(c, 14)));
+        card.setBackground(Look.round(Look.menu.row, Look.dp(c, 14)));
         card.setPadding(Look.dp(c, 12), Look.dp(c, 10), Look.dp(c, 12), Look.dp(c, 10));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.topMargin = Look.dp(c, 6);
@@ -412,10 +412,10 @@ public final class PeanutsTab extends LinearLayout {
     }
 
     private static TextView button(Context c, String s, boolean primary) {
-        TextView b = text(c, 14, primary ? Look.ON_YELLOW : Look.TEXT, primary);
+        TextView b = text(c, 14, primary ? Look.menu.onAccent : Look.menu.text, primary);
         b.setText(dev.peanuts.ui.AppLanguage.text(b.getContext(), s));
         b.setGravity(Gravity.CENTER);
-        b.setBackground(Look.round(primary ? Look.YELLOW : Look.CHIP, Look.dp(c, 10)));
+        b.setBackground(Look.round(primary ? Look.menu.accent : Look.menu.chip, Look.dp(c, 10)));
         b.setFocusable(true);
         b.setClickable(true);
         b.setAccessibilityDelegate(new View.AccessibilityDelegate() {   // read as a button

@@ -194,7 +194,7 @@ public final class PlayersTab extends LinearLayout {
         } else if (before) {
             nearby(c, r, wifi);
         } else if (state != null) {
-            TextView t = text(c, state, 15, Look.TEXT, true);
+            TextView t = text(c, state, 15, Look.menu.text, true);
             t.setPadding(0, Look.dp(c, 14), 0, Look.dp(c, 6));
             t.setAccessibilityLiveRegion(ACCESSIBILITY_LIVE_REGION_POLITE);
             add(t);
@@ -206,7 +206,7 @@ public final class PlayersTab extends LinearLayout {
                 if (asking != null && w.node.index == asking.index) add(ask(c, w));
             }
             if (result != null) {
-                TextView t = text(c, result, 13, resultBad ? Look.BAD : Look.TAN, false);
+                TextView t = text(c, result, 13, resultBad ? Look.menu.bad : Look.menu.heading, false);
                 t.setPadding(0, Look.dp(c, 10), 0, 0);
                 t.setAccessibilityLiveRegion(ACCESSIBILITY_LIVE_REGION_POLITE);
                 add(t);
@@ -262,7 +262,7 @@ public final class PlayersTab extends LinearLayout {
         code.setContentDescription(AppLanguage.text(c, LocalText.CODE_BUTTON) + "\n" + AppLanguage.text(c, LocalText.CODE_SUB));
         add(code);
         if (codeLine != null) {
-            TextView l = text(c, codeLine, 13, codeBad ? Look.BAD : Look.TAN, false);
+            TextView l = text(c, codeLine, 13, codeBad ? Look.menu.bad : Look.menu.heading, false);
             l.setPadding(0, Look.dp(c, 10), 0, 0);
             l.setAccessibilityLiveRegion(ACCESSIBILITY_LIVE_REGION_POLITE);
             add(l);
@@ -277,9 +277,9 @@ public final class PlayersTab extends LinearLayout {
         LinearLayout card = new LinearLayout(c);
         card.setOrientation(VERTICAL);
         card.setPadding(Look.dp(c, 14), Look.dp(c, 12), Look.dp(c, 14), Look.dp(c, 12));
-        card.setBackground(Look.round(Look.PEANUT, Look.dp(c, 14)));
-        card.addView(text(c, title, 17, bad ? Look.BAD : Look.TEXT, true));
-        TextView l = text(c, line, 12, Look.TAN, false);
+        card.setBackground(Look.round(Look.menu.selected, Look.dp(c, 14)));
+        card.addView(text(c, title, 17, bad ? Look.menu.bad : Look.menu.text, true));
+        TextView l = text(c, line, 12, Look.menu.heading, false);
         l.setPadding(0, Look.dp(c, 3), 0, 0);
         card.addView(l);
         card.setContentDescription(AppLanguage.text(c, title) + "\n" + l.getText());
@@ -299,7 +299,7 @@ public final class PlayersTab extends LinearLayout {
         boolean open = f.txt.max > 0, full = open && f.txt.count >= f.txt.max;
         String mark = k == null ? null : k != RoomCompat.OK ? LocalText.mark(k) : !open ? LocalText.MARK_NOT_OPEN : full ? LocalText.MARK_FULL : dev.peanuts.ui.AppLanguage.get(c, R.string.local_open);
         boolean go = k == RoomCompat.OK && open && !full;
-        if (mark != null) r.addView(pill(c, mark, go ? Look.YELLOW : Look.CHIP, go ? Look.ON_YELLOW : k == RoomCompat.OK ? Look.QUIET : Look.BAD));
+        if (mark != null) r.addView(pill(c, mark, go ? Look.menu.accent : Look.menu.chip, go ? Look.menu.onAccent : k == RoomCompat.OK ? Look.menu.quiet : Look.menu.bad));
         r.setFocusable(true);   // the controller steps through the list
         r.setTag("room:" + f.service);
         r.setContentDescription(room + ", " + players + (mark != null ? ", " + mark : ""));
@@ -422,13 +422,13 @@ public final class PlayersTab extends LinearLayout {
         card.setOrientation(HORIZONTAL);
         card.setGravity(Gravity.CENTER_VERTICAL);
         card.setPadding(Look.dp(c, 14), Look.dp(c, 12), Look.dp(c, 14), Look.dp(c, 12));
-        card.setBackground(Look.round(Look.PEANUT, Look.dp(c, 14)));
-        TextView t = text(c, code, 22, Look.TEXT, false);
+        card.setBackground(Look.round(Look.menu.selected, Look.dp(c, 14)));
+        TextView t = text(c, code, 22, Look.menu.text, false);
         t.setTypeface(Typeface.create(Typeface.MONOSPACE, Typeface.BOLD));
         t.setLetterSpacing(0.05f);
         t.setSingleLine(true);
         card.addView(t);
-        TextView hint = text(c, LocalText.CODE_FOR, 12, Look.TAN, false);
+        TextView hint = text(c, LocalText.CODE_FOR, 12, Look.menu.heading, false);
         hint.setGravity(Gravity.END);
         LinearLayout.LayoutParams hl = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1);
         hl.leftMargin = Look.dp(c, 12);
@@ -449,14 +449,14 @@ public final class PlayersTab extends LinearLayout {
         h.setOrientation(HORIZONTAL);
         h.setGravity(Gravity.CENTER_VERTICAL);
         h.setPadding(0, Look.dp(c, 18), 0, Look.dp(c, 2));
-        TextView t = text(c, title, 12, Look.TAN, false);
+        TextView t = text(c, title, 12, Look.menu.heading, false);
         t.setTypeface(Typeface.DEFAULT_BOLD);
         t.setAllCaps(true);
         t.setLetterSpacing(0.08f);
         t.setSingleLine(true);
         t.setEllipsize(TextUtils.TruncateAt.END);
         h.addView(t, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-        if (count != null) h.addView(text(c, count, 12, Look.QUIET, true));
+        if (count != null) h.addView(text(c, count, 12, Look.menu.quiet, true));
         int unitId = "players".equals(unit) ? R.string.panel_heading_players
                 : "room".equals(unit) ? R.string.panel_heading_room : R.string.panel_heading_rooms;
         h.setContentDescription(count == null ? t.getText() : AppLanguage.get(c, R.string.panel_heading_count,
@@ -470,17 +470,17 @@ public final class PlayersTab extends LinearLayout {
     private View row(Context c, PlayersList.Row w, String joined) {
         String name = w.node.name;
         LinearLayout r = entry(c, initial(name), w.name(), name.isEmpty(), w.self ? "This device" : joined);
-        if (w.node.isHost()) r.addView(pill(c, "Host", Look.YELLOW, Look.ON_YELLOW));
+        if (w.node.isHost()) r.addView(pill(c, "Host", Look.menu.accent, Look.menu.onAccent));
         StringBuilder desc = new StringBuilder(w.name());
         if (w.node.isHost()) desc.append(", host");
         if (w.self) desc.append(", this device");
         else if (joined != null) desc.append(", ").append(joined.toLowerCase(Locale.ROOT));
         if (w.removable) {
-            TextView rm = text(c, "Remove", 13, Look.TEXT, true);   // the row itself is the button (a tap, or the controller's A on the row)
+            TextView rm = text(c, "Remove", 13, Look.menu.text, true);   // the row itself is the button (a tap, or the controller's A on the row)
             rm.setGravity(Gravity.CENTER);
             rm.setPadding(Look.dp(c, 12), 0, Look.dp(c, 12), 0);
             rm.setMinHeight(Look.dp(c, 34));
-            rm.setBackground(Look.round(Look.CHIP, Look.dp(c, 999)));
+            rm.setBackground(Look.round(Look.menu.chip, Look.dp(c, 999)));
             r.addView(rm);
             r.setClickable(true);
             r.setOnClickListener(v -> ask(w));
@@ -499,26 +499,26 @@ public final class PlayersTab extends LinearLayout {
         r.setGravity(Gravity.CENTER_VERTICAL);
         r.setPadding(Look.dp(c, 10), Look.dp(c, 6), Look.dp(c, 8), Look.dp(c, 6));
         r.setMinimumHeight(Look.dp(c, 50));
-        r.setBackground(Look.round(Look.ROW, Look.dp(c, 12)));
+        r.setBackground(Look.round(Look.menu.row, Look.dp(c, 12)));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.topMargin = Look.dp(c, 5);
         r.setLayoutParams(lp);
         if (initial != null) {
-            TextView i = text(c, initial, 14, Look.TEXT, false);
+            TextView i = text(c, initial, 14, Look.menu.text, false);
             i.setTypeface(Typeface.DEFAULT_BOLD);
             i.setGravity(Gravity.CENTER);
-            i.setBackground(Look.round(Look.CHIP, Look.dp(c, 16)));
+            i.setBackground(Look.round(Look.menu.chip, Look.dp(c, 16)));
             i.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
             r.addView(i, new LinearLayout.LayoutParams(Look.dp(c, 32), Look.dp(c, 32)));
         }
         LinearLayout col = new LinearLayout(c);
         col.setOrientation(VERTICAL);
         col.setPadding(Look.dp(c, initial != null ? 12 : 4), 0, Look.dp(c, 8), 0);
-        TextView n = text(c, title, 15, quiet ? Look.QUIET : Look.TEXT, true);
+        TextView n = text(c, title, 15, quiet ? Look.menu.quiet : Look.menu.text, true);
         n.setSingleLine(true);
         n.setEllipsize(TextUtils.TruncateAt.END);
         col.addView(n);
-        if (sub != null) col.addView(text(c, sub, 12, Look.QUIET, false));
+        if (sub != null) col.addView(text(c, sub, 12, Look.menu.quiet, false));
         r.addView(col, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
         return r;
     }
@@ -543,11 +543,11 @@ public final class PlayersTab extends LinearLayout {
         LinearLayout q = new LinearLayout(c);
         q.setOrientation(VERTICAL);
         q.setPadding(Look.dp(c, 10), Look.dp(c, 10), Look.dp(c, 10), Look.dp(c, 10));
-        q.setBackground(Look.round(Look.ROW, Look.dp(c, 12)));
+        q.setBackground(Look.round(Look.menu.row, Look.dp(c, 12)));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.topMargin = Look.dp(c, 5);
         q.setLayoutParams(lp);
-        TextView t = text(c, PlayersList.ask(w), 14, Look.TEXT, true);
+        TextView t = text(c, PlayersList.ask(w), 14, Look.menu.text, true);
         t.setPadding(0, 0, 0, Look.dp(c, 10));
         q.addView(t);
         LinearLayout b = new LinearLayout(c) {
@@ -557,8 +557,8 @@ public final class PlayersTab extends LinearLayout {
             }
         };
         b.setOrientation(HORIZONTAL);
-        TextView cancel = button(c, "Cancel", Look.TEXT, v -> cancel());
-        TextView remove = button(c, "Remove", Look.BAD, v -> remove(w));
+        TextView cancel = button(c, "Cancel", Look.menu.text, v -> cancel());
+        TextView remove = button(c, "Remove", Look.menu.bad, v -> remove(w));
         cancel.setTag("cancel");
         remove.setTag("remove");
         LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(0, Look.dp(c, 40), 1);
@@ -572,7 +572,7 @@ public final class PlayersTab extends LinearLayout {
     private TextView button(Context c, String s, int color, View.OnClickListener l) {
         TextView t = text(c, s, 14, color, true);
         t.setGravity(Gravity.CENTER);
-        t.setBackground(Look.round(Look.CHIP, Look.dp(c, 10)));
+        t.setBackground(Look.round(Look.menu.chip, Look.dp(c, 10)));
         t.setFocusable(true);
         t.setClickable(true);
         t.setOnClickListener(l);

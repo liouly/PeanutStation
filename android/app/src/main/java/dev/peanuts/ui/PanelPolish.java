@@ -16,6 +16,8 @@ import android.widget.RadioButton;
 import android.widget.RadioGroup;
 import android.widget.TextView;
 
+import dev.peanuts.ingame.Look;
+
 /**
  * PEANUTS: a restyle of the in-game side panel's tabs, called from SidePanel.look() after a tab is built. It only changes looks, never behaviour and never removes a
  * view: short radio groups become segmented controls, the section headings (SidePanel.head: bold, 15 sp, an 18 dp top gap, no side padding) and the grey notes
@@ -24,23 +26,30 @@ import android.widget.TextView;
  * slider's label ("Size 100 %") reads as its name at the left and its value at the right.
  */
 public final class PanelPolish {
-    private PanelPolish() {}
+    private final Look.Palette colors;
+    private final int ACCENT;
+
+    private PanelPolish(Look.Palette colors) {
+        this.colors = colors;
+        ACCENT = colors.accent;
+    }
 
     private static final String DONE = "pn_polish";
     // The rows already moved clear of the focus frame: a weak set, not a keyed tag, so this class needs no R (dm/tools/tests/test_android_hud compiles it alone)
     private static final java.util.Set<View> INSET = java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
-    private static final int ACCENT = 0xFFFFD54F;   // SidePanel.FOCUS, the selected tab's colour
-    private static final int HEAD = 0xFFCDB48C;   // peanut tan: the section heads (dev.peanuts.ingame.Look.TAN)
-    private static final int TRACK = 0xFF2D2E31, PEANUT = 0xFF4A3920, CREAM = 0xFFFFF1D2, QUIET = 0xFFB0B3B8;   // a choice's track, its chosen part (the rail's block)
     private static final java.util.regex.Pattern VALUED = java.util.regex.Pattern.compile("^(\\D+?)\\s+(\\d.*)$");
 
     public static void apply(View root) {
-        if (root == null) return;
-        float dp = root.getResources().getDisplayMetrics().density, sp = root.getResources().getDisplayMetrics().scaledDensity;
-        walk(root, dp, sp);
+        apply(root, Look.menu);
     }
 
-    private static void walk(View v, float dp, float sp) {
+    public static void apply(View root, Look.Palette colors) {
+        if (root == null) return;
+        float dp = root.getResources().getDisplayMetrics().density, sp = root.getResources().getDisplayMetrics().scaledDensity;
+        new PanelPolish(colors).walk(root, dp, sp);
+    }
+
+    private void walk(View v, float dp, float sp) {
         // The panel's yellow frame (SidePanel.focusMoved) alone shows the focus: no grey veil of the system's over a row, a choice or a switch
         if (v.isFocusable()) v.setDefaultFocusHighlightEnabled(false);
         if ((v instanceof CompoundButton || v instanceof android.widget.SeekBar) && v.getBackground() instanceof android.graphics.drawable.RippleDrawable) {
@@ -49,6 +58,14 @@ public final class PanelPolish {
             v.setBackground(null);
         }
         if (DONE.equals(v.getTag())) return;
+        if (colors != Look.Palette.CLASSIC && v instanceof TextView) {
+            TextView label = (TextView) v;
+            int ink = label.getCurrentTextColor();
+            if (ink == Look.YELLOW) label.setTextColor(colors.accent);
+            else if (ink == Color.WHITE || ink == Look.TEXT || ink == 0xDEFFFFFF || ink == 0xDE000000)
+                label.setTextColor(colors.text);
+            else if (ink == Color.LTGRAY || ink == 0xFF8A8A8A) label.setTextColor(colors.quiet);
+        }
         if (v instanceof RadioGroup) {
             for (int i = 0; i < ((RadioGroup) v).getChildCount(); i++) ((RadioGroup) v).getChildAt(i).setDefaultFocusHighlightEnabled(false);
             if (!segmented((RadioGroup) v, dp)) radios((RadioGroup) v, dp);
@@ -69,7 +86,7 @@ public final class PanelPolish {
      * A short choice (up to 4, labels up to 12 characters): one track, the panel's row grey, its parts side by side; the chosen one a peanut-brown block with
      * its label in peanut cream (the rail's selected tab), the others in the quiet grey. The controller's yellow frame stays the focus alone. False: not short
      */
-    private static boolean segmented(RadioGroup g, float dp) {
+    private boolean segmented(RadioGroup g, float dp) {
         int n = g.getChildCount();
         if (n < 1 || n > 4) return false;
         for (int i = 0; i < n; i++) {
@@ -80,7 +97,7 @@ public final class PanelPolish {
         g.setTag(DONE);
         int pad = Math.round(3 * dp);
         g.setPadding(pad, pad, pad, pad);
-        g.setBackground(pill(TRACK, 0, dp, 12));
+        g.setBackground(pill(colors.row, 0, dp, colors.radius(12)));
         for (int i = 0; i < n; i++) {
             RadioButton b = (RadioButton) g.getChildAt(i);
             b.setButtonDrawable(null);
@@ -89,9 +106,10 @@ public final class PanelPolish {
             b.setMinHeight(Math.round(38 * dp));
             b.setPadding(Math.round(8 * dp), 0, Math.round(8 * dp), 0);
             b.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-            b.setTextColor(new ColorStateList(new int[][] {{android.R.attr.state_checked}, {-android.R.attr.state_enabled}, {}}, new int[] {CREAM, 0x66B0B3B8, QUIET}));
+            b.setTextColor(new ColorStateList(new int[][] {{android.R.attr.state_checked}, {-android.R.attr.state_enabled}, {}},
+                    new int[] {colors == Look.Palette.CLASSIC ? 0xFFFFF1D2 : colors.heading, 0x669AA0A6, colors.quiet}));
             StateListDrawable bg = new StateListDrawable();
-            bg.addState(new int[] {android.R.attr.state_checked}, pill(PEANUT, 0, dp, 9));
+            bg.addState(new int[] {android.R.attr.state_checked}, pill(colors.selected, 0, dp, colors.radius(9)));
             bg.addState(new int[] {}, pill(Color.TRANSPARENT, 0, dp, 9));
             b.setBackground(bg);
             RadioGroup.LayoutParams lp = new RadioGroup.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
@@ -128,7 +146,7 @@ public final class PanelPolish {
      * at both ends, each choice takes the row's width and its mark and text move 10 dp in, so the frame keeps clear of both as on the other rows and the
      * marks stay under the headings
      */
-    private static void radios(RadioGroup g, float dp) {
+    private void radios(RadioGroup g, float dp) {
         if (DONE.equals(g.getTag())) return;
         g.setTag(DONE);
         int in = Math.round(10 * dp);
@@ -147,6 +165,7 @@ public final class PanelPolish {
             if (!(g.getChildAt(i) instanceof RadioButton)) continue;
             RadioButton b = (RadioButton) g.getChildAt(i);
             b.setButtonTintList(null);
+            if (colors != Look.Palette.CLASSIC) b.setTextColor(colors.text);
             if (b.getBackground() instanceof android.graphics.drawable.RippleDrawable) b.setBackground(null);   // the theme's grey circle on the focused mark: the frame shows the focus
             b.setButtonDrawable(radioMark(dp, room ? in : 0));   // not the theme's animated mark: inside a wrapper its check animation stops before the dot
             b.setMinHeight(Math.round(40 * dp));   // the row's height, which the theme's taller mark gave it
@@ -159,7 +178,7 @@ public final class PanelPolish {
     }
 
     /** A list choice's mark: a ring 18 dp across, a dot in it when chosen; the panel's yellow when chosen, grey when free, faint when it cannot be chosen */
-    private static android.graphics.drawable.Drawable radioMark(float dp, int left) {
+    private android.graphics.drawable.Drawable radioMark(float dp, int left) {
         StateListDrawable s = new StateListDrawable();
         s.addState(new int[] {android.R.attr.state_checked, android.R.attr.state_enabled}, ring(dp, ACCENT, true));
         s.addState(new int[] {android.R.attr.state_checked}, ring(dp, 0x669AA0A6, true));
@@ -185,7 +204,7 @@ public final class PanelPolish {
     }
 
     /** A check box: its text over the row's width and a switch at its end, as the Mods tab's (track and thumb in the panel's yellow, grey when off) */
-    private static void switchLook(android.widget.CheckBox b, float dp) {
+    private void switchLook(android.widget.CheckBox b, float dp) {
         if (DONE.equals(b.getTag())) return;
         b.setTag(DONE);
         b.setButtonDrawable(null);
@@ -219,8 +238,8 @@ public final class PanelPolish {
         v.setPadding(v.getPaddingLeft() + in, v.getPaddingTop(), v.getPaddingRight() + in, v.getPaddingBottom());
     }
 
-    private static android.graphics.drawable.Drawable toggle(float dp, boolean on) {
-        GradientDrawable track = pill(on ? 0xAAFFD54F : 0xFF5F6368, 0, dp, 7);
+    private android.graphics.drawable.Drawable toggle(float dp, boolean on) {
+        GradientDrawable track = pill(on ? colors.tint(0x88) : 0xFF70777C, 0, dp, 7);
         GradientDrawable thumb = new GradientDrawable();
         thumb.setShape(GradientDrawable.OVAL);
         thumb.setColor(on ? ACCENT : 0xFFBDC1C6);
@@ -235,7 +254,7 @@ public final class PanelPolish {
     }
 
     /** A slider: its played part and thumb in the panel's yellow over a grey track */
-    private static void slider(android.widget.SeekBar s) {
+    private void slider(android.widget.SeekBar s) {
         if (DONE.equals(s.getTag())) return;
         s.setTag(DONE);
         s.setProgressTintList(ColorStateList.valueOf(ACCENT));
@@ -253,7 +272,7 @@ public final class PanelPolish {
         return d;
     }
 
-    private static void text(TextView t, float dp, float sp) {
+    private void text(TextView t, float dp, float sp) {
         // Headings and notes (SidePanel.head / note) are neither focusable nor clickable. A tab label is both, so it keeps its own size (the
         // tab bar sets one size for all of them); a view in a row of weighted children (the tab bar) is left alone as a second guard
         if (t.isFocusable() || t.isClickable() || inWeightedRow(t)) return;
@@ -267,13 +286,13 @@ public final class PanelPolish {
             t.setTextSize(TypedValue.COMPLEX_UNIT_PX, 12 * sp * scale);
             t.setAllCaps(true);
             t.setLetterSpacing(0.08f);
-            t.setTextColor(HEAD);
+            t.setTextColor(colors.heading);
             t.setPadding(0, Math.round(20 * dp), 0, Math.round(2 * dp));
         } else if (!bold && t.getCurrentTextColor() == Color.LTGRAY && size <= 13 * sp) {
             float scale = size / (12 * sp);
             t.setTag(DONE);
             t.setTextSize(TypedValue.COMPLEX_UNIT_PX, 12 * sp * scale);
-            t.setTextColor(0xFF8A8A8A);
+            t.setTextColor(colors.quiet);
             t.setLineSpacing(0, 1.15f);
         }
     }
@@ -282,7 +301,7 @@ public final class PanelPolish {
      * A slider's label just above it, "Size 100 % (full)": its name at the left and its value at the right, in one row put where the label was. The label stays
      * (hidden) and its text is still set by upstream's code; each change is split into the row again
      */
-    private static void valued(ViewGroup g, int i, float dp) {
+    private void valued(ViewGroup g, int i, float dp) {
         View v = g.getChildAt(i), next = g.getChildAt(i + 1);
         if (!(next instanceof android.widget.SeekBar) || !(v instanceof TextView) || v instanceof CompoundButton || v instanceof Button || v.getVisibility() != View.VISIBLE) return;
         TextView label = (TextView) v;
@@ -292,7 +311,7 @@ public final class PanelPolish {
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setPadding(0, Math.round(6 * dp), 0, 0);
         TextView name = new TextView(g.getContext()), value = new TextView(g.getContext());
-        for (TextView t : new TextView[] {name, value}) { t.setTextSize(TypedValue.COMPLEX_UNIT_PX, label.getTextSize()); t.setTextColor(0xFFE8EAED); t.setSingleLine(true); }
+        for (TextView t : new TextView[] {name, value}) { t.setTextSize(TypedValue.COMPLEX_UNIT_PX, label.getTextSize()); t.setTextColor(colors.text); t.setSingleLine(true); }
         value.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         row.addView(name, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
         row.addView(value, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
@@ -324,14 +343,14 @@ public final class PanelPolish {
         return true;
     }
 
-    private static void button(Button b, float dp) {
+    private void button(Button b, float dp) {
         if (!b.isAllCaps()) return;   // the panel's list rows (SidePanel.row) already turned it off
         // A button of the panel's own (All off, Restart): a rounded chip in the rows' grey with its text in the panel's white, not the theme's raised grey block
         b.setTag(DONE);
         b.setAllCaps(false);
         b.setStateListAnimator(null);
-        b.setBackground(pill(0xFF3A3B3E, 0, dp, 999));
-        b.setTextColor(0xFFE8EAED);
+        b.setBackground(pill(colors.chip, 0, dp, colors.radius(999)));
+        b.setTextColor(colors.text);
         b.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         b.setMinHeight(Math.round(38 * dp));
         b.setMinimumHeight(Math.round(38 * dp));

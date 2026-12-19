@@ -35,12 +35,31 @@ enum UiTones {
 
     /** Its samples: 16-bit mono at RATE, each note ms long, a 1.5 ms rise and an exponential fade so no note clicks */
     short[] pcm() {
+        return synth(notes, ms, false);
+    }
+
+    // Lower, longer chimes with a soft fifth, independent of optional home audio files.
+    short[] stationPcm() {
+        switch (this) {
+            case OPEN: return synth(new float[] {392, 587, 880}, 58, true);
+            case BACK: return synth(new float[] {659, 440}, 52, true);
+            case TAB: return synth(new float[] {587, 784}, 38, true);
+            case SELECT: return synth(new float[] {494, 740}, 45, true);
+            case EDGE: return synth(new float[] {294}, 34, true);
+            case MOVE: return synth(new float[] {880}, 32, true);
+            default: return pcm();
+        }
+    }
+
+    private short[] synth(float[] notes, int ms, boolean chord) {
         int per = RATE * ms / 1000, n = per * notes.length;
         short[] out = new short[n];
         for (int k = 0; k < notes.length; k++) {
             for (int i = 0; i < per; i++) {
                 double t = (double) i / RATE, attack = Math.min(1.0, i / (RATE * 0.0015)), fade = Math.exp(-5.0 * i / per);
-                out[k * per + i] = (short) (Math.sin(2 * Math.PI * notes[k] * t) * attack * fade * level * Short.MAX_VALUE);
+                double phase = 2 * Math.PI * notes[k] * t;
+                double wave = chord ? 0.76 * Math.sin(phase) + 0.24 * Math.sin(1.5 * phase) : Math.sin(phase);
+                out[k * per + i] = (short) (wave * attack * fade * level * Short.MAX_VALUE);
             }
         }
         return out;

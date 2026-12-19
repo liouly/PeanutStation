@@ -47,7 +47,7 @@ public final class GameRows extends LinearLayout {
         head.setPadding(Look.dp(c, 4), 0, Look.dp(c, 4), Look.dp(c, 8));
         cover = new ImageView(c);
         cover.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        cover.setBackground(Look.round(Look.CHIP, Look.dp(c, 11)));
+        cover.setBackground(Look.round(Look.menu.chip, Look.dp(c, 11)));
         cover.setOutlineProvider(new ViewOutlineProvider() {
             @Override public void getOutline(View v, Outline o) { o.setRoundRect(0, 0, v.getWidth(), v.getHeight(), Look.dp(c, 11)); }
         });
@@ -57,7 +57,7 @@ public final class GameRows extends LinearLayout {
         LinearLayout col = new LinearLayout(c);
         col.setOrientation(VERTICAL);
         col.setPadding(Look.dp(c, 12), 0, 0, 0);
-        name = text(c, 15, Look.TEXT, true);
+        name = text(c, 15, Look.menu.text, true);
         name.setMaxLines(2);
         name.setEllipsize(TextUtils.TruncateAt.END);
         col.addView(name);
@@ -65,12 +65,12 @@ public final class GameRows extends LinearLayout {
         line.setOrientation(HORIZONTAL);
         line.setGravity(Gravity.CENTER_VERTICAL);
         line.setPadding(0, Look.dp(c, 4), 0, 0);
-        version = text(c, 12, Look.TEXT, false);
-        version.setBackground(Look.round(Look.CHIP, Look.dp(c, 999)));
+        version = text(c, 12, Look.menu.text, false);
+        version.setBackground(Look.round(Look.menu.chip, Look.dp(c, 999)));
         version.setPadding(Look.dp(c, 9), Look.dp(c, 3), Look.dp(c, 9), Look.dp(c, 3));
         version.setVisibility(GONE);
         line.addView(version);
-        time = text(c, 13, Look.QUIET, false);
+        time = text(c, 13, Look.menu.quiet, false);
         LayoutParams tl = new LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         tl.leftMargin = Look.dp(c, 8);
         line.addView(time, tl);
@@ -104,7 +104,7 @@ public final class GameRows extends LinearLayout {
     public void items(List<GameMenu.Item> rows, GameMenu.Item stopItem) {
         for (GameMenu.Item it : rows) addView(row(it, () -> it.run()));
         View hair = new View(getContext());
-        hair.setBackgroundColor(Look.HAIRLINE);
+        hair.setBackgroundColor(Look.menu.line);
         LayoutParams hl = new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, Look.dp(getContext(), 1)));
         hl.topMargin = hl.bottomMargin = Look.dp(getContext(), 6);
         footer.addView(hair, hl);
@@ -123,26 +123,26 @@ public final class GameRows extends LinearLayout {
         r.setPadding(Look.dp(c, 8), 0, Look.dp(c, 8), 0);
         r.setBackground(Look.round(0, Look.dp(c, 12)));
         ImageView ic = new ImageView(c);
-        Drawable d = Look.icon(c, it.icon(), Look.Ink.MENU);
+        Drawable d = Look.menuIcon(c, it.icon(), Look.Ink.MENU);
         if (d != null) ic.setImageDrawable(d);
         ic.setScaleType(ImageView.ScaleType.CENTER);
         int is = Look.dp(c, 30);
         r.addView(ic, new LayoutParams(is, is));
-        TextView t = text(c, 15, Look.TEXT, false);
+        TextView t = text(c, 15, Look.menu.text, false);
         t.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         t.setText(it.title());
         t.setSingleLine(true);
         t.setEllipsize(TextUtils.TruncateAt.END);
         t.setPadding(Look.dp(c, 10), 0, Look.dp(c, 8), 0);
         r.addView(t, new LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-        TextView value = text(c, 13, Look.QUIET, false);
+        TextView value = text(c, 13, Look.menu.quiet, false);
         value.setSingleLine(true);
         r.addView(value);
         it.bind(value);
         if (it.chevron()) {
             ImageView ch = new ImageView(c);
             Drawable cd = c.getDrawable(dev.nxnative.android.R.drawable.ic_chevron);   // the launcher's own (PUi.Setting.chevron)
-            if (cd != null) { cd = cd.mutate(); cd.setTint(Look.QUIET); ch.setImageDrawable(cd); }
+            if (cd != null) { cd = cd.mutate(); cd.setTint(Look.menu.quiet); ch.setImageDrawable(cd); }
             int chs = Look.dp(c, 18);
             LayoutParams cl = new LayoutParams(chs, chs);
             cl.leftMargin = Look.dp(c, 4);
@@ -151,7 +151,10 @@ public final class GameRows extends LinearLayout {
         r.setFocusable(true);
         r.setClickable(true);
         r.setContentDescription(t.getText());
-        r.setOnClickListener(v -> press.run());
+        r.setOnClickListener(v -> {
+            if (v.isInTouchMode()) dev.peanuts.ui.MenuFeel.select(v);
+            press.run();
+        });
         return r;
     }
 
@@ -161,10 +164,10 @@ public final class GameRows extends LinearLayout {
         LinearLayout ask = new LinearLayout(c);
         ask.setOrientation(VERTICAL);
         ask.setPadding(Look.dp(c, 8), Look.dp(c, 2), Look.dp(c, 8), 0);
-        TextView q = text(c, 15, Look.TEXT, true);
+        TextView q = text(c, 15, Look.menu.text, true);
         q.setText("Stop the game?");
         ask.addView(q);
-        TextView w = text(c, 13, Look.QUIET, false);
+        TextView w = text(c, 13, Look.menu.quiet, false);
         w.setText("Unsaved progress is lost. The log stays for Share log.");
         w.setPadding(0, Look.dp(c, 4), 0, Look.dp(c, 8));
         ask.addView(w);
@@ -172,7 +175,7 @@ public final class GameRows extends LinearLayout {
         b.setOrientation(HORIZONTAL);
         TextView keep = button(c, "Keep playing", v -> { bottom.removeAllViews(); bottom.addView(stopRow); stopRow.requestFocus(); });
         TextView now = button(c, "Stop", v -> stop.run());
-        now.setTextColor(Look.BAD);
+        now.setTextColor(Look.menu.bad);
         LayoutParams sl = new LayoutParams(0, rowPx, 1);
         sl.leftMargin = Look.dp(c, 8);
         b.addView(keep, new LayoutParams(0, rowPx, 1));
@@ -184,11 +187,11 @@ public final class GameRows extends LinearLayout {
     }
 
     private TextView button(Context c, String s, View.OnClickListener l) {
-        TextView t = text(c, 14, Look.TEXT, false);
+        TextView t = text(c, 14, Look.menu.text, false);
         t.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         t.setText(s);
         t.setGravity(Gravity.CENTER);
-        t.setBackground(Look.round(Look.ROW, Look.dp(c, 10)));
+        t.setBackground(Look.round(Look.menu.row, Look.dp(c, 10)));
         t.setFocusable(true);
         t.setClickable(true);
         t.setOnClickListener(l);

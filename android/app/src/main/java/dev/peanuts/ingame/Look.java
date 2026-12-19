@@ -22,6 +22,57 @@ public final class Look {
     // The rail: its ground, its edge, the selected block (peanut brown); a section head (peanut tan); a line that went wrong; the scrim over the game
     public static final int RAIL = 0xFF151618, RAIL_EDGE = 0xFF2A2B2E, PEANUT = 0xFF4A3920, TAN = 0xFFCDB48C, BAD = 0xFFFF9670, SCRIM = 0x66000000, HAIRLINE = 0xFF3A3B3E;
 
+    // The HUD also uses the original constants. Only menu views use this palette.
+    public enum Palette {
+        CLASSIC(SHEET, ROW, CHIP, TEXT, QUIET, YELLOW, ON_YELLOW, RAIL, PEANUT, TAN, BAD, HAIRLINE),
+        WHITE(0xFAEBEBEB, 0xFFFFFFFF, 0xFFDCE3E4, 0xFF292929, 0xFF525E60, 0xFF007C86,
+                0xFFFFFFFF, 0xFFE1E5E6, 0xFFC1F3EE, 0xFF006971, 0xFFB8192C, 0xFFBFC9CA),
+        BLACK(0xFA2D2D2D, 0xFF393939, 0xFF464646, 0xFFFAFAFA, 0xFFC3CECE, 0xFF40EFCF,
+                0xFF102D2A, 0xFF242424, 0xFF12504B, 0xFF66F5DB, 0xFFFF8C91, 0xFF505454),
+        STATION(0xF6121722, 0xFF222B3A, 0xFF334057, 0xFFF9FBFF, 0xFFB6C5DA, 0xFFA8D5FF,
+                0xFF101D32, 0xEF0B111F, 0xFF254971, 0xFFBFDFFF, 0xFFFF9F99, 0xFF414E65);
+
+        public final int sheet, row, chip, text, quiet, accent, onAccent, rail, selected, heading, bad, line;
+
+        Palette(int sheet, int row, int chip, int text, int quiet, int accent, int onAccent,
+                int rail, int selected, int heading, int bad, int line) {
+            this.sheet = sheet;
+            this.row = row;
+            this.chip = chip;
+            this.text = text;
+            this.quiet = quiet;
+            this.accent = accent;
+            this.onAccent = onAccent;
+            this.rail = rail;
+            this.selected = selected;
+            this.heading = heading;
+            this.bad = bad;
+            this.line = line;
+        }
+
+        public int tint(int alpha) { return (accent & 0xFFFFFF) | (alpha << 24); }
+        public float radius(float dp) { return this == WHITE || this == BLACK ? Math.min(dp, 3) : dp; }
+    }
+
+    // One game per process. Set before creating either panel, including the second display.
+    public static Palette menu = Palette.CLASSIC;
+
+    public static void sheet(android.view.View view) {
+        if (menu == Palette.STATION) {
+            GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                    new int[] {0xF72B3B55, menu.sheet, 0xF50C1019});
+            bg.setStroke(dp(view.getContext(), 1), menu.line);
+            view.setBackground(bg);
+        } else view.setBackgroundColor(menu.sheet);
+    }
+
+    public static Drawable menuIcon(Context c, String name, Ink ink) {
+        Drawable icon = icon(c, name, ink);
+        if (icon != null && menu != Palette.CLASSIC)
+            icon.setTint(ink == Ink.SELECTED ? menu.accent : ink == Ink.REST ? menu.quiet : menu.text);
+        return icon;
+    }
+
     /** The solid icons' colours: REST (the rail, not selected), SELECTED (the selected tab), MENU (the game menu's rows, the back button) */
     public enum Ink {
         REST("PeanutsSolidRest"), SELECTED("PeanutsSolidSelected"), MENU("PeanutsSolidMenu");
@@ -67,9 +118,9 @@ public final class Look {
     /** The controller's focus: the panel's own frame (SidePanel.focusMoved), a yellow ring with a light yellow tint, here with the row's corners */
     public static GradientDrawable focus(Context c, float radiusDp) {
         GradientDrawable d = new GradientDrawable();
-        d.setColor(0x26FFD54F);
-        d.setStroke(Math.round(2.5f * c.getResources().getDisplayMetrics().density), YELLOW);
-        d.setCornerRadius(radiusDp * c.getResources().getDisplayMetrics().density);
+        d.setColor(menu.tint(0x26));
+        d.setStroke(dp(c, 2.5f), menu == Palette.STATION ? menu.text : menu.accent);
+        d.setCornerRadius(dp(c, menu.radius(radiusDp)));
         return d;
     }
 

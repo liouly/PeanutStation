@@ -2163,4 +2163,20 @@
     <string name="panel_heading_players">"players"</string>
     <string name="panel_heading_room">"room"</string>
     <string name="panel_heading_rooms">"rooms"</string>
+    <string name="ui_device_controls">"Device controls"</string>
+    <string name="device_brightness">"Game brightness"</string>
+    <string name="device_volume">"Media volume"</string>
+    <string name="device_bluetooth">"Bluetooth"</string>
+    <string name="device_wifi">"Wi-Fi"</string>
+    <string name="device_battery">"Battery saver"</string>
+    <string name="device_display">"Display settings"</string>
+    <string name="device_sound">"Sound settings"</string>
+    <string name="device_reset">"Use system brightness"</string>
+    <string name="device_unavailable">"This setting is unavailable on this device."</string>
+    <string name="device_fixed">"Fixed volume"</string>
+    <string name="home_pip">"Picture-in-picture on Home"</string>
+    <string name="home_pip_message">"Allow picture-in-picture in Android settings to keep the game visible when you return Home."</string>
+    <string name="home_pip_denied">"Allow picture-in-picture"</string>
+    <string name="home_pip_unavailable">"Picture-in-picture unavailable"</string>
+    <string name="home_pip_allowed">"Allowed"</string>
 </resources>

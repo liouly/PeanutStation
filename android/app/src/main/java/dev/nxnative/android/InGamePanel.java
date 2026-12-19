@@ -101,6 +101,17 @@ public final class InGamePanel {
         }
         quickRow = new GameMenu.Item("panel", "Quick menu", true, () -> quick(a, true, padOpened));
         rows.add(quickRow);
+        deviceRow = new GameMenu.Item("gauge", DeviceControls.TAB, true, () -> {
+            SidePanel active = one();
+            if (active == null) {
+                quick(a, true, padOpened);
+                fromDeviceRow = true;
+                active = panel(a);
+            }
+            Rail rail = rails.get(active);
+            if (rail != null) rail.openTab(DeviceControls.TAB, !active.isInTouchMode());
+        });
+        rows.add(deviceRow);
         int qk = dev.peanuts.PeanutsPrefs.quickKey(a);
         if (qk != 0) quickRow.value(dev.peanuts.ui.QuickButton.name(qk), false);   // the player's own button for it
         backupRow = new GameMenu.Item("save-up", "Back up the save", false, () -> backup(a));
@@ -222,6 +233,8 @@ public final class InGamePanel {
         fromGame = false; padOpened = false; homeHeld = false; bottomKeys = false; backDown = false; backHeld = false; shownTab = -1; quickKey = -1; layoutMode = -1;
         stickDir = PadPanel.NONE;
         taken.clear();
+        deviceRow = null;
+        fromDeviceRow = false;
     }
 
     // The layout for the left edge's strip (a global layout listener runs about twice a second): read again when the size or the displays change, or the
@@ -266,6 +279,8 @@ public final class InGamePanel {
 
     private static SidePanel panel(Activity a) { return panelOf; }
     private static GameMenu.Item quickRow;   // the game menu's Quick menu row: B from the quick menu comes back to it
+    private static GameMenu.Item deviceRow;
+    private static boolean fromDeviceRow;
 
     /** The running game as the launcher's pages see it (GameActivity.game's fields, from the start's extras) */
     static Game game(Activity a) {
@@ -431,6 +446,7 @@ public final class InGamePanel {
         SidePanel p = panel(a);
         if (p == null) return;
         fromGame = fromGameMenu;
+        fromDeviceRow = false;
         if (menu != null && menu.isOpen()) menu.close(null);
         if (one() != null) one().close();
         if (pad) p.padToggle(); else p.open();
@@ -692,7 +708,8 @@ public final class InGamePanel {
         p.close();
         if (back && p.getContext() instanceof Activity) {
             openGame((Activity) p.getContext(), padOpened || !p.isInTouchMode());
-            if (menu != null && quickRow != null) menu.at(quickRow);   // back on the row it came from, as a console's menus do
+            if (menu != null && fromDeviceRow) menu.at(deviceRow);
+            else if (menu != null && quickRow != null) menu.at(quickRow);   // back on the row it came from, as a console's menus do
         }
     }
 
@@ -786,6 +803,20 @@ public final class InGamePanel {
     /** Closes the one menu when it is open (the on-screen controls' layout editor opens under it otherwise) */
     static void closeOne() { SidePanel o = one(); if (o != null) o.close(); }
 
+    static boolean showing() {
+        return one() != null || (panelOf != null && panelOf.isOpen()) || (menu != null && menu.isOpen());
+    }
+
+    static void minimize() {
+        fromGame = false;
+        closeOne();
+        if (panelOf != null) panelOf.close();
+        if (menu != null && menu.isOpen()) menu.close(null);
+        release();
+        if (holdRun != null) UI.removeCallbacks(holdRun);
+        if (backRun != null) UI.removeCallbacks(backRun);
+    }
+
     /** Whether Home, Back and − + open one menu instead of the game menu and the quick menu */
     static boolean oneMode(Activity a) { return dev.peanuts.PeanutsPrefs.menuLayout(a) != dev.peanuts.PeanutsPrefs.LAYOUT_TWO; }
 
@@ -851,7 +882,7 @@ public final class InGamePanel {
         if (onGame && r != null) {
             r.game();
             if (pad) p.post(() -> { View f = r.firstGameRow(); if (f != null) f.requestFocusFromTouch(); });
-        }
+        } else if (r != null && r.onGame()) r.resumeTab();
     }
 
     /** Opens one menu at the right, over the game as the quick menu is (in the game's window, above the quick menu) */
@@ -962,7 +993,7 @@ public final class InGamePanel {
         if (!(sheet.getBackground() instanceof android.graphics.drawable.GradientDrawable)) {
             float r = Look.dp(p.getContext(), 18);
             android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
-            bg.setColor(0xFF202124);
+            bg.setColor(Look.menu.sheet | 0xFF000000);
             bg.setCornerRadii(new float[] {r, r, r, r, 0, 0, 0, 0});
             sheet.setBackground(bg);
             sheet.setClipToOutline(true);

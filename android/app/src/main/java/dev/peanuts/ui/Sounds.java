@@ -28,6 +28,24 @@ public final class Sounds {
     private static final String FILE = "peanuts_panel", KEY = "menu_sounds";
     private static boolean ready, on, systemOff, silent, reader;
     private static final EnumMap<UiTones, AudioTrack> tracks = new EnumMap<>(UiTones.class);
+    private static NsSound ns;
+    private static boolean station;
+
+    static void prepareMenu(Context c) {
+        station = Themes.ps5(c);
+        if (Themes.ns(c) && ns == null) {
+            ns = new NsSound(c.getApplicationContext());
+            ns.attach();
+        }
+    }
+
+    public static void releaseMenu() {
+        if (ns != null) ns.release();
+        ns = null;
+        station = false;
+        for (AudioTrack track : tracks.values()) track.release();
+        tracks.clear();
+    }
 
     @SuppressWarnings("deprecation")
     private static SharedPreferences prefs(Context c) {
@@ -73,6 +91,16 @@ public final class Sounds {
         if (t == null || c == null) return;
         if (!ready) refresh(c);
         if (!on || systemOff || silent || (reader && t.light())) return;
+        if (ns != null) {
+            switch (t) {
+                case OPEN: ns.playMenu(NsSound.START); return;
+                case MOVE: ns.playMenu(NsSound.MOVE); return;
+                case TAB: ns.playMenu(NsSound.FOCUS); return;
+                case SELECT: ns.playMenu(NsSound.OK); return;
+                case EDGE:
+                case BACK: ns.playMenu(NsSound.BACK); return;
+            }
+        }
         AudioTrack track = make(t);
         if (track == null) return;
         try {
@@ -88,7 +116,7 @@ public final class Sounds {
     private static AudioTrack make(UiTones t) {
         AudioTrack track = tracks.get(t);
         if (track != null) return track;
-        short[] pcm = t.pcm();
+        short[] pcm = station ? t.stationPcm() : t.pcm();
         try {
             track = new AudioTrack.Builder()
                     .setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)

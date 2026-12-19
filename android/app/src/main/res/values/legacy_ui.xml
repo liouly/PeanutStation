@@ -448,6 +448,7 @@
         <item>@string/ui_controller</item>
         <item>@string/ui_quick_menu</item>
         <item>@string/ui_game_menu</item>
+        <item>@string/ui_device_controls</item>
         <item>@string/ui_layout</item>
         <item>@string/ui_vibration</item>
         <item>@string/ui_size</item>

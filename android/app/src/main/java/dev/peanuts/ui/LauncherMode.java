@@ -12,6 +12,7 @@ import android.widget.Toast;
 
 /** HOME is a system role. Never persist or simulate its grant. */
 public final class LauncherMode {
+    public static final int REQUEST_HOME = 0x484f;
     private LauncherMode() {}
 
     public static boolean homeIntent(Intent i) {
@@ -30,6 +31,33 @@ public final class LauncherMode {
     static String status(Context c) {
         return active(c) ? (AppLanguage.get(c, R.string.home_default_home_app))
                 : (AppLanguage.get(c, R.string.home_regular_app));
+    }
+
+    public static boolean supportsPip(Context c) {
+        return c.getPackageManager().hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE);
+    }
+
+    public static boolean pipAllowed(Context c) {
+        if (!supportsPip(c)) return false;
+        android.app.AppOpsManager ops = c.getSystemService(android.app.AppOpsManager.class);
+        try {
+            return ops != null && ops.checkOpNoThrow(android.app.AppOpsManager.OPSTR_PICTURE_IN_PICTURE,
+                    android.os.Process.myUid(), c.getPackageName()) == android.app.AppOpsManager.MODE_ALLOWED;
+        } catch (SecurityException unavailable) { return false; }
+    }
+
+    public static void pipSettings(Activity a) {
+        android.net.Uri app = android.net.Uri.fromParts("package", a.getPackageName(), null);
+        if (!open(a, new Intent("android.settings.PICTURE_IN_PICTURE_SETTINGS", app))
+                && !open(a, new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, app))) unavailable(a);
+    }
+
+    public static void homeGranted(Activity a) {
+        if (!active(a) || !supportsPip(a) || pipAllowed(a)) return;
+        new Sheet(a).setTitle(AppLanguage.get(a, R.string.home_pip))
+                .setMessage(AppLanguage.get(a, R.string.home_pip_message))
+                .setPositiveButton(AppLanguage.get(a, R.string.home_pip_denied), (dialog, button) -> pipSettings(a))
+                .setNegativeButton(android.R.string.cancel, null).show();
     }
 
     public static void menu(Activity a) {
@@ -52,6 +80,18 @@ public final class LauncherMode {
             }).chevron(a);
             Icons.tile((android.widget.TextView)item.view.getChildAt(0), icons[i]);
             body.row(item.view);
+            if (i == 0 && held) {
+                boolean supported = supportsPip(a);
+                int state = !supported ? R.string.home_pip_unavailable
+                        : pipAllowed(a) ? R.string.home_pip_allowed : R.string.home_pip_denied;
+                PUi.Setting pip = new PUi.Setting(a, "", AppLanguage.get(a, R.string.home_pip), v -> {
+                    dialog.dismiss();
+                    pipSettings(a);
+                }).value(AppLanguage.get(a, state));
+                Icons.tile((android.widget.TextView) pip.view.getChildAt(0), "display");
+                pip.view.setEnabled(supported);
+                body.row(pip.view);
+            }
         }
         dialog.show();
     }
@@ -60,7 +100,7 @@ public final class LauncherMode {
         RoleManager roles = a.getSystemService(RoleManager.class);
         if (!active(a) && roles != null && roles.isRoleAvailable(RoleManager.ROLE_HOME)) {
             try {
-                a.startActivityForResult(roles.createRequestRoleIntent(RoleManager.ROLE_HOME), 0x484f);
+                a.startActivityForResult(roles.createRequestRoleIntent(RoleManager.ROLE_HOME), REQUEST_HOME);
                 return;
             } catch (android.content.ActivityNotFoundException | SecurityException unavailable) {
                 // Some vendor builds only expose their Home settings.
