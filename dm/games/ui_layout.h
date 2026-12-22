@@ -13,15 +13,15 @@ typedef struct {
 typedef enum { UI_KEEP, UI_FILL, UI_COVER, UI_LEFT, UI_RIGHT, UI_TL, UI_TR, UI_BL, UI_BR } ui_anchor;
 typedef ui_anchor (*ui_layout_fn)(const ui_quad *);
 
+#include "01007EF00011E000/ui_layout.h"
+
 static inline ui_layout_fn ui_layout_for(const char *build) {
-    (void)build;
-    return NULL;
+    return botw_layout_for(build);
 }
 
 typedef int (*screen_target_fn)(uint32_t, uint32_t);
 static inline screen_target_fn screen_target_for(const char *build) {
-    (void)build;
-    return NULL;
+    return botw_layout_for(build) ? botw_screen_target : NULL;
 }
 
 static inline void ui_transform(ui_anchor a, float sx, float sy, float *x, float *y, float *w, float *h) {

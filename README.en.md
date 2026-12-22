@@ -16,6 +16,8 @@ Choose a theme in Settings → App → Theme. Both screenshots show Chrome selec
 
 ## Latest changes
 
+- **0.2.2.4 adds experimental custom resolutions for The Legend of Zelda: Breath of the Wild.** Open Game settings → Graphics → Output resolution, match the window or enter a custom width and height, then stop and restart the game. Choose the inherited display settings to revert.
+- Game version 1.9.0 adjusts the camera, scene and composite width while preserving handheld and docked base heights, dynamic resolution and the selected render scale. Includes fixes for loading, maps, quick selection and save slots. Version 1.6.0 only adjusts the camera and output. See [coverage and measurements](dm/games/01007EF00011E000/README.md#render-scale).
 - In 0.2.2.3, the descriptions, accessibility labels and second-screen hints for Import again, Import pack and Build anyway under More ways now follow the app language.
 - PeanutStation 0.2.2.2 improves Chinese and English dialogs for imports, saves, builds and drivers. File names, paths and driver names stay intact. Tests check for untranslated dialog literals and mismatched format arguments.
 - PeanutStation now includes the complete [TitleDB](https://github.com/blawar/titledb) Hong Kong Chinese and US English catalogs. The library matches names and details offline on first use and when you add games. Banners and screenshots need a connection on first load.
@@ -48,7 +50,7 @@ WORK="$(mktemp -d)"
 zsh android/ondevice/build.sh "$WORK/packer"
 cd android/app
 ./gradlew -PnxApp=peanuts -PnxAppId=peanutstation -PnxLabel=PeanutStation \
-  -PnxVersion=0.2.2.3 -PnxGenericHost=true -PnxPackEngine=native \
+  -PnxVersion=0.2.2.4 -PnxGenericHost=true -PnxPackEngine=native \
   -PnxKits=bundled -PnxPackStage="$WORK/packer/stage" assembleRelease
 ```
 
