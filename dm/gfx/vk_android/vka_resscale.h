@@ -20,6 +20,23 @@ static inline uint32_t vkrs_parse(const char *s) {
 }
 // An image side of a texture side v: rounded down, at least 1
 static inline uint32_t vkrs_dim(uint32_t v, uint32_t q) { uint64_t r = (uint64_t)v * q >> 2; return r ? (uint32_t)r : 1; }
+
+// Horizontal samples per logical pixel. A zero denominator keeps the original quarter scale.
+typedef struct { uint32_t num, den; } vkrs_axis;
+static inline vkrs_axis vkrs_aspect(uint32_t w, uint32_t h, uint32_t q) {
+    if (!w || !h || w > 65536 || h > 65536 || w * 5 < h * 4 || w >= h * 4 || w * 9 == h * 16)
+        return (vkrs_axis){0, 0};
+    return (vkrs_axis){w * 9 * q, h * 16 * 4};
+}
+static inline int64_t vkrs_edge(int64_t x, vkrs_axis a) {
+    int64_t n = x * a.num + a.den / 2;
+    return n < 0 ? -((-n + a.den - 1) / a.den) : n / a.den;
+}
+static inline uint32_t vkrs_width(uint32_t w, uint32_t q, vkrs_axis a) {
+    if (!a.den) return vkrs_dim(w, q);
+    int64_t v = vkrs_edge(w, a);
+    return v > 0 ? (uint32_t)v : 1;
+}
 // An edge at texture pixel v as the image's pixel: rounded down (toward minus infinity, for the negative origins a scissor may have)
 static inline int64_t vkrs_px(int64_t v, uint32_t q) { int64_t p = v * (int64_t)q; return p >= 0 ? p >> 2 : -((-p + 3) >> 2); }
 // The span [*x0, *x1) of texture pixels as image pixels: both edges rounded down; a span that was not empty keeps at least one pixel (0.5x of a 1-pixel scissor)
@@ -31,17 +48,26 @@ static inline void vkrs_span(int64_t *x0, int64_t *x1, uint32_t q) {
 // The same for an offset and a size inside a texture side of `side` pixels (a copy or clear region): the result lies inside the image's side (vkrs_dim), so a region
 // valid for the texture is valid for the image. 0 = nothing of it is inside. The region is cut to the texture before it is scaled: one that starts past the last
 // pixel has nothing inside (it was answered with the image's last pixel), and one that starts before pixel 0 keeps what it covers (below 1x its span rounded to nothing)
-static inline int vkrs_region(int32_t *off, int32_t *len, uint32_t side, uint32_t q) {
-    int64_t a = *off, b = (int64_t)*off + *len, lim = vkrs_dim(side, q);
+static inline void vkrs_xspan(int64_t *x0, int64_t *x1, uint32_t q, vkrs_axis axis) {
+    if (!axis.den) { vkrs_span(x0, x1, q); return; }
+    int64_t a = vkrs_edge(*x0, axis), b = vkrs_edge(*x1, axis);
+    if (*x1 > *x0 && b <= a) b = a + 1;
+    *x0 = a; *x1 = b;
+}
+static inline int vkrs_xregion(int32_t *off, int32_t *len, uint32_t side, uint32_t q, vkrs_axis axis) {
+    int64_t a = *off, b = (int64_t)*off + *len, lim = vkrs_width(side, q, axis);
     if (*len <= 0) return 0;
     if (a < 0) a = 0;
     if (b > (int64_t)side) b = side;
     if (b <= a) return 0;
-    vkrs_span(&a, &b, q);
+    vkrs_xspan(&a, &b, q, axis);
     if (b > lim) b = lim;
     if (a >= lim) { a = lim - 1; b = lim; }   // (the forced single pixel of a span at the texture's last pixel)
     *off = (int32_t)a; *len = (int32_t)(b - a);
     return 1;
+}
+static inline int vkrs_region(int32_t *off, int32_t *len, uint32_t side, uint32_t q) {
+    return vkrs_xregion(off, len, side, q, (vkrs_axis){0, 0});
 }
 // The bytes a scaled image takes for one that takes `bytes` at 1x (an estimate before it is made: the memory limit's question)
 static inline uint64_t vkrs_bytes(uint64_t bytes, uint32_t q) { return bytes * q * q / 16; }

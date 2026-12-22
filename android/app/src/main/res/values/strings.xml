@@ -83,6 +83,7 @@
     <string name="ui_picture">"Picture"</string>
     <string name="ui_console_mode">"Console mode"</string>
     <string name="ui_resolution">"Resolution"</string>
+    <string name="ui_output_resolution">"Output resolution"</string>
     <string name="ui_resolution_scale">"Resolution scale"</string>
     <string name="ui_upscaler">"Upscaler"</string>
     <string name="ui_fsr_sharpness">"FSR sharpness"</string>

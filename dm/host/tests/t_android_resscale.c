@@ -17,6 +17,30 @@ static void t_parse(void) {
     for (size_t i = 0; i < sizeof c / sizeof *c; i++) CHECK(vkrs_parse(c[i].s) == c[i].q, "parse(%s) = %u, want %u", c[i].s ? c[i].s : "NULL", vkrs_parse(c[i].s), c[i].q);
 }
 static void t_dim(void) {
+    const uint32_t cases[][5] = {
+        {16, 9, 1280, 1600, 1920}, {16, 10, 1152, 1440, 1728}, {21, 9, 1680, 2100, 2520},
+        {2670, 1200, 1602, 2003, 2403}, {32, 9, 2560, 3200, 3840}
+    };
+    for (size_t i = 0; i < sizeof cases / sizeof *cases; i++) {
+        const uint32_t *c = cases[i];
+        for (size_t k = 0; k < 6; k++) {
+            uint32_t q = QS[k];
+            vkrs_axis axis = vkrs_aspect(c[0], c[1], q);
+            CHECK(!!axis.den == !!i, "16:9 keeps the original path");
+            for (int j = 0; j < 3; j++) {
+                int32_t w = 1280 + j * 320, x = 0, len = w;
+                uint32_t want = ((w * 9 / 16) * q * c[0] + 2 * c[1]) / (4 * c[1]);
+                CHECK(vkrs_width(w, q, axis) == want && (q != 4 || want == c[j+2]), "width at %u:%u q%u", c[0], c[1], q);
+                CHECK(vkrs_xregion(&x, &len, w, q, axis) && !x && len == (int32_t)want, "full crop");
+                int64_t left = 0, join = 777, mid = join, right = w;
+                vkrs_xspan(&left, &join, q, axis); vkrs_xspan(&mid, &right, q, axis);
+                CHECK(!left && join == mid && right == want, "tile continuity");
+            }
+        }
+    }
+    CHECK(!vkrs_aspect(0,0,4).den && !vkrs_aspect(5,1,4).den, "bad dimensions");
+    int32_t x = 0, len = 1280;
+    CHECK(vkrs_xregion(&x, &len, 1920, 4, vkrs_aspect(2670,1200,4)) && len == 1602, "handheld crop in docked buffer");
     CHECK(vkrs_dim(1920, 6) == 2880 && vkrs_dim(1080, 6) == 1620, "1.5x of 1920x1080");
     CHECK(vkrs_dim(1280, 6) == 1920 && vkrs_dim(720, 6) == 1080, "1.5x of 1280x720 is the 1080p panel");
     CHECK(vkrs_dim(1920, 3) == 1440 && vkrs_dim(1080, 3) == 810, "0.75x of 1920x1080");

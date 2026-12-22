@@ -198,6 +198,8 @@ final class GameSettings {
                 picture.add(prepared(new Ui.Setting(a, "🎬", "3D scene", v -> scene(a, g, again)), sceneValue(a, g, SceneRes.presets(prof))).chevron(a));
         }
         { Ui.Setting cm = ScreenMode.row(a, g, again); if (cm != null) picture.add(cm); }   // PEANUTS: Console mode (Docked / Handheld)
+        if (prof != null && !prof.aspectPlan.isEmpty() && OutputSize.supports(prof.aspectPlan, mainBuild(g)))
+            picture.add(outputRow(a, g, again));
         { Ui.Setting rs = ResScale.row(a, g, again); if (rs != null) picture.add(rs); }   // PEANUTS: Resolution scale (the host's DM_RES_SCALE)
         if (simple) {   // the Upscaler stays as stored (GameActivity reads the preference); only testers change it for a game with Resolution presets
         } else if (Prefs.dlssGame(id)) {   // a game on the DLSS stand-in (game.tsv dlss_standin): its Upscaler is the stand-in (GSR2's sliders under GSR 2, the sharpness under FSR 1)
@@ -758,9 +760,66 @@ final class GameSettings {
     private static void storeDisplay(android.content.Context a, String id, int w, boolean wasFilling) {
         Prefs.stretch(a, id, w == 1);
         if (w == 2) Prefs.aspect(a, id, ScreenShape.CHOICE);   // Fill
-        else if (wasFilling) Prefs.aspect(a, id, null);   // Fit or Stretch after Fill: the game as shipped again
+        else if (wasFilling || OutputSize.selected(Prefs.aspect(a, id))) Prefs.aspect(a, id, null);
     }
     // PEANUTS end
+    private static Ui.Setting outputRow(MainActivity a, Game g, Runnable done) {
+        boolean zh = dev.peanuts.ui.AppLanguage.chinese(a);
+        String title = "Output resolution";
+        String current = Prefs.aspect(a, g.titleId);
+        OutputSize size = OutputSize.parse(current);
+        String[] names = zh ? new String[] {"沿用显示设置", "自动匹配窗口", "自定义宽高"}
+                : new String[] {"Use display settings", "Match window", "Custom dimensions"};
+        int checked = size != null ? 2 : OutputSize.AUTO.equals(current) ? 1 : 0;
+        return new Ui.Setting(a, "", title, v -> new dev.peanuts.ui.Sheet(a).setTitle(title)
+                .setSingleChoiceItems(names, checked, (dialog, which) -> {
+                    dialog.dismiss();
+                    if (which == 2) { editSize(a, g, size, done); return; }
+                    if (which == 1) selectOutput(a, g, OutputSize.AUTO);
+                    else if (checked != 0) Prefs.aspect(a, g.titleId, null);
+                    done.run();
+                }).setNegativeButton("Cancel", null).show())
+                .value(size == null ? names[checked] : size.label()).chevron(a)
+                .note(zh ? "实验功能，下次启动生效。调整相机和输出，内部渲染倍率独立。菜单和 HUD 可能变形。"
+                        : "Experimental. Camera and output change on restart. Render scale is separate. Menus and HUD may distort.");
+    }
+
+    private static void selectOutput(MainActivity a, Game g, String value) {
+        Prefs.of(a).edit().putString(Prefs.gameKey("aspect", g.titleId), value)
+                .putBoolean(Prefs.gameKey("stretch", g.titleId), false)
+                .putInt(Prefs.gameKey("picture_size", g.titleId), PictureFit.SIZE_MAX).commit();
+    }
+
+    private static void editSize(MainActivity a, Game g, OutputSize old, Runnable done) {
+        boolean zh = dev.peanuts.ui.AppLanguage.chinese(a);
+        dev.peanuts.ui.Sheet.Body body = new dev.peanuts.ui.Sheet.Body(a);
+        android.graphics.Rect b = a.getWindowManager().getCurrentWindowMetrics().getBounds();
+        EditText width = dimension(a, body, zh ? "宽度 (px)" : "Width (px)", old == null ? Math.max(b.width(), b.height()) : old.width);
+        EditText height = dimension(a, body, zh ? "高度 (px)" : "Height (px)", old == null ? Math.min(b.width(), b.height()) : old.height);
+        String limits = zh ? "每边 240 至 8192 像素，最多 8294400 像素。宽高比须至少为 0.8 且小于 4。"
+                : "240 to 8192 px per side, up to 8,294,400 pixels. Width / height must be at least 0.8 and below 4.";
+        body.note(limits);
+        AlertDialog dialog = new dev.peanuts.ui.Sheet(a).setTitle(zh ? "自定义输出分辨率" : "Custom output resolution")
+                .setView(body).setNegativeButton("Cancel", null).setPositiveButton(zh ? "应用" : "Apply", null).show();
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            String value = "output:" + width.getText() + "x" + height.getText();
+            if (OutputSize.parse(value) == null) { height.setError(limits); return; }
+            selectOutput(a, g, value);
+            dialog.dismiss();
+            done.run();
+        });
+    }
+
+    private static EditText dimension(MainActivity a, dev.peanuts.ui.Sheet.Body body, String label, int value) {
+        body.text(label);
+        EditText field = body.under(new EditText(a));
+        field.setInputType(InputType.TYPE_CLASS_NUMBER);
+        field.setContentDescription(label);
+        field.setText(String.valueOf(value));
+        field.setSelectAllOnFocus(true);
+        return field;
+    }
+
     private static void display(MainActivity a, Game g, Runnable done) {
         String why = Profile.noFill(Profile.of(g.titleId), mainBuild(g));   // null for a game that can fill, else the line that says why Fill is not offered
         boolean fill = why == null;   // PEANUTS: a third choice for a game that can fill (this pack's build, #362)

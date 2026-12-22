@@ -357,6 +357,7 @@ final class TouchControls extends View {
 
     /** The game's picture in the view, in pixels (Capture saves what is in it) */
     android.graphics.Rect pictureRect() {
+        if (output != null) return new android.graphics.Rect(surfaceCrop);
         int w = getWidth(), h = getHeight();
         return new android.graphics.Rect(Math.round(picX * w), Math.round(picY * h), Math.round((picX + picW) * w), Math.round((picY + picH) * h));
     }
@@ -410,6 +411,31 @@ final class TouchControls extends View {
     /** Where the picture sits in the free space by default: the middle; in a portrait window (Settings › Screen rotation: Automatic) the top, so the controls have the free area below it */
     private float defY() { return getHeight() > getWidth() ? 0f : 0.5f; }
 
+    private OutputSize output;
+    private android.view.SurfaceView fixedSurface;
+    private final android.graphics.Rect surfaceCrop = new android.graphics.Rect();
+
+    void output(OutputSize size, android.view.SurfaceView surface) {
+        output = size;
+        fixedSurface = surface;
+    }
+
+    // PixelCopy uses surface-local pixels. Touch input uses the whole controller layer.
+    private float[] outputRect(int w, int h) {
+        int[] b = output.bounds(w, h, .5f, .5f, stretch);
+        android.widget.FrameLayout.LayoutParams lp = (android.widget.FrameLayout.LayoutParams)fixedSurface.getLayoutParams();
+        if (lp.width != b[2] || lp.height != b[3]) {
+            lp.gravity = android.view.Gravity.CENTER;
+            lp.width = b[2]; lp.height = b[3];
+            fixedSurface.setLayoutParams(lp);
+            fixedSurface.post(fixedSurface::requestLayout);
+        }
+        float[] inside = PictureFit.rect(output.width, output.height, placeX, placeY, stretch, pictureSize, aspect);
+        float x = inside[0] * b[2], y = inside[1] * b[3], pw = inside[2] * b[2], ph = inside[3] * b[3];
+        surfaceCrop.set(Math.round(x), Math.round(y), Math.round(x + pw), Math.round(y + ph));
+        return new float[] {(b[0] + x) / w, (b[1] + y) / h, pw / w, ph / h};
+    }
+
     private void layout(int w, int h) {
         if (w <= 0 || h <= 0) return;
         float dp = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 1, getResources().getDisplayMetrics()), u = unit();
@@ -422,7 +448,7 @@ final class TouchControls extends View {
             }
             prof = key; load();
         }
-        float[] p = PictureFit.rect(w, h, placeX, placeY, stretch, pictureSize, aspect);
+        float[] p = output == null ? PictureFit.rect(w, h, placeX, placeY, stretch, pictureSize, aspect) : outputRect(w, h);
         picX = p[0]; picY = p[1]; picW = p[2]; picH = p[3];
         if (input) {
             Native.picturePlace(placeX, placeY); Native.touchLayout(w, h, picX, picY, picW, picH);

@@ -71,6 +71,9 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
     private static Boolean overlayEnv;   // DM_OVERLAY in env.txt: overrides the setting for this run (static: a screen created again keeps it)
     private TouchControls controls;
     private SurfaceView gameSurface;   // its last frame is kept when the game pauses (GameCapture.keepFrame)
+    private static OutputSize runOutput;
+    private static float runAspect = 16f / 9f;
+    private FrameLayout outputArea;
     private SidePanel panel;
     private final HashSet<Integer> pads = new HashSet<>();   // the gamepads with a player: the on-screen controls hide while there is one
     private PadOrder order;   // which gamepad gets a player, and which is player 1 (hostSetup)
@@ -142,15 +145,30 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
         SurfaceView surface = new SurfaceView(this);
         gameSurface = surface;
         surface.getHolder().addCallback(this);
-        root.addView(surface);
+        if (!hostRunning) {
+            String choice = Prefs.aspect(this, id);
+            Profile profile = Profile.of(id);
+            runOutput = OutputSize.parse(choice);
+            if (runOutput != null && (profile == null || !OutputSize.supports(profile.aspectPlan, GameSettings.mainBuild(game()))))
+                runOutput = null;
+        }
+        if (runOutput == null) root.addView(surface);
+        else {
+            outputArea = new FrameLayout(this);
+            outputArea.setBackgroundColor(android.graphics.Color.BLACK);
+            root.addView(outputArea);
+            outputArea.addView(surface);
+            dev.peanuts.TvPicture.custom(surface, runOutput.width, runOutput.height);
+        }
         // The log's last lines (tail()): bottom left, one block only as high as its text, so it stays clear of the build tag in the corner above
         overlay = overlayText(Gravity.BOTTOM | Gravity.START, 1f);
         root.addView(overlay, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.START));
         // The on-screen controls take every touch and pass it to the host, which tells controls from touchscreen fingers
         controls = new TouchControls(this, Native.hasInput());
         controls.setGame(titleId());   // a layout of its own where the game has one (GameLayouts)
+        if (runOutput != null) controls.output(runOutput, surface);
         root.addView(controls, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
-        dev.peanuts.CompanionBeside.attach(this, root, surface, controls);   // PEANUTS: the companion beside the game on one screen, with a controller (#1013)
+        dev.peanuts.CompanionBeside.attach(this, root, outputArea == null ? surface : outputArea, controls);   // PEANUTS: the companion beside the game on one screen, with a controller (#1013)
         // The build tag: an overlay item, on by default (fpsTick follows the switches); bold, flush in the top-left corner
         tag = overlayText(Gravity.TOP | Gravity.START, 1f);
         tag.setText(Prefs.buildTag(this));
@@ -831,6 +849,15 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
             env.add("DM_VK_PICTURE_ASPECT=" + aspect);
         } else if (!aspectPlanOk) {   // PEANUTS: aspect_plan rows that do not cover this pack's main build: the game as shipped, not a squeezed picture
             shapeNote = "[nxlaunch] aspect ratio: the profile's aspect rows are for another game version; 16:9 kept";
+        } else if (prof != null && (runOutput != null || OutputSize.AUTO.equals(aspect))
+                && OutputSize.supports(prof.aspectPlan, BuildCheck.builds(pack).get("main"))) {
+            android.graphics.Rect b = getWindowManager().getCurrentWindowMetrics().getBounds();
+            String shape = runOutput == null ? OutputSize.automatic(b.width(), b.height(), orientationFixed()) : runOutput.shape();
+            if (shape != null) {
+                env.add("DM_ASPECT_PRECISE=1");
+                env.add("DM_VK_PICTURE_ASPECT=" + shape);
+                shapeNote = "[nxlaunch] output " + (runOutput == null ? "auto" : runOutput.label()) + ", camera " + shape;
+            }
         } else if (aspect != null && Profile.of(id) != null && Arrays.asList(Profile.of(id).cameraAspects.split(",")).contains(aspect)) {   // a shape the host's camera patch follows (game.tsv aspect rows): the picture at that shape, no variant
             env.add("DM_VK_PICTURE_ASPECT=" + aspect);
         } else if (ScreenShape.CHOICE.equals(aspect) && GameSettings.fillable(Profile.of(id), BuildCheck.builds(pack).get("main"))) {   // PEANUTS: fillable, so aspect_plan rows alone do (Display › Fill)   // Screen shape: the window's own shape (ScreenShape), read now, once; a 16:9-ish window passes nothing
@@ -1211,7 +1238,7 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
                 if (kv.startsWith("DM_TEST_CRASH=")) testCrash = kv.substring(14).trim();
             }
             runCtl = ctl == null || ctl.isEmpty() ? null : ctl;
-            controls.setAspect(picAspect);
+            controls.setAspect(runAspect = picAspect);
             controls.setPicture(runStretch = stretch, runPictureSize = picSize);
             String[] args = {"nxhost", packDir.getPath()};
             int r = Native.start(args, env.toArray(new String[0]), log.getPath(), files.getPath());
@@ -1350,6 +1377,7 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
         overlay.setVisibility(View.GONE);
         input = Native.hasInput();
         started = true;
+        controls.setAspect(runAspect);
         controls.setPicture(runStretch, runPictureSize);
         hostSetup();
         prewarmTick();   // PEANUTS: restore the progress cover after recreation

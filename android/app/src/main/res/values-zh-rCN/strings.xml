@@ -82,6 +82,7 @@
     <string name="ui_picture">"画面"</string>
     <string name="ui_console_mode">"主机模式"</string>
     <string name="ui_resolution">"分辨率"</string>
+    <string name="ui_output_resolution">"输出分辨率"</string>
     <string name="ui_resolution_scale">"分辨率缩放"</string>
     <string name="ui_upscaler">"超分辨率"</string>
     <string name="ui_fsr_sharpness">"FSR 锐度"</string>

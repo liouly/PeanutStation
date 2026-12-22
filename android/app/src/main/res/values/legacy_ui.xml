@@ -60,6 +60,7 @@
         <item>@string/ui_picture</item>
         <item>@string/ui_console_mode</item>
         <item>@string/ui_resolution</item>
+        <item>@string/ui_output_resolution</item>
         <item>@string/ui_resolution_scale</item>
         <item>@string/ui_upscaler</item>
         <item>@string/ui_fsr_sharpness</item>

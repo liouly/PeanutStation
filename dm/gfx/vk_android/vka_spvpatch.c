@@ -1099,6 +1099,109 @@ static uint32_t smod_sig(const spvmod_t *m, uint32_t t) {
     if (m->op[t] == OpTypeInt && m->a1[t] == 32) return (m->a2[t] ? 2u : 3u) << 4 | n;
     return 0;
 }
+// Keep the translator's uniform scaling for Y. For X, convert at the boundary
+// between physical and logical pixels. Only the plain 2D operations already
+// covered by the scale helpers need the texture factor (rs_fetch_fix).
+uint32_t *vka_spv_screen_x(const uint32_t *w, size_t nw, uint32_t binding, int rt, int tex, size_t *out_nw) {
+    enum { FragCoord = 15, Extract = 81, Insert = 82, FDiv = 136, FMul = 133, FAdd = 129, ToS = 110, ToU = 109 };
+    spvmod_t m = {0}; vec_t o = {0};
+    uint32_t *type = NULL, sb = 0, fc = 0, fp = 0, f = 0, ui = 0, boolean = 0, sites = 0;
+    if (nw < 5 || w[3] > (1u << 22) || !smod_open(&m, w, nw)) goto none;
+    uint32_t b = m.bound, next = b;
+    type = calloc(b, sizeof *type);
+    if (!type) goto none;
+    for (size_t i = 5; i < nw; i += w[i] >> 16) {
+        const uint32_t *p = w + i; uint32_t n = *p >> 16, op = *p & 65535;
+        if (!n || n > nw - i) goto none;
+        if (op == OpDecorate && n == 4 && p[1] < b) {
+            if (p[2] == DecBinding && p[3] == binding && m.a2[p[1]] == SCUniform) sb = p[1];
+            if (p[2] == DecBuiltIn && p[3] == FragCoord) fc = p[1];
+        }
+        if (op == OpTypeBool && n == 2) boolean = p[1];
+        if (op == OpTypeFloat && n == 3 && p[2] == 32) f = p[1];
+        if (op == OpTypeInt && n == 4 && p[2] == 32 && !p[3]) ui = p[1];
+        if (op == OpTypePointer && n == 4 && p[2] == SCUniform && f && p[3] == f) fp = p[1];
+        if (op == OpTypeImage && n >= 9 && p[1] < b && p[3] == 1 && !p[5] && !p[6] && p[7] == 1) type[p[1]] = p[1];
+        if ((op == OpImage || op == OpLoad || op == OpCompositeConstruct || op == OpBitcast || op == OpCopyObject) && n >= 4 && p[2] < b) type[p[2]] = p[1];
+        if ((op == OpAccessChain || op == OpInBoundsAccessChain) && n == 5 && fc && p[3] == fc && p[4] < b &&
+            m.op[p[4]] == OpConstant && !m.a2[p[4]] && p[2] < b) type[p[2]] = fc;
+    }
+    if (!sb || !fp || !f || !ui || m.a1[sb] >= b) goto none;
+    uint32_t block = m.a2[m.a1[sb]], width = 0, offset = 0;
+    for (size_t i = 5; i < nw; i += w[i] >> 16) {
+        const uint32_t *p = w + i; uint32_t n = *p >> 16, op = *p & 65535;
+        if (op == OpTypeStruct && n >= 6 && p[1] == block) width = smod_sig(&m, p[5]);
+        if (op == OpMemberDecorate && n == 5 && p[1] == block && p[2] == 3 && p[3] == DecOffset) offset = p[4];
+    }
+    if (width != 0x14 || offset != 160 || !put_n(&o, w, 5)) goto none;
+    uint32_t z = next++, a = next++, half = next++, zero = next++, decl = 0;
+    for (size_t i = 5; i < nw; i += w[i] >> 16) {
+        const uint32_t *p = w + i; uint32_t n = *p >> 16, op = *p & 65535;
+        if (op == OpFunction && !decl) {
+            if (!boolean) {
+                boolean = next++;
+                if (!put(&o, 2u<<16|OpTypeBool) || !put(&o, boolean)) goto none;
+            }
+            uint32_t c[] = {4u<<16|OpConstant,ui,z,2, 4u<<16|OpConstant,ui,a,3,
+                            4u<<16|OpConstant,f,half,0x3f000000, 4u<<16|OpConstant,f,zero,0};
+            if (!put_n(&o,c,16)) goto none;
+            decl = 1;
+        }
+        int frag = rt && fc && op == OpLoad && n >= 4 && p[3] < b && (p[3] == fc || type[p[3]] == fc);
+        int fetch = tex && op == OpImageFetch && n >= 5 && p[4] < b;
+        int size = tex && (op == OpImageQuerySizeLod || op == OpImageQuerySize) && n >= 4;
+        if ((fetch || size) && (p[3] >= b || type[p[3]] >= b || !type[type[p[3]]])) fetch = size = 0;
+        if (!frag && !fetch && !size) { if (!put_n(&o,p,n)) goto none; continue; }
+        uint32_t t = fetch ? type[p[4]] : p[1], sig = smod_sig(&m,t);
+        if (frag ? (sig != 0x14 && sig != 0x11) : (sig != 0x22 && sig != 0x32)) goto none;
+        uint32_t elem = t == f ? f : m.a1[t], value = fetch ? p[4] : next++;
+        if (!fetch) { size_t at = o.n; if (!put_n(&o,p,n)) goto none; o.w[at+2] = value; }
+        uint32_t ptr = next++, factor = next++, x = value;
+        uint32_t read[] = {6u<<16|OpAccessChain,fp,ptr,sb,a,frag ? z : a, 4u<<16|OpLoad,f,factor,ptr};
+        if (!put_n(&o,read,10)) goto none;
+        if (elem != t) {
+            x = next++;
+            uint32_t get[] = {5u<<16|Extract,elem,x,value,0};
+            if (!put_n(&o,get,5)) goto none;
+        }
+        uint32_t original = x;
+        if (!frag) {
+            uint32_t cv[] = {4u<<16|(sig == 0x22 ? OpConvertSToF : OpConvertUToF),f,next,x};
+            if (!put_n(&o,cv,4)) goto none;
+            x = next++;
+        }
+        uint32_t scaled = elem == t ? p[2] : next++;
+        uint32_t mul[] = {5u<<16|(fetch ? FMul : FDiv),f,scaled,x,factor};
+        if (!put_n(&o,mul,5)) goto none;
+        if (!frag) {
+            uint32_t rounded = next++, pixel = next++;
+            uint32_t cv[] = {5u<<16|FAdd,f,rounded,scaled,half, 4u<<16|(sig == 0x22 ? ToS : ToU),elem,pixel,rounded};
+            if (!put_n(&o,cv,9)) goto none;
+            scaled = pixel;
+            // A negative fetch must remain out of bounds even at a subpixel scale.
+            if (fetch && sig == 0x22) {
+                uint32_t neg = next++;
+                scaled = next++;
+                uint32_t select[] = {5u<<16|184u /* FOrdLessThan */,boolean,neg,x,zero,
+                                     6u<<16|OpSelect,elem,scaled,neg,original,pixel};
+                if (!put_n(&o,select,11)) goto none;
+            }
+        }
+        if (elem != t) {
+            uint32_t out = fetch ? next++ : p[2];
+            uint32_t ins[] = {6u<<16|Insert,t,out,scaled,value,0};
+            if (!put_n(&o,ins,6)) goto none;
+            if (fetch) { size_t at = o.n; if (!put_n(&o,p,n)) goto none; o.w[at+4] = out; }
+        }
+        sites++;
+    }
+    if (!sites) goto none;
+    o.w[3] = next; *out_nw = o.n;
+    smod_close(&m); free(type); return o.w;
+none:
+    smod_close(&m); free(type); free(o.w); return NULL;
+}
+
 // The user Input or Output variables (sc) by Location: sig[loc] their type's signature (0 none, 0xff a location whose variable has another type or a Component)
 static void smod_io(const spvmod_t *m, uint32_t sc, uint8_t sig[32]) {
     memset(sig, 0, 32);

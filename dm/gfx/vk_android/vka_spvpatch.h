@@ -2,6 +2,9 @@
 #pragma once
 #include <stddef.h>
 #include <stdint.h>
+// Extra horizontal sampling in screen passes. The support block's viewport_size.zw
+// supplies the relative X factors for the target and the fetched textures.
+uint32_t *vka_spv_screen_x(const uint32_t *w, size_t nw, uint32_t binding, int rt, int tex, size_t *out_nw);
 // The vertex module w (nw words) with the vec4 float Input variables at the locations of umask retyped as uvec4 and those of smask as ivec4, every load of them bit-cast back
 // to float: the shader then sees the integer register bits Maxwell's fetch gives an integer format. A malloc'd copy (*out_nw words), or NULL with the reason in err.
 // PEANUTS: bit VKA_VIN_CVT + n of either mask: location n (also in the low bits) is converted to float instead (an integer read as float, fetched as integers)

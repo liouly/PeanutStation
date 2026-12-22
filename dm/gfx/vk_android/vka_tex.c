@@ -711,7 +711,7 @@ static vka_img *img_create_(const tex_t *t, const vka_fmt *f, uint32_t base, int
                                                                     vkz_max(f->kind >= 3, V.driver_id == VK_DRIVER_ID_MESA_TURNIP, (int64_t)VKA_ENVF("DM_VK_ZSHARE_MAX_MB", -1.0)), res, im->samples, is3d, compressed(f),
                                                                     (d->flags & (NVN_TEXTURE_FLAGS_LINEAR | NVN_TEXTURE_FLAGS_LINEAR_RENDER_TARGET | NVN_TEXTURE_FLAGS_DISPLAY)) != 0);
     if (zs) fl |= VK_IMAGE_CREATE_ALIAS_BIT;
-    if (g_rswant) { im->w = vkrs_dim(im->w, vka_rs_q); im->h = vkrs_dim(im->h, vka_rs_q); im->rsc = 1; zs = 0; fl &= ~(VkImageCreateFlags)VK_IMAGE_CREATE_ALIAS_BIT; }   // PEANUTS: a scaled render target (vka_resscale.inc): its format list above is the texture's own size's, so it shares as before
+    if (g_rswant) { im->w = vkrs_width(im->w, vka_rs_q, vka_rs_x); im->h = vkrs_dim(im->h, vka_rs_q); im->rsc = 1; zs = 0; fl &= ~(VkImageCreateFlags)VK_IMAGE_CREATE_ALIAS_BIT; }   // PEANUTS: a scaled render target (vka_resscale.inc): its format list above is the texture's own size's, so it shares as before
     VkImageType it = is3d ? VK_IMAGE_TYPE_3D : VK_IMAGE_TYPE_2D;
     // Image families (vka_imgfam.h, DM_VK_IMG_FAMILY): an image of the shape whose (pool, offset, format) holds live descriptions of other sizes may be bound to the family's
     // allocation (below). Colour formats only, and only where VK_EXT_image_compression_control is on: such an image is made uncompressed, so its aliases of other sizes read
@@ -4539,6 +4539,24 @@ static VkFormat class_twin(VkFormat v, int cls) {
 }
 // The Vulkan format texture ID id is viewed in (its texture view's, else its own), UNDEFINED for none. Not its image's: textures of one memory and shape share an image made in
 // the first one's format, so an image's own format can be another texture's (Ocarina of Time's RGB9E5 upscaler input lives in a B10G11R11 image; vka_draw.c NDSR)
+int vka_tex_id_canvas(int id, uint32_t width, uint32_t height, VkFormat format, vka_canvas_tex *tex) {
+    pthread_mutex_lock(&g_tmu);
+    const treg_ent *e = treg_lookup(id);
+    if (tex && id > 0 && e->t.serial)
+        *tex = (vka_canvas_tex){e->t.d.width, e->t.d.height, e->t.d.format};
+    vka_fmt f;
+    // A paused frame can be downsampled before the UI samples it for a blur.
+    int match = 0;
+    if (id > 0 && e->t.serial && e->t.d.width && e->t.d.height &&
+        vka_fmt_of(e->has_v && e->v.set_format ? e->v.format : e->t.d.format, &f) && f.vk == format) {
+        uint32_t w = e->t.d.width, h = e->t.d.height;
+        if (width % w == 0 && height % h == 0 && width / w == height / h && width / w <= 8) match = 1;
+        else if (w < width && h < height) match = -1;
+    }
+    pthread_mutex_unlock(&g_tmu);
+    return match;
+}
+
 VkFormat vka_tex_id_vkfmt(int id) {
     pthread_mutex_lock(&g_tmu);
     VkFormat r = VK_FORMAT_UNDEFINED;

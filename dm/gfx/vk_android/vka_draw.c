@@ -7,6 +7,7 @@
 // PEANUTS: transform feedback from the vertex stage is captured (vka_tf.c); from a geometry stage, or of an indirect draw, it is not (logged once)
 #if defined(__ANDROID__)
 #include "vka.h"
+#include "../../games/ui_layout.h"
 #include "vka_draw_range.h"   // PEANUTS: bounded draw ranges
 #include "vka_ub_defer.h"     // PEANUTS: coalesced inline uniform buffer updates
 static void fbl_pass_begin(void);   // PEANUTS: feedback loops (below, beside DY)
@@ -188,6 +189,7 @@ static int statics(void) {
     ok = vka_static(65536, V.ub_align > V.sb_align ? V.ub_align : V.sb_align, &g_zero) && vka_static(65536, V.sb_align, &g_sink) && vka_static(VKA_SUPPORT_SIZE, V.ub_align, &g_support)
          && vka_static(sizeof g_vdef_words, 16, &g_vdef);
     if (ok) { memset(g_zero.ptr, 0, 65536); memset(g_sink.ptr, 0, 65536); vka_support_fill(g_support.ptr, VKA_SUPPORT_SIZE); memcpy(g_vdef.ptr, g_vdef_words, sizeof g_vdef_words); }
+    if (ok && vka_rs_x.den) memcpy(g_support.ptr + 168, (float[]){1.f, 1.f}, 8);
     return ok;
 }
 
@@ -254,7 +256,7 @@ static struct {
     int dwrote;                                          // PEANUTS: the pass wrote its depth / stencil attachment (a draw, a clear in it, a CLEAR load op): a draw sampling it ends the pass first (vka_dfeed_split)
     int oqsys;                                           // PEANUTS: a draw of the pass announced the feedback loop for an occlusion query (DM_VK_OQ_SYSMEM, vka_oqsys.h)
     struct { vka_img *im, *sh; uint32_t lv, l0, nl, bw, bh; VkBuffer zb; VkDeviceSize zo; } bc[8]; int nbc;   // block-compressed targets drawn through their shadows (bcrt_attach), copied back at the pass end   // PEANUTS: zb is the staging buffer of a depth texture drawn through a colour view (zrt_attach)
-    int rsc; float rsf;                                  // PEANUTS: its targets are scaled images (DM_RES_SCALE, vka_rp_rs), and the factor (1.0 when not): viewports and scissors are scaled by it
+    int rsc; float rsf, rsx;                             // PEANUTS: its targets are scaled images (DM_RES_SCALE, vka_rp_rs). rsf is the vertical scale.
 } R;
 // Inline uniform updates (OP_UPDATE_UB) that came with a render pass open (DM_VK_UB_DEFER, default 1): Vulkan forbids vkCmdCopyBuffer inside a rendering pass, and ending the
 // pass for each update split Splatoon Raiders' 6400x6400 ink-map occlusion-query pass 150-1,550 times a frame (7 inline updates per query). While R.on is open, the updates are
@@ -670,7 +672,7 @@ int vka_rp_rs(const p_set_rt *rt, int has_rt) {
 // A scissor's edges in a pass's pixels (rsc: the pass is over scaled targets): the game's own, clamped at 0 on the low side as before, or scaled with both edges rounded down
 static inline void rs_sc(const p_scissor *sc, int rsc, int64_t *x0, int64_t *y0, int64_t *x1, int64_t *y1) {
     *x0 = sc->x < 0 ? 0 : sc->x; *y0 = sc->y < 0 ? 0 : sc->y; *x1 = (int64_t)sc->x + sc->w; *y1 = (int64_t)sc->y + sc->h;
-    if (rsc) { vkrs_span(x0, x1, vka_rs_q); vkrs_span(y0, y1, vka_rs_q); }
+    if (rsc) { vkrs_xspan(x0, x1, vka_rs_q, vka_rs_x); vkrs_span(y0, y1, vka_rs_q); }
 }
 // PEANUTS end
 // PEANUTS(upstream-candidate) begin: colour attachments written only by shader image stores must keep DONT_CARE store on TBDRs (avoid stale tile overwrite)
@@ -779,6 +781,13 @@ static int rp_begin(const p_set_rt *rt, int has_rt, const p_scissor *sc, int has
         w = (uint32_t)fabsf(d->vp[0][2]); h = (uint32_t)fabsf(d->vp[0][3]); if (!w) w = 1; if (!h) h = 1; layers = 1;
     }
     R.full_w = w; R.full_h = h; R.area_cut = 0;
+    R.rsx = R.rsf;
+    if (rs && vka_rs_x.den && nfb && fb_im[0]->d.width) {
+        R.rsx = (float)fb_im[0]->w / fb_im[0]->d.width;
+        static vkrs_deny seen;
+        if (h >= 360 && vkrs_deny_add(&seen, w, h, n, !!R.df, 0) == 1)
+            VLOG("screen pass: %ux%u -> %ux%u, %d colours, depth %d", fb_im[0]->d.width, fb_im[0]->d.height, w, h, n, !!R.df);
+    }
     uint32_t aw = w, ah = h;
     // Passes on very large targets (>= 16M pixels: Splatoon Raiders' 6400x6400 ink map) that load the attachments (no pending clears) and draw inside a scissor covering at most
     // half the target area bound their renderArea to the scissor's far corner (DM_VK_RP_AREA, default 1); a later draw or clear outside that area ends the pass
@@ -1518,7 +1527,7 @@ typedef struct { VkBuffer buf; VkDeviceSize off; } c0_at;
 static struct { int valid; vka_span s; uint64_t k[3]; uint8_t b[DMSH_DRV_SIZE]; } g_dm[VKA_NSTAGE][3];   // k: what the bytes were filled from (drv_key)
 static struct { int valid; vka_gmem_gen_t gen; vka_span s; } g_gm;   // PEANUTS: segment + sparse pair gen
 static struct { int valid; uint32_t ref; vka_span s; } g_sm_ref;   // the support buffer with the alpha test's reference (stage_writes)
-static struct { int valid, alpha; uint32_t ref; float rs0, v; vka_span s; } g_sm_rs;   // PEANUTS: the support buffer with the resolution scale in it (rs_support), kept as g_sm_ref is
+static struct { int valid, alpha; uint32_t ref; float rs0, v, rx, tx; vka_span s; } g_sm_rs;   // PEANUTS: the support buffer with the resolution scale in it (rs_support), kept as g_sm_ref is
 static int g_drv_memo = 1, g_drv_stamp = 1; static uint64_t g_dm_hit, g_dm_miss, g_dm_stamp;
 static void drv_memo_reset(void) { for (int st = 0; st < VKA_NSTAGE; st++) for (int b = 0; b < 3; b++) g_dm[st][b].valid = 0; g_gm.valid = 0; g_sm_ref.valid = 0; g_sm_rs.valid = 0; /* PEANUTS: g_sm_rs */ g_drv_memo = VKA_ENV("DM_VK_DRV_MEMO", 1); g_drv_stamp = VKA_ENV("DM_VK_DRV_STAMP", 1); }
 // What a graphics stage's segment is filled from (vka_bind.c vka_drv_fill), as stamps and values: c0 from the stage's storage buffers, the base instance and the sample
@@ -1911,17 +1920,24 @@ static VkBufferView tbuf_view(const vka_shader *sh, int tid, const vka_res *r, i
 // fetch from the stage's i-th plain 2D texture (and unscales its size query): the library does not say which binding i is, so every entry gets the factor when all the
 // stage's plain 2D textures it fetches from or sizes are scaled images (the entries of textures it only samples are not read) and stays 1 when none is (rs_fetch_fix makes it one or the other); negative in a pixel shader whose pass and textures are
 // one size, which makes the helper fetch the pixel's own texel instead of every other one. Only shaders that read those entries are looked at (vka_shader.rs_fetch)
-static struct { uint8_t tx; uint32_t w, h; } g_rsx[VKA_NSTAGE];   // per stage, from rs_fetch_fix: its fetched 2D textures are scaled images, and their size when they have one size
+static struct { uint8_t tx; uint32_t w, h; float x; } g_rsx[VKA_NSTAGE];   // per stage, from rs_fetch_fix: its fetched 2D textures are scaled images, and their size when they have one size
 static int rs_support(const vka_dstate *d, int st, const vka_shader *sh, VkDescriptorBufferInfo *bi) {   // 1 = *bi is a support buffer with the scale in it
     float f = vka_rs_q / 4.0f, rs0 = st == 1 && R.on && R.rsc ? f : 1.0f, v = 0;
     if (g_rsx[st].tx) v = st == 1 && rs0 != 1.0f && g_rsx[st].w == R.full_w && g_rsx[st].h == R.full_h ? -f : f;
-    if (rs0 == 1.0f && !v) return 0;
+    float rx = 1, tx = 1;
+    if (vka_rs_x.den) {
+        if (st == 1 && R.on && R.rsc) rx = R.rsx / f;
+        if (g_rsx[st].tx) tx = g_rsx[st].x / f;
+    }
+    if (rs0 == 1.0f && !v && rx == 1) return 0;
     int alpha = st == 1 && (sh->e->flags & DMSH_VK_F_ALPHA_TEST) && d->color.alpha_func && d->color.alpha_func != NVN_ALPHA_FUNC_ALWAYS; uint32_t ref = 0;
     if (alpha) memcpy(&ref, &d->alpha_ref, 4);   // word 0: the alpha test's reference, as below
-    if (g_drv_memo && g_sm_rs.valid && g_sm_rs.alpha == alpha && g_sm_rs.ref == ref && g_sm_rs.rs0 == rs0 && g_sm_rs.v == v) { *bi = (VkDescriptorBufferInfo){g_sm_rs.s.buf, g_sm_rs.s.off, VKA_SUPPORT_SIZE}; return 1; }
+    if (g_drv_memo && g_sm_rs.valid && g_sm_rs.alpha == alpha && g_sm_rs.ref == ref && g_sm_rs.rs0 == rs0 && g_sm_rs.v == v && g_sm_rs.rx == rx && g_sm_rs.tx == tx) { *bi = (VkDescriptorBufferInfo){g_sm_rs.s.buf, g_sm_rs.s.off, VKA_SUPPORT_SIZE}; return 1; }
     vka_span s; if (!vka_scratch(VKA_SUPPORT_SIZE, V.ub_align, &s)) return 0;
     memcpy(s.ptr, g_support.ptr, VKA_SUPPORT_SIZE); if (alpha) memcpy(s.ptr, &ref, 4);
     memcpy(s.ptr + 192, &rs0, 4);
+    if (vka_rs_x.den) memcpy(s.ptr + 168, (float[]){rx, tx}, 8);
+    g_sm_rs.rx = rx; g_sm_rs.tx = tx;
     if (v != 0) for (int i = 1; i < 73; i++) memcpy(s.ptr + 192 + 16 * i, &v, 4);
     g_sm_rs.valid = 1; g_sm_rs.alpha = alpha; g_sm_rs.ref = ref; g_sm_rs.rs0 = rs0; g_sm_rs.v = v; g_sm_rs.s = s;
     *bi = (VkDescriptorBufferInfo){s.buf, s.off, VKA_SUPPORT_SIZE};
@@ -2332,7 +2348,11 @@ static void rs_fetch_fix(vka_shader *const sh[VKA_NSTAGE], const vka_dstate *d) 
                 if (!vkrs_fb_has(&s->rs_fb, r[i].binding)) continue;                                                                                // only sampled by normalized coordinates: right at any scale (#703)
                 vka_img *im = vka_tex_id_img(r[i].tid, g_cb); if (!im) continue;
                 if (pass && im->rsc) { vka_rs_st.ctx_key = s->key; if (!vka_tex_rs_down(im, g_cb, RS_WHY_FETCH_MIX)) vka_rs_st.skip++; vka_rs_st.ctx_key = 0; }
-                if (im->rsc) { ns++; if (w && (w != im->w || h != im->h)) same = 0; w = im->w; h = im->h; } else nu++;
+                if (im->rsc) {
+                    ns++; if (w && (w != im->w || h != im->h)) same = 0;
+                    w = im->w; h = im->h;
+                    if (vka_rs_x.den) g_rsx[st].x = same ? (float)w / im->d.width : (float)vka_rs_x.num / vka_rs_x.den;
+                } else nu++;
             }
             if (pass || !ns || !nu) break;
             mixed = 1; vka_rs_st.fd_mixed++; vka_rp_end();   // a mix: the second round scales the scaled ones down (no pass open)
@@ -3499,7 +3519,7 @@ static void draw_body(vka_dstate *d, const p_set_rt *rt, int has_rt, const p_sci
     // pipeline is missing. A fixed rule, no switch
     if (!p && !mesh) {
         float rf = R.rsf > 0.f ? R.rsf : 1.f;   // (the target in the game's own pixels: DM_RES_SCALE)
-        vkps_draw q = {.writes = d->rast_discard || draw_writes(sh, d), .w = (uint32_t)(R.full_w / rf + 0.5f), .h = (uint32_t)(R.full_h / rf + 0.5f), .layers = R.layers};
+        vkps_draw q = {.writes = d->rast_discard || draw_writes(sh, d), .w = (uint32_t)(R.full_w / (R.rsx > 0.f ? R.rsx : rf) + 0.5f), .h = (uint32_t)(R.full_h / rf + 0.5f), .layers = R.layers};
         int why = vkps_why(&q);
         if (why) { p = vka_gfx_pipeline_now(sh, why, ind != 0 || mdi != 0 ? -1 : (long long)(dw ? dw->count : di->count), q.w, q.h); warm = 0; }   // (none now: refused)
     }
@@ -3570,7 +3590,7 @@ static void draw_body(vka_dstate *d, const p_set_rt *rt, int has_rt, const p_sci
     // Viewport and scissor. The translator writes clip space for Metal (y up, origin upper left): Metal's viewport, flipped for a lower-left window origin as on Metal, then given
     // a negative height, maps it as Metal does (peanuts-docs/development/android/SHADERS.md "Depth and Y")
     float vx = d->has_vp ? d->vp[0][0] : 0, vy = d->has_vp ? d->vp[0][1] : 0, vw = d->has_vp ? d->vp[0][2] : (float)R.full_w, vh = d->has_vp ? d->vp[0][3] : (float)R.full_h;
-    if (R.rsc && d->has_vp) { vx *= R.rsf; vy *= R.rsf; vw *= R.rsf; vh *= R.rsf; }   // PEANUTS: the game's viewport in a scaled pass's pixels (DM_RES_SCALE; without one it is the pass's own size above)
+    if (R.rsc && d->has_vp) { vx *= R.rsx; vy *= R.rsf; vw *= R.rsx; vh *= R.rsf; }   // PEANUTS: the game's viewport in a scaled pass's pixels (DM_RES_SCALE; without one it is the pass's own size above)
     if (vka_origin_ll()) { vy += vh; vh = -vh; }
     { uint32_t sw; memcpy(&sw, d->vp_sw[0], 4);
       if (sw == 0x100) { vy += vh; vh = -vh; }
@@ -3578,7 +3598,6 @@ static void draw_body(vka_dstate *d, const p_set_rt *rt, int has_rt, const p_sci
     float n0 = d->dr[0] < 0 ? 0 : d->dr[0] > 1 ? 1 : d->dr[0], n1 = d->dr[1] < 0 ? 0 : d->dr[1] > 1 ? 1 : d->dr[1];
     if (!vw) vw = 1; if (!vh) vh = 1;
     VkViewport vp = {vx, vy + vh, vw, -vh, n0, n1};
-    DY_SET(vp, vp, vk.vkCmdSetViewport(g_cb, 0, 1, &vp));
     VkRect2D scr = R.area;
     if (has_sc && !d->rast_discard) {
         int64_t x0, y0, x1, y1; rs_sc(sc, R.rsc, &x0, &y0, &x1, &y1);   // PEANUTS: in the pass's pixels (DM_RES_SCALE)
@@ -3586,6 +3605,75 @@ static void draw_body(vka_dstate *d, const p_set_rt *rt, int has_rt, const p_sci
         if (x1 <= x0 || y1 <= y0) { if (g_rtl_pass && rtl_room()) VLOG("rt log draw %u: fragment %016llx not drawn: empty scissor %d,%d %dx%d", g_rtl_d++, (unsigned long long)(sh[1] ? sh[1]->key : 0), sc->x, sc->y, sc->w, sc->h); return; }   // an empty scissor: nothing drawn
         scr = (VkRect2D){{(int32_t)x0, (int32_t)y0}, {(uint32_t)(x1 - x0), (uint32_t)(y1 - y0)}};
     }
+    // UI geometry follows the camera. Its partial scissors still use the original canvas.
+    if (has_sc &&
+        !mesh && R.ncolor == 1 && k.att[0].en && !(R.df && d->ds.dt) &&
+        (fabsf(vw - 1920 * R.rsx) < 1.f || fabsf(vw - 1280 * R.rsx) < 1.f) &&
+        fabsf(vw / R.rsx - fabsf(vh) / R.rsf * (16.f/9.f)) < 1.f && vx == 0 && (vy == 0 || vy + vh == 0) &&
+        (di ? di->count : dw->count) >= 4) {
+        static float sx, sy;
+        static ui_layout_fn layout;
+        if (!sx) {
+            sx = sy = 1;
+            const char *mode = getenv("DM_ASPECT_CANVAS"), *shape = getenv("DM_VK_PICTURE_ASPECT");
+            int w, h;
+            if (mode && !strcmp(mode, "1") && shape && sscanf(shape, "%d:%d", &w, &h) == 2 && w > 0 && h > 0) {
+                float ratio = ((float)w / h) / (16.f / 9.f);
+                if (ratio > 1) sx = 1 / ratio; else sy = ratio;
+                layout = ui_layout_for(dm_main_build());
+            }
+        }
+        // A full canvas sampled by another UI quad already contains the fitted picture.
+        // Undo only the second fit. Ordinary sprites, font atlases and final copies stay as drawn.
+        int clip = scr.extent.width < R.full_w || scr.extent.height < R.full_h;
+        // A sliding page clips the same canvas for part of the animation. Keep its
+        // projection constant while the scissor opens, including the last pixel.
+        if ((sx != 1 || sy != 1) && (di ? di->count : dw->count) == 6 && sh[1]) {
+            int first = layout && sh[0] && !clip;
+            for (int i = 0; i < g_wk.n[1]; i++) {
+                const vka_res *x = &g_wk.r[1][i];
+                if (x->what != VKA_R_TEX || !x->tid) continue;
+                vka_canvas_tex tex = {0};
+                int canvas = vka_tex_id_canvas(x->tid, lroundf(vw/R.rsx), lroundf(fabsf(vh)/R.rsf), R.cf[0], first ? &tex : NULL);
+                if (first) {
+                    first = 0;
+                    const vka_res *r = res_buf(g_wk.r[0], g_wk.n[0], 1);
+                    float m[UI_QUAD_FLOATS];
+                    ui_quad q = {vka_recording_frame(), sh[0]->key, tex.w, tex.h, tex.format, NULL};
+                    if (r && r->size == sizeof m && rd_cb(NULL, r->addr, m, sizeof m)) q.matrix = m;
+                    ui_anchor anchor = layout(&q);
+                    if (anchor != UI_KEEP) {
+                        ui_transform(anchor, sx, sy, &vp.x, &vp.y, &vp.width, &vp.height);
+                        break;
+                    }
+                }
+                if (!canvas) continue;
+                if (canvas < 0) { clip = 1; break; } // a panel may sample padding outside the original picture
+                vp.x += (vp.width - vp.width / sx) * .5f;
+                vp.y += (vp.height - vp.height / sy) * .5f;
+                vp.width /= sx;
+                vp.height /= sy;
+                clip = 0;
+                break;
+            }
+        }
+        if ((sx != 1 || sy != 1) && clip) {
+            float cx = vp.x + vp.width * .5f, cy = vp.y + vp.height * .5f;
+            int x0 = (int)floorf(cx + (scr.offset.x - cx) * sx);
+            int y0 = (int)floorf(cy + (scr.offset.y - cy) * sy);
+            int x1 = (int)ceilf(cx + (scr.offset.x + scr.extent.width - cx) * sx);
+            int y1 = (int)ceilf(cy + (scr.offset.y + scr.extent.height - cy) * sy);
+            if (x0 < 0) x0 = 0;
+            if (y0 < 0) y0 = 0;
+            if (x1 > (int)R.area.extent.width) x1 = (int)R.area.extent.width;
+            if (y1 > (int)R.area.extent.height) y1 = (int)R.area.extent.height;
+            if (x1 <= x0 || y1 <= y0) return;
+            scr = (VkRect2D){{x0, y0}, {(uint32_t)(x1-x0), (uint32_t)(y1-y0)}};
+            static int logged;
+            if (!logged) { logged = 1; VLOG("UI clip: %d,%d %ux%u, scale %.5f x %.5f", x0, y0, scr.extent.width, scr.extent.height, sx, sy); }
+        }
+    }
+    DY_SET(vp, vp, vk.vkCmdSetViewport(g_cb, 0, 1, &vp));
     DY_SET(sc, scr, vk.vkCmdSetScissor(g_cb, 0, 1, &scr));
     // PEANUTS begin: track the draw's clipped (viewport ∩ scissor) box in R for subregion BC alias sync at vka_rp_end
     if (R.nci && !R.bc_full && !d->rast_discard) {

@@ -43,7 +43,7 @@ class Hooks(unittest.TestCase):
         self.assertEqual(len(hooks), 3, hooks)
         for h in hooks:
             self.assertIn('// PEANUTS', h)
-        self.assertRegex(game, r'root\.addView\(controls, [^\n]+\n\s+dev\.peanuts\.CompanionBeside\.attach\(this, root, surface, controls\);')
+        self.assertRegex(game, r'root\.addView\(controls, [^\n]+\n\s+dev\.peanuts\.CompanionBeside\.attach\(this, root, outputArea == null \? surface : outputArea, controls\);')
         # a controller connected (the on-screen controls hide at its first input, not here)
         self.assertRegex(game, r'if \(!pads\.add\(id\)\) return;[^\n]*\n\s+dev\.peanuts\.CompanionBeside\.gamepad\(this, true\);')
         self.assertRegex(game, r'if \(pads\.remove\(id\)\) \{[^\n]*\n\s+if \(pads\.isEmpty\(\)\) controls\.setGamepad\(false\);[^\n]*\n[^\n]*rumble\.reroute\(pads\);\n\s+\}\n\s+if \(pads\.isEmpty\(\)\) dev\.peanuts\.CompanionBeside\.gamepad\(this, false\);')   # PEANUTS: #1246 reroutes rumble in the same block

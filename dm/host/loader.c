@@ -884,12 +884,31 @@ static uint64_t fpslocker_reserve(module_t *m,uint64_t size) {
 static void aspect_apply_plan(module_t *m) {
     if (strcmp(m->name,"main") || m->nro) return;
     const char *spec=getenv("DM_ASPECT_PLAN");if (!spec || !*spec) return;
-    double shape=asp_shape(getenv("DM_VK_PICTURE_ASPECT"));if (!shape) return;   // 16:9 or no shape: the game as shipped
+    const char *mode=getenv("DM_ASPECT_PRECISE");
+    int precise=mode && !strcmp(mode,"1");
+    double shape=asp_picture_shape(getenv("DM_VK_PICTURE_ASPECT"),precise);if (!shape) return;
     struct asp_plan p;int n=asp_plan_parse(spec,m->build_id,&p);
     if (n<0) die("Aspect plan is malformed");
     if (!n) { LOG("[RED] aspect plan: no rows for main build %s; the %.4f picture keeps the game's 16:9 view",m->build_id,shape);return; }
     uint64_t original=m->fpslocker_code_off?m->fpslocker_code_off:m->size;
-    n=asp_plan_apply(&p,m->base,original,shape);
+    if ((precise && p.row[0].kind=='f') || p.row[0].kind=='p') {
+        uint32_t words[ASP_ROWS];
+        n=asp_plan_prepare(&p,m->base,m->text_end < original ? m->text_end : original,shape,words);
+        if (n>0) {
+            uint32_t *slots=dm_module_arena_tail(FPW_AUX_PAGE);
+            if (slots && asp_precise_words(&p,(uintptr_t)m->base,(float)shape,slots,words) &&
+                !mprotect(slots,FPW_AUX_PAGE,PROT_READ|PROT_EXEC)) {
+                plat_icache_invalidate(slots,FPW_AUX_PAGE);
+                asp_publish(&p,m->base,words);
+                if (precise && p.row[0].kind=='p') setenv("DM_ASPECT_CANVAS","1",1);
+                LOG("%s: precise camera aspect %.8f",m->name,(double)(float)shape);
+            } else {
+                if (p.row[0].kind=='p') die("Perspective helper unavailable. Use Fit or enable the module arena.");
+                n=asp_plan_apply(&p,m->base,original,shape);
+                LOG("[RED] aspect plan: precise camera unavailable, using nearest ratio %.6f",asp_fmov_value(asp_fmov_imm8(shape)));
+            }
+        }
+    } else n=asp_plan_apply(&p,m->base,original,shape);
     if (n<0) die("Aspect plan for %s failed its expected-word/bounds/width check (%d); nothing written",m->build_id,n);
     for (unsigned i=0;i<p.n;i++) if (p.row[i].off<m->text_end) plat_icache_invalidate(m->base+p.row[i].off,4);
     LOG("%s: aspect plan: %d words for the %.4f picture (restart to change)",m->name,n,shape);

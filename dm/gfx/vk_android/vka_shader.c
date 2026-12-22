@@ -679,6 +679,25 @@ static const csimg_ent *csimg_of(const vka_shlib *L, const dmsh_vk_entry *e) {
 // vertex shader: every module of it is made from its words with those inputs flat (vka_memu_fs_flat), so the variants and retypes made from them are too
 static uint32_t *lib_words(const vka_shlib *L, const dmsh_vk_entry *e, const dmsh_vk_module *m, size_t *nb, char *err, size_t errn) {
     uint32_t *w = vka_shlib_spirv(L, m, nb, err, errn);
+    if (w && e && vka_rs_x.den) {
+        const dmsh_vk_bind *b = vka_shlib_binds(L, e);
+        for (unsigned k = 0; k < e->bind_count; k++) {
+            if (b[k].kind != DMSH_VK_KIND_SUPPORT || b[k].set != DMSH_VK_SET_DRAW) continue;
+            unsigned mask = vkrs_spv_scan(w, *nb / 4, b[k].binding, NULL);
+            if (!(mask & (VKRS_SPV_RT | VKRS_SPV_TEX))) break;
+            size_t count;
+            uint32_t *out = vka_spv_screen_x(w, *nb / 4, b[k].binding, mask & VKRS_SPV_RT, mask & VKRS_SPV_TEX, &count);
+            if (out) {
+                free(w); w = out; *nb = count * 4;
+                static _Atomic int logged;
+                if (!atomic_exchange(&logged, 1)) VLOG("screen scale: shader pixel coordinates adjusted");
+            } else {
+                static _Atomic int misses;
+                if (atomic_fetch_add(&misses, 1) < 5) VLOG("screen scale: no matching coordinate in shader %016llx (mask %u)", (unsigned long long)e->key, mask);
+            }
+            break;
+        }
+    }
     const tp_ent *tp = w ? tabpool_of(L, e) : NULL;   // PEANUTS: its arrays over tables of handles read through the pool (above)
     if (tp) { size_t on = 0; int s = 0; char e2[200]; uint32_t *o = vka_spv_table_pool(w, *nb / 4, tp->t, tp->nt, DMSH_VK_SET_POOL, DMSH_VK_POOL_TEX_BINDING, vka_bindless_tex_slots() - 1, &on, &s, e2, sizeof e2);
               if (o) { free(w); w = o; *nb = on * 4; } }

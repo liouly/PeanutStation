@@ -22,6 +22,10 @@ import android.view.ViewGroup;
 public final class TvPicture {
     private TvPicture() {}
 
+    // An explicit output size overrides the TV's default cap, also after a display move.
+    private static final java.util.Map<SurfaceView, int[]> custom = new java.util.WeakHashMap<>();
+    public static void custom(SurfaceView surface, int w, int h) { custom.put(surface, new int[] {w, h}); }
+
     /** GameActivity.onCreate and onConfigurationChanged (PEANUTS hooks) */
     public static void fit(Activity a) {
         try {
@@ -30,7 +34,8 @@ public final class TvPicture {
             SurfaceView v = surface(a.getWindow().getDecorView());
             if (v == null) return;
             Rect b = a.getWindowManager().getCurrentWindowMetrics().getBounds();
-            int[] size = ScreenRole.tvSurface(b.width(), b.height(), tv);
+            int[] size = custom.get(v);
+            if (size == null) size = ScreenRole.tvSurface(b.width(), b.height(), tv);
             String was = asked.get(v), now = size == null ? "window" : size[0] + "x" + size[1];
             if (now.equals(was)) return;
             asked.put(v, now);

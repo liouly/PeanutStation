@@ -52,6 +52,7 @@ class ScreenFitJvm(unittest.TestCase):
             self.assertEqual(r.stdout.strip(), 'ok')
 
     def test_orientation(self): self.run_jvm('GameOrientation.java', 'GameOrientationJvmTest.java', 'GameOrientationJvmTest')
+    def test_output_size(self): self.run_jvm('OutputSize.java', 'OutputSizeJvmTest.java', 'OutputSizeJvmTest')
     def test_screen_shape(self):
         with tempfile.TemporaryDirectory() as d:
             c = subprocess.run(['javac', '-Xlint:all', '-Werror', '-encoding', 'UTF-8', '-d', d, str(JAVA / 'ScreenShape.java'), str(JAVA / 'GameOrientation.java'),
