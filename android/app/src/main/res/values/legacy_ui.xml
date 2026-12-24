@@ -2110,5 +2110,7 @@
         <item>@string/bt_cause_invalid</item>
         <item>@string/bt_cause_version</item>
         <item>@string/bt_cause_stall</item>
+        <item>@string/cloud_title</item>
+        <item>@string/cloud_sync_one_title</item>
     </array>
 </resources>

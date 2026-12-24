@@ -445,6 +445,10 @@ public final class MainActivity extends Activity {
         content.addView(Ui.header(this, Ui.back(this, v -> page(false)), "Settings", null));
 
         dev.peanuts.ui.LibrarySettings.add(this, content);   // PEANUTS: Settings › Library (folders, keys, fonts, rescan, the companions catalog)
+        Ui.add(content, Ui.section(this, "Cloud saves"), 16);   // PEANUTS: Nutstore cloud save sync
+        LinearLayout cloud = settingsCard(content);
+        cloud.addView(new Ui.Setting(this, "☁️", "Cloud saves", v -> CloudSavesActivity.open(this))
+                .value(AppLanguage.get(this, R.string.cloud_settings_value)).chevron(this).view);
         // Updates first, so the version and the check are easy to find (Updater: the release app also checks at every fresh start)
         Ui.add(content, Ui.section(this, "Updates"), 16);
         LinearLayout upd = settingsCard(content);
@@ -1096,6 +1100,8 @@ public final class MainActivity extends Activity {
             saves.addView(new Ui.Setting(this, "💾", "Back up saves", v -> SaveUi.backup(this, g)).value(SaveUi.backupLine(this, g)).chevron(this).view);
             saves.addView(new Ui.Setting(this, "♻️", "Restore saves", v -> SaveUi.restoreList(this, g)).value("From a backup; the current save is backed up first").chevron(this).view);
             saves.addView(new Ui.Setting(this, "📥", "Import save", v -> SaveUi.importPick(this, g)).value("A .zip or a save folder").chevron(this).view);
+            saves.addView(new Ui.Setting(this, "☁️", "Sync cloud save", v -> CloudSavesActivity.openForGame(this, g))
+                    .value(AppLanguage.get(this, R.string.cloud_saves_tab_value)).chevron(this).view);   // PEANUTS
             UserSaves.copyRow(this, saves, g);   // PEANUTS: Copy to another user
             saves.addView(new Ui.Setting(this, "🗑", "Delete save data", v -> SaveUi.delete(this, g)).value("Backed up first; the game starts from the beginning").chevron(this).view);   // PEANUTS
             File save = UserSaves.save(this, g);   // PEANUTS: the picked user's save (upstream: Folders.save)
