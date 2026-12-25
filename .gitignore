@@ -1,5 +1,6 @@
 .DS_Store
 # Local signing material, game inputs and private build outputs
+/.release-local/
 *.jks
 *.keystore
 *.keys
