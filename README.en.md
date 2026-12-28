@@ -4,7 +4,7 @@
 
 PeanutStation is a game launcher for Android handhelds and tablets. Browse games, view details and start playing with a controller or touchscreen. Set it as your Android home app to launch pinned apps alongside your library.
 
-This fork builds directly on [Peanuts Native 0.2.2.1](https://github.com/igawa6/peanuts-native/tree/f96bf82a465bbf9f93af7d937a2ceaf6753ae175). It retains upstream history, game import, NUP management, on-device translation, the Vulkan runtime and save handling. Peanuts Native descends from [Banana Native](https://git.eden-emu.dev/moceure/BananaNative) and [nxnative](https://github.com/seedds/nxnative). The companion runtime and package format come from [Eden Duo](https://github.com/igawa6/eden-duo).
+This fork builds directly on [Peanuts Native 0.2.3](https://github.com/igawa6/peanuts-native/tree/075173975b2d06fda1cf72c465c8d3d70d5a3538). It retains upstream history, game import, NUP management, on-device translation, the Vulkan runtime and save handling. Peanuts Native descends from [Banana Native](https://git.eden-emu.dev/moceure/BananaNative) and [nxnative](https://github.com/seedds/nxnative). The companion runtime and package format come from [Eden Duo](https://github.com/igawa6/eden-duo).
 
 ## Theme previews
 
@@ -16,8 +16,17 @@ Choose a theme in Settings → App → Theme. Both screenshots show Chrome selec
 
 ## Latest changes
 
+### [PeanutStation v0.2.3](https://github.com/liouly/PeanutStation/releases/tag/v0.2.3)
+
+- Updated to Peanuts Native 0.2.3. Check for signed `.pnk` updates in Settings → App → Build kits, or import a file. Some updates require a game rebuild or a newer app.
+- Expanded Simplified Chinese coverage across the in-game menu, session reports, save timeline, controllers, touch controls, build kits and feedback. The scrolling game menu follows the selected theme.
+- Fixed a return to the system launcher after resuming a game and choosing Stop the game. Games started in PeanutStation now return to the app.
+- Kept Jianguoyun WebDAV cloud saves, default launcher mode and picture-in-picture. Picture-in-picture requires PeanutStation as the default Home app and Android's picture-in-picture permission.
+
+### Earlier versions
+
 - **0.2.2.4 adds experimental custom resolutions for The Legend of Zelda: Breath of the Wild.** Open Game settings → Graphics → Output resolution, match the window or enter a custom width and height, then stop and restart the game. Choose the inherited display settings to revert.
-- Game version 1.9.0 adjusts the camera, scene and composite width while preserving handheld and docked base heights, dynamic resolution and the selected render scale. Includes fixes for loading, maps, quick selection and save slots. Version 1.6.0 only adjusts the camera and output. See [coverage and measurements](dm/games/01007EF00011E000/README.md#render-scale).
+- Game version 1.9.0 adjusts the camera, scene and composite width while preserving handheld and docked base heights, dynamic resolution and the selected render scale. Includes fixes for loading, maps, quick selection and save slots. Version 1.6.0 only adjusts the camera and output. See [coverage and measurements](games/01007EF00011E000/README.md#render-scale).
 - In 0.2.2.3, the descriptions, accessibility labels and second-screen hints for Import again, Import pack and Build anyway under More ways now follow the app language.
 - PeanutStation 0.2.2.2 improves Chinese and English dialogs for imports, saves, builds and drivers. File names, paths and driver names stay intact. Tests check for untranslated dialog literals and mismatched format arguments.
 - PeanutStation now includes the complete [TitleDB](https://github.com/blawar/titledb) Hong Kong Chinese and US English catalogs. The library matches names and details offline on first use and when you add games. Banners and screenshots need a connection on first load.
@@ -43,23 +52,26 @@ Choose a theme in Settings → App → Theme. Both screenshots show Chrome selec
 
 The application ID `nxnative.android.peanutstation` allows installation alongside Peanuts Native. Each app has its own private storage. Saves and translated caches do not migrate automatically. Supply your own legally obtained games and required runtime files.
 
-On macOS, install JDK 17 or a compatible version, Android SDK 36, NDK 28.2.13676358, CMake, Ninja, Python 3 and .NET 10 SDK. Set `JAVA_HOME`, `ANDROID_HOME` and `ANDROID_NDK_HOME`. Run from the repository root for a local native build.
+On macOS, install JDK 17 or a compatible version, Android SDK 36, NDK 28.2.13676358, CMake, Ninja, Rust, Python 3.12 and .NET 10 SDK. Set `JAVA_HOME`, `ANDROID_HOME` and `ANDROID_NDK_HOME`. Run from the repository root for a local native build.
 
 ```sh
 WORK="$(mktemp -d)"
-zsh android/ondevice/build.sh "$WORK/packer"
-cd android/app
+rustup target add aarch64-linux-android
+python3 scripts/tables.py get
+zsh packer/android/build.sh "$WORK/packer"
+sh engine/peanuts/pack_worker/build.sh "$WORK/packer/stage" "$WORK/packer/py/prefix/include/python3.14"
+cd app
 ./gradlew -PnxApp=peanuts -PnxAppId=peanutstation -PnxLabel=PeanutStation \
-  -PnxVersion=0.2.2.4 -PnxGenericHost=true -PnxPackEngine=native \
+  -PnxVersion=0.2.3 -PnxGenericHost=true -PnxPackEngine=native \
   -PnxKits=bundled -PnxPackStage="$WORK/packer/stage" assembleRelease
 ```
 
-The `native` engine includes the translator. Use `fake` only for UI tests. Upstream signed release mode (`-PnxRelease=true`) also requires private signing configuration and matching `PN_PREWARM_SEEDS`. See [Gradle settings](android/app/build.gradle), [Android testing](peanuts-docs/development/android/TESTING.md) and [optional audio](android/app/src/themes/README.md).
+The `native` engine includes the translator. Use `fake` only for UI tests. Upstream signed release mode (`-PnxRelease=true`) also requires private signing configuration and matching `PN_PREWARM_SEEDS`. See [Gradle settings](app/build.gradle), [Android testing](peanuts-docs/development/android/TESTING.md) and [optional audio](app/src/themes/README.md).
 
-The six upstream [GitHub Actions workflows](.github/workflow-templates) are preserved as inactive templates in this fork.
+The eight upstream [GitHub Actions workflows](.github/workflow-templates) are preserved as inactive templates in this fork.
 
 ## Credits and licensing
 
-PeanutStation continues under **GPL-3.0-or-later**. When sharing a modified APK, provide its complete corresponding source, build scripts and notices as required by the GPL. Individual components retain their terms, including a noncommercial restriction on specific patch data. See [third-party notices](THIRD_PARTY.md), [NOTICE](NOTICE), [Android credits](android/NOTICE.md) and the [upstream compatibility list and contributors](README.md).
+PeanutStation continues under **GPL-3.0-or-later**. When sharing a modified APK, provide its complete corresponding source, build scripts and notices as required by the GPL. Individual components retain their terms, including a noncommercial restriction on specific patch data. See [third-party notices](THIRD_PARTY.md), [NOTICE](NOTICE), [Android credits](app/NOTICE.md) and the [upstream compatibility list and contributors](README.md).
 
 This project is independent of Nintendo and Sony. Games, artwork, trademarks and third-party recordings belong to their respective owners. The repository includes synthesized NS cues. The PS5 theme is silent without local audio.
