@@ -300,6 +300,8 @@ final class Ui {
         View scrim = new View(a);
         ThemeParts.paint(scrim, ThemeParts.Part.TOPBAR, (col(a, R.color.pn_bg) & 0x00FFFFFF) | 0xEE000000);
         ScrollView scroll = new ScrollView(a);
+        // The NS field is solid. Let the viewport also paint the area below a shorter replacement page.
+        if (dev.peanuts.ui.Themes.ns(a)) scroll.setBackgroundColor(col(a, R.color.pn_bg));
         scroll.setFillViewport(true);
         scroll.setClipToPadding(false);
         scroll.setScrollBarStyle(View.SCROLLBARS_OUTSIDE_OVERLAY);

@@ -130,7 +130,7 @@ public final class GameCatalogPage extends Activity {
         ClipboardManager cm = getSystemService(ClipboardManager.class);
         if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("Title ID", game.titleId));
         Haptics.play(getWindow().getDecorView(), Haptics.Word.TICK);
-        Toasts.makeText(this, "Title ID " + game.titleId + " copied.", Toast.LENGTH_SHORT).show();
+        Toasts.makeText(this, AppLanguage.get(this, R.string.station_catalog_title_id, game.titleId) + " copied.", Toast.LENGTH_SHORT).show();
     }
 
     // ---- The page
@@ -209,7 +209,11 @@ public final class GameCatalogPage extends Activity {
     }
 
     private TextView name(float sp) {
-        TextView t = PUi.text(this, AppLanguage.literal(game.name), sp, R.color.pn_text, 800);
+        TextView t = PUi.text(this, AppLanguage.literal(game.displayName(this)), sp, R.color.pn_text, 800);
+        TitleMetadata.watchNames(t, () -> {
+            t.setText(AppLanguage.literal(game.displayName(this)));
+            if (hasWindowFocus()) explain(currentSection, currentPress);
+        });
         t.setMaxLines(3);
         t.setEllipsize(TextUtils.TruncateAt.END);
         t.setAccessibilityHeading(true);
@@ -231,14 +235,19 @@ public final class GameCatalogPage extends Activity {
         String s = state;
         if (s == null) return PUi.small(this, "Not in your library");
         boolean ready = s.equals("Ready");
-        TextView t = PUi.status(this, "In your library, " + s.toLowerCase(Locale.ROOT), ready ? R.color.pn_leaf : s.equals("Build needed") ? R.color.pn_text_2 : R.color.pn_danger);
+        TextView t = PUi.status(this, AppLanguage.get(this, R.string.station_catalog_in_library,
+                AppLanguage.localized(this) ? AppLanguage.text(this, s) : s.toLowerCase(Locale.ROOT)), ready ? R.color.pn_leaf : s.equals("Build needed") ? R.color.pn_text_2 : R.color.pn_danger);
         t.setMaxLines(2);
         return t;
     }
 
     /** The cover the library shows, else the one kept in files/icons, else the game's letter */
     private View cover(int sizeDp) {
-        if (state == null) return PUi.tile(this, game.name, sizeDp);   // the player's own cover, only for a game they have
+        if (state == null) {
+            TextView tile = PUi.tile(this, game.displayName(this), sizeDp);
+            TitleMetadata.watchNames(tile, () -> tile.setText(PUi.tileLetter(game.displayName(this))));
+            return tile;
+        }
         Bitmap b = GameCatalog.cover(game.titleId);
         File kept = new File(dev.peanuts.PeanutsPrefs.iconsDir(this), game.titleId + ".png");
         ImageView v = new ImageView(this);
@@ -296,7 +305,7 @@ public final class GameCatalogPage extends Activity {
         if ("Wrong version".equals(state)) {   // the files are a version this app does not build
             LinearLayout w = PUi.inner(this, R.color.pn_warn_tint);
             w.addView(PUi.text(this, "Your files have an update this app does not build", 15, R.color.pn_text, 700));
-            PUi.add(w, PUi.body(this, "Dump update " + GameCatalog.or(game.updates()) + " (title ID " + game.updateId() + ") and add it, then build again."), 4);
+            PUi.add(w, PUi.body(this, AppLanguage.get(this, R.string.station_catalog_dump, versions(this, game.updates()), game.updateId())), 4);
             LinearLayout.LayoutParams lp = PUi.fill();
             if (wide) lp.bottomMargin = PUi.dp(this, 10); else lp.topMargin = PUi.dp(this, 14);
             column.addView(w, wide ? 0 : column.indexOfChild(need.card) - 1, lp);
@@ -318,23 +327,35 @@ public final class GameCatalogPage extends Activity {
         String base = "Title ID " + game.titleId;
         if (ups.isEmpty()) {
             String v = game.versions.isEmpty() ? "" : game.versions.get(0);
-            s.row("The base game", base + (v.isEmpty() ? ". No update." : ". Version " + v + ", no update."));
+            s.row("The base game", v.isEmpty() ? AppLanguage.get(this, R.string.station_catalog_base, base) : AppLanguage.get(this, R.string.station_catalog_base_version, base, v));
         } else {
             s.row("The base game", base);
             String newest = ups.get(ups.size() - 1);
-            String more = (ups.size() > 1 ? " " + newest + " is the newest." : "") + (game.baseAlone() ? " Without it, the base game builds too." : "");
-            s.row("Update " + GameCatalog.or(ups), "Title ID " + game.updateId() + (more.isEmpty() ? "" : "." + more));   // a title ID alone ends as the base game's does
+            String id = AppLanguage.get(this, R.string.station_catalog_title_id, game.updateId());
+            List<String> notes = new ArrayList<>();
+            if (ups.size() > 1) notes.add(AppLanguage.get(this, R.string.station_catalog_newest, newest));
+            if (game.baseAlone()) notes.add(AppLanguage.get(this, R.string.station_catalog_without));
+            s.row(AppLanguage.get(this, R.string.station_file_update, versions(this, ups)),
+                    notes.isEmpty() ? id : AppLanguage.get(this, R.string.station_catalog_more, id, String.join(" ", notes)));   // a title ID alone ends as the base game's does
         }
         s.row("DLC", "Optional. DLC you own goes with the game into the build.");
         if (state != null) s.row("Your files", yours(state));
         return s;
     }
 
+    static String versions(Activity a, List<String> versions) {
+        int last = versions.size() - 1;
+        if (last <= 0) return GameCatalog.or(versions);
+        return AppLanguage.get(a, R.string.station_catalog_or,
+                String.join(AppLanguage.get(a, R.string.station_list_separator), versions.subList(0, last)), versions.get(last));
+    }
+
     private String yours(String state) {
-        if (mine == null) return state + ".";   // only in upstream's list: no files the scan read
-        String v = mine.updates.isEmpty() ? "The base game" : "The base game and an update";
-        if (!mine.dlcs.isEmpty()) v += ", " + mine.dlcs.size() + " DLC";
-        return v + ". " + state + ".";
+        CharSequence status = AppLanguage.text(this, state);
+        if (mine == null) return AppLanguage.get(this, R.string.station_catalog_state, status);   // only in upstream's list: no files the scan read
+        CharSequence v = AppLanguage.text(this, mine.updates.isEmpty() ? "The base game" : "The base game and an update");
+        if (!mine.dlcs.isEmpty()) v = AppLanguage.get(this, R.string.station_catalog_dlc, v, mine.dlcs.size());
+        return AppLanguage.get(this, R.string.station_catalog_files, v, status);
     }
 
     /** How it runs: the build kit's sentence of what it builds, the game versions it added, its newest version, Android's status and memory */
@@ -345,14 +366,14 @@ public final class GameCatalogPage extends Activity {
             String said = null;
             for (KitNotes.Note n : first.notes) if (n.kind.equals(KitNotes.NEW) && n.text.startsWith("Builds")) { said = n.text; break; }
             String day = KitsUi.day(newest.date);
-            String kit = "Build kit " + newest.version + (day == null ? "" : ", " + day);
+            String kit = AppLanguage.get(this, R.string.station_catalog_kit, newest.version) + (day == null ? "" : ", " + day);
             if (said != null) s.row(stripDot(said), kit);
-            for (KitNotes.Version v : h) for (KitNotes.Note n : v.notes) if (n.kind.equals(KitNotes.GAME)) s.row(stripDot(n.text), "Build kit " + v.version);
+            for (KitNotes.Version v : h) for (KitNotes.Note n : v.notes) if (n.kind.equals(KitNotes.GAME)) s.row(stripDot(n.text), AppLanguage.get(this, R.string.station_catalog_kit, v.version));
             if (said == null) s.row(kit, null);
         }
         GameCatalog.Facts f = GameCatalog.facts(game.titleId);
         if (f.status.equals("bring-up")) s.row("Still being brought up on Android", "It may stop or draw wrongly on any device.");
-        String mem = GameCatalog.memory(f.reqs);
+        String mem = GameCatalog.memory(this, f.reqs);
         if (mem != null) s.row(mem, "The Readiness check in Settings, Help says what this device has.");
         return s;
     }
@@ -367,13 +388,13 @@ public final class GameCatalogPage extends Activity {
         if (LdnGames.tested(game.titleId)) s.row("Play together", "Tested between two devices on the same Wi-Fi.");
         for (ModKits.Mod m : ModKits.mods(this, game.titleId)) {
             ModKits.Kit k = ModKits.newest(this, game.titleId, m.port, false);
-            s.row("Mod kit: " + m.name + (k == null ? "" : " " + k.version), "Add the mod in the game's Mods & Cheats, the build kit makes it run.");
+            s.row(AppLanguage.get(this, R.string.station_catalog_mod, m.name + (k == null ? "" : " " + k.version)), "Add the mod in the game's Mods & Cheats, the build kit makes it run.");
         }
         if (f.cheats) s.row("Cheats come with it", "Turn them on in the game's Mods & Cheats.");
         if (f.linkPlay) s.row("Link Play", "Plays together with a PC that hosts the game.");
-        if (f.fpsMax > 60) s.row("Up to " + f.fpsMax + " fps", "Frame rate cap, in the game's Graphics.");
+        if (f.fpsMax > 60) s.row(AppLanguage.get(this, R.string.station_catalog_fps, f.fpsMax), "Frame rate cap, in the game's Graphics.");
         if (f.fill) s.row("Display Fill", f.fillUntested ? "Not tested on this game yet." : "The picture takes the shape of your screen.");
-        if (f.options > 0) s.row(f.options == 1 ? "A game option of its own" : f.options + " game options of its own", "In the game's Game options.");
+        if (f.options > 0) s.row(f.options == 1 ? "A game option of its own" : AppLanguage.get(this, R.string.station_catalog_options, f.options), "In the game's Game options.");
         return s;
     }
 
@@ -410,7 +431,7 @@ public final class GameCatalogPage extends Activity {
         Button reports = PUi.button(this, "Reports on GitHub", PUi.Kind.QUIET, Haptics.on(Haptics.Word.TICK, v -> AboutPage.open(this, AboutData.REPO + "/issues?q=" + game.titleId)));
         reports.setCompoundDrawablesRelativeWithIntrinsicBounds(null, null, Icons.get(this, "external", Icons.Ink.NORMAL), null);
         reports.setCompoundDrawablePadding(PUi.dp(this, 6));
-        reports.setContentDescription("Reports on GitHub, opens the browser");
+        reports.setContentDescription(AppLanguage.text(this, "Reports on GitHub, opens the browser"));
         reports.setOnFocusChangeListener((v, has) -> { if (has) explain(s, "Reports on GitHub"); });
         PUi.add(column, reports, 4, PUi.wrap());
         sections.add(s);
@@ -436,7 +457,7 @@ public final class GameCatalogPage extends Activity {
         ((LinearLayout.LayoutParams) box.getLayoutParams()).topMargin = PUi.dp(this, 8);
         if (h.size() > SHOWN) {
             int rest = h.size() - SHOWN;
-            Button more = PUi.button(this, rest == 1 ? "Show the older version" : "Show " + rest + " older versions", PUi.Kind.QUIET, null);
+            Button more = PUi.button(this, rest == 1 ? "Show the older version" : AppLanguage.get(this, R.string.station_catalog_older, rest), PUi.Kind.QUIET, null);
             more.setOnClickListener(Haptics.on(Haptics.Word.TICK, v -> {
                 more.setVisibility(View.GONE);
                 older.setVisibility(View.VISIBLE);
@@ -455,8 +476,13 @@ public final class GameCatalogPage extends Activity {
 
     // ---- The second screen
 
+    private Section currentSection;
+    private String currentPress;
+
     /** What the focus is on: a section, or (null) What you need with what the two title IDs mean; press: what A does there, null when nothing */
     private void explain(Section s, String press) {
+        currentSection = s;
+        currentPress = press;
         BottomScreen.Explain e = new BottomScreen.Explain();
         Section need = sections.isEmpty() ? null : sections.get(0);
         if (s == null) {
@@ -473,12 +499,12 @@ public final class GameCatalogPage extends Activity {
             e.key = s.label;
             if (s.label.equals("Known issues")) {   // whole sentences: a row's title on the second screen is one line
                 StringBuilder t = new StringBuilder();
-                for (CharSequence[] r : s.rows) t.append(t.length() == 0 ? "" : "\n").append(r[0]).append(r[1] == null || r[1].length() == 0 ? "" : "\n" + r[1]);
+                for (CharSequence[] r : s.rows) t.append(t.length() == 0 ? "" : "\n").append(AppLanguage.text(this, r[0])).append(r[1] == null || r[1].length() == 0 ? "" : "\n" + AppLanguage.text(this, r[1]));
                 e.text = t.toString();
                 e.rows = new ArrayList<>();
             }
         }
-        e.place = game.name;
+        e.place = game.displayName(this);
         List<String[]> keys = new ArrayList<>();
         if (press != null) keys.add(new String[] {"A", press});   // a section's card has nothing to press
         keys.add(new String[] {"X", "Copy title ID"});

@@ -252,9 +252,9 @@ final class KitsUi {
         int updates = 0, signed = 0;
         if (snap != null) for (PnkFeedClient.FeedEntry e : snap.entries)
             if (e.hasUpdate && (GameSheet.titleOf(e.titleId) != null || cachedMine.contains(e.titleId))) { if (e.fromFile) signed++; else updates++; }
-        if (AppLanguage.chinese(a) && (updates > 0 || signed > 0)) {
+        if (AppLanguage.localized(a) && (updates > 0 || signed > 0)) {
             return (updates == 0 ? "" : AppLanguage.get(a, R.string.pn23_updates, updates))
-                    + (updates > 0 && signed > 0 ? "，" : "")
+                    + (updates > 0 && signed > 0 ? AppLanguage.get(a, R.string.station_list_separator) : "")
                     + (signed == 0 ? "" : AppLanguage.get(a, R.string.pn23_signed_count, signed));
         }
         String s = updates == 0 ? "" : updates == 1 ? "1 update" : updates + " updates";

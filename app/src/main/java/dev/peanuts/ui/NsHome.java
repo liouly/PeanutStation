@@ -60,7 +60,7 @@ final class NsHome extends ConsolePages.Games {
         this.tasks=tasks;
         this.access=access;
         game=at;
-        dark=Themes.NS_DARK.equals(Themes.current(a));
+        dark=!StationTheme.current(a).light;
         ink=dark ? 0xfffafafa : 0xff292929;
         paper=dark ? 0xff2d2d2d : 0xffebebeb;
         accent=dark ? 0xff40efcf : 0xff008c98;

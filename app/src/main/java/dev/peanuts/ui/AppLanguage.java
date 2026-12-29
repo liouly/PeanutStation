@@ -19,15 +19,25 @@ public final class AppLanguage {
         return c.getSharedPreferences("interface_language", Context.MODE_PRIVATE);
     }
 
+    private static final InterfaceLocales LANGUAGES = new InterfaceLocales(dev.peanuts.app.BuildConfig.STATION_LOCALES);
+
     private static int choice(Context c) {
-        return UiWords.choice(prefs(c).getString("language", UiWords.DEFAULT));
+        return LANGUAGES.choice(prefs(c).getString("language", InterfaceLocales.DEFAULT));
     }
 
     public static boolean chinese(Context c) {
-        return UiWords.chinese(choice(c), c.getResources().getConfiguration().getLocales().get(0));
+        return "zh".equals(locale(c).getLanguage());
     }
 
-    private static volatile UiWords catalog;
+    public static Locale locale(Context c) {
+        return LANGUAGES.resolve(choice(c), c.getResources().getConfiguration().getLocales().get(0));
+    }
+
+    public static boolean localized(Context c) {
+        return !Locale.ENGLISH.equals(locale(c));
+    }
+
+    private static final java.util.concurrent.ConcurrentMap<Locale, UiWords> catalogs = new java.util.concurrent.ConcurrentHashMap<>();
 
     // Resource-only contexts keep the console, device locale and game process independent.
     private static Resources resources(Context app, Locale locale) {
@@ -37,32 +47,40 @@ public final class AppLanguage {
     }
 
     static UiWords words(Context c) {
-        UiWords cached = catalog;
-        if (cached != null) return cached;
-        synchronized (AppLanguage.class) {
-            if (catalog == null) {
-                Context app = c.getApplicationContext();
-                Resources en = resources(app, Locale.ENGLISH);
-                Resources zh = resources(app, Locale.SIMPLIFIED_CHINESE);
-                TypedArray entries = en.obtainTypedArray(R.array.legacy_ui);
-                int[] ids = new int[entries.length()];
-                try {
-                    for (int i = 0; i < ids.length; i++) ids[i] = entries.getResourceId(i, 0);
-                } finally {
-                    entries.recycle();
-                }
-                catalog = new UiWords(en::getString, zh::getString, ids);
+        return catalog(c, locale(c));
+    }
+
+    static UiWords searchWords(Context c) {
+        Locale language = locale(c);
+        return catalog(c, Locale.ENGLISH.equals(language) ? Locale.SIMPLIFIED_CHINESE : language);
+    }
+
+    private static UiWords catalog(Context c, Locale language) {
+        return catalogs.computeIfAbsent(language, selected -> {
+            Context app = c.getApplicationContext();
+            Resources en = resources(app, Locale.ENGLISH);
+            Resources local = resources(app, selected);
+            TypedArray entries = en.obtainTypedArray(R.array.legacy_ui);
+            int[] ids = new int[entries.length()];
+            try {
+                for (int i = 0; i < ids.length; i++) ids[i] = entries.getResourceId(i, 0);
+            } finally {
+                entries.recycle();
             }
-            return catalog;
-        }
+            return new UiWords(en::getString, local::getString, ids, selected);
+        });
     }
 
     public static String get(Context c, int id, Object... args) {
-        return words(c).get(chinese(c), id, args);
+        return words(c).get(true, id, args);
     }
 
     public static String sessionSettings(Context c, String settings) {
-        return settings == null || !chinese(c) ? settings : words(c).sessionSettings(settings);
+        return settings == null || !localized(c) ? settings : words(c).sessionSettings(settings);
+    }
+
+    public static String fileDetail(Context c, String kind, String detail) {
+        return localized(c) ? words(c).fileDetail(kind, detail) : detail;
     }
 
     public static String gameName(String id, String fallback) {
@@ -74,16 +92,16 @@ public final class AppLanguage {
     }
 
     static String label(Context c) {
-        return words(c).names(chinese(c))[choice(c)];
+        return words(c).names(LANGUAGES)[choice(c)];
     }
 
     static void choose(Activity a) {
         int current = choice(a);
         new Sheet(a).setTitle(get(a, R.string.ui_app_language))
-                .setSingleChoiceItems(words(a).names(chinese(a)), current, (d, index) -> {
+                .setSingleChoiceItems(words(a).names(LANGUAGES), current, (d, index) -> {
                     d.dismiss();
                     if (index == current) return;
-                    prefs(a).edit().putString("language", UiWords.code(index)).apply();
+                    prefs(a).edit().putString("language", LANGUAGES.code(index)).apply();
                     a.recreate();
                 }).setNegativeButton("Cancel", null).show();
     }
@@ -94,14 +112,14 @@ public final class AppLanguage {
     }
 
     public static CharSequence text(Context c, CharSequence source) {
-        if (source == null || source.length() == 0 || !chinese(c)) return source;
-        if (source instanceof String) return words(c).zh((String) source);
+        if (source == null || source.length() == 0 || !localized(c)) return source;
+        if (source instanceof String) return words(c).translate((String) source);
         if (source instanceof android.text.Spanned) return PUi.localizeJoined(words(c), (android.text.Spanned) source);
         return source;
     }
 
     static CharSequence[] labels(Context c, CharSequence[] items) {
-        if (items == null || !chinese(c)) return items;
+        if (items == null || !localized(c)) return items;
         CharSequence[] result = new CharSequence[items.length];
         for (int i = 0; i < items.length; ++i) result[i] = text(c, items[i]);
         return result;

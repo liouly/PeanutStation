@@ -269,12 +269,12 @@ public final class ControllersActivity extends Activity implements InputManager.
         List<InputDevice> all = gamepads(a);
         if (all.isEmpty()) return "No controller connected. Buttons, set-up, sticks and rumble for each one";
         order(a, all);
-        boolean zh = AppLanguage.chinese(a);
         String count = AppLanguage.get(a, R.string.settings_pad_count, all.size());
         if (all.size() == 1) return AppLanguage.get(a, R.string.settings_pad_list, count, name(all.get(0)));
         if (all.size() > 3) return count;
-        StringBuilder b = new StringBuilder(count).append(zh ? "：" : ": ");
-        for (int i = 0; i < all.size(); i++) b.append(i == 0 ? "" : zh ? "，" : ", ").append(AppLanguage.get(a, R.string.settings_pad_player, name(all.get(i)), i + 1));
+        StringBuilder b = new StringBuilder(count).append(AppLanguage.get(a, R.string.station_field_separator));
+        String separator = AppLanguage.get(a, R.string.station_list_separator);
+        for (int i = 0; i < all.size(); i++) b.append(i == 0 ? "" : separator).append(AppLanguage.get(a, R.string.settings_pad_player, name(all.get(i)), i + 1));
         return b.toString();
     }
 
@@ -690,7 +690,7 @@ public final class ControllersActivity extends Activity implements InputManager.
         } else if (mode == DONE && !doneCapValues.isEmpty()) {
             InputDevice d = wizardDevice();
             if (d == null || d.getId() != devId) return;
-            String text = AppLanguage.text(this, vibrator(d) != null ? "Rumble yes" : "Rumble no") + (AppLanguage.chinese(this) ? "，" : ", ") + AppLanguage.text(this, caps(d).gyro ? "motion yes" : "motion no");
+            String text = AppLanguage.text(this, vibrator(d) != null ? "Rumble yes" : "Rumble no") + (AppLanguage.get(this, R.string.station_list_separator)) + AppLanguage.text(this, caps(d).gyro ? "motion yes" : "motion no");
             for (TextView tv : doneCapValues) tv.setText(text);
         }
     }
@@ -1252,7 +1252,7 @@ public final class ControllersActivity extends Activity implements InputManager.
             {"Buttons", AppLanguage.get(this, R.string.pad_setup_count, bf, bs)},
             {"Sticks", l == 2 && r == 2 ? "Both found" : l == 0 && r == 0 ? "Both skipped" : l == 2 ? "Left found, right skipped" : r == 2 ? "Right found, left skipped" : "Partly found"},
             {"D-pad", wizard.foundIn(15, 17) == 2 ? "Found" : "Skipped"},
-            {"Rumble and motion", AppLanguage.text(this, vibrator(d) != null ? "Rumble yes" : "Rumble no") + (AppLanguage.chinese(this) ? "，" : ", ") + AppLanguage.text(this, caps(d).gyro ? "motion yes" : "motion no")},
+            {"Rumble and motion", AppLanguage.text(this, vibrator(d) != null ? "Rumble yes" : "Rumble no") + (AppLanguage.get(this, R.string.station_list_separator)) + AppLanguage.text(this, caps(d).gyro ? "motion yes" : "motion no")},
         };
         for (String[] x : rows) {
             LinearLayout r2 = PUi.row(c);

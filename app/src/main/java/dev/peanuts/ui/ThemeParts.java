@@ -165,8 +165,9 @@ public final class ThemeParts {
     private static final Look PS5 = Look.of(Material.FROST, 1f, Focus.GLIDE, Feel.EASED, true);
     private static final Look NS = Look.of(Material.SOLID, .35f, Focus.GLIDE, Feel.EASED, false);
     static Look lookOf(Context c, String k) {
-        if (Themes.isNS(k)) return NS;
-        if (Themes.PS5.equals(k)) return PS5;
+        StationTheme.Layout layout = StationTheme.of(k).layout;
+        if (layout == StationTheme.Layout.NS) return NS;
+        if (layout == StationTheme.Layout.STATION) return PS5;
         boolean glass = Themes.bends(k) && PeanutsPrefs.glassPanels(c);
         if (Themes.CUSTOM.equals(k)) return CustomTheme.look(c, glass);
         if (glass) return GLASS;

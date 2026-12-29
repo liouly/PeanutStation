@@ -70,6 +70,7 @@
         <activity android:name="dev.peanuts.ui.ConsoleGuide" android:exported="false" android:theme="@style/Theme.Peanuts" />
         <activity android:name="dev.peanuts.ui.GameCatalogPage" android:label="Game" android:exported="false" android:theme="@style/Theme.Peanuts" />   <!-- a game of Settings › About › Games (dev.peanuts.ui.GameCatalogPage) -->
         <activity android:name="dev.peanuts.ui.DriverActivity" android:label="GPU driver" android:exported="false" android:theme="@style/Theme.Peanuts" />   <!-- Settings › GPU driver (dev.peanuts.ui.DriverActivity) -->
+        <receiver android:name=".CloudGameExit" android:exported="false" />
         <activity android:name=".CloudLoginActivity" android:label="Cloud saves" android:exported="false" android:theme="@style/Theme.Peanuts" />   <!-- PEANUTS: Nutstore sign-in -->
         <activity android:name=".CloudSavesActivity" android:label="Cloud saves" android:exported="false" android:theme="@style/Theme.Peanuts" />   <!-- PEANUTS: cloud save list and sync -->
         <activity android:name=".CloudConflictActivity" android:label="Save conflict" android:exported="false" android:theme="@style/Theme.Peanuts" />   <!-- PEANUTS: conflict choice, for a result -->

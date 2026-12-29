@@ -1,0 +1,20 @@
+// Only complete interface catalogs opt in. Exclude configuration folders such as values-night.
+def locales = fileTree('src/main/res') { include 'values-*/strings.xml' }.files.collect { file ->
+    def qualifier = file.parentFile.name.substring('values-'.length())
+    if (qualifier ==~ /[a-z]{2,3}(-r[A-Z]{2})?/) return qualifier.replace('-r', '-')
+    if (qualifier ==~ /b\+[a-z]{2,3}(\+[A-Za-z0-9]+)*/) return qualifier.substring(2).replace('+', '-')
+    return null
+}.findAll { it && it != 'en' }.unique().sort()
+android.defaultConfig.buildConfigField 'String', 'STATION_LOCALES', '"' + locales.join(',') + '"'
+
+// Source archives can run the same checks without a Git checkout.
+def base = providers.gradleProperty('stationBase')
+def stationCheck = tasks.register('stationCheck', Exec) {
+    group = 'verification'
+    description = 'Check Station translations and integration points, optionally against -PstationBase.'
+    workingDir file('..')
+    commandLine 'python3', 'scripts/station_check.py'
+    if (base.isPresent()) args '--base', base.get()
+    else args '--no-diff'
+}
+tasks.named('check') { dependsOn stationCheck }

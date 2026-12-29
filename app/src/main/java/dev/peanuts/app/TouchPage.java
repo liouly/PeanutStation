@@ -388,7 +388,7 @@ public final class TouchPage extends Activity {
         String s = AppLanguage.text(this, PressFeel.name(f)).toString();
         if (PressFeel.CUSTOM.equals(f)) {
             String description = PressFeel.describe(steps);
-            if (AppLanguage.chinese(this)) {
+            if (AppLanguage.localized(this)) {
                 java.util.List<String> parts = new java.util.ArrayList<>();
                 for (PressFeel.Step step : steps) {
                     String part = AppLanguage.text(this, PressFeel.KIND_NAMES[step.kind]).toString();

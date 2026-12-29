@@ -1,36 +1,17 @@
 """Supply Android string IDs and the actual translations to plain Java tests."""
 import json
-import re
-import xml.etree.ElementTree as ET
+import sys
 from pathlib import Path
 
-RES = Path(__file__).resolve().parents[1] / 'app/src/main/res'
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'tools'))
+from station_catalog import RES, catalog, checked_catalogs
 
-
-def catalog(folder):
-    result = {}
-    for element in ET.parse(RES / folder / 'strings.xml').findall('string'):
-        key = element.attrib['name']
-        if key in result or not element.text:
-            raise AssertionError(f'{folder}: duplicate or empty string {key}')
-        result[key] = element.text.strip('"').replace("\\'", "'").replace(r'\n', '\n')
-    if folder == 'values':
-        ingame = ET.parse(RES / folder / 'peanuts_ingame.xml')
-        result['cheats_on'] = ingame.find("string[@name='cheats_on']").text
-    return result
+__all__ = ['RES', 'catalog', 'resource_source']
 
 
 def resource_source(directory):
-    en, zh = catalog('values'), catalog('values-zh-rCN')
-    if en.keys() != zh.keys():
-        raise AssertionError(f'Missing translation: {en.keys() ^ zh.keys()}')
-    for key in en:
-        params = r'%(\d+)\$\d*(?:\.\d+)?([dsf])'
-        if sorted(re.findall(params, en[key])) != sorted(re.findall(params, zh[key])):
-            raise AssertionError(f'Format arguments differ for {key}')
-    legacy = [e.text.removeprefix('@string/') for e in ET.parse(RES / 'values/legacy_ui.xml').findall('array/item')]
-    if len({en[k] for k in legacy}) != len(legacy):
-        raise AssertionError('Legacy titles must be unique')
+    catalogs, legacy = checked_catalogs()
+    en, zh = catalogs['values'], catalogs['values-zh-rCN']
     target = Path(directory) / 'R.java'
     lines = ['package dev.peanuts.app;', 'public final class R {', 'public static final class string {']
     lines.extend(f'public static final int {k} = {i};' for i, k in enumerate(en))

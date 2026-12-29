@@ -1446,6 +1446,7 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
     void backToFrontend() { if (getIntent().getBooleanExtra("frontend", false)) moveTaskToBack(true); }
 
     void returnAfterMenuStop() {
+        if (testSave == null) CloudGameExit.notifyStop(this);
         if (getIntent().getBooleanExtra("frontend", false)) {
             backToFrontend();
             return;
@@ -1454,6 +1455,7 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
         // Avoid MAIN/LAUNCHER here: GameReturn would reopen the still-running game.
         try {
             startActivity(new android.content.Intent(this, MainActivity.class)
+                    .putExtra("from_game", true)
                     .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK));
         } catch (android.content.ActivityNotFoundException | SecurityException unavailable) {
             android.util.Log.w("PeanutStation", "Could not return to the library", unavailable);

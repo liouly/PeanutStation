@@ -3379,7 +3379,7 @@ public final class Library {
             g.version = r.title == null ? "" : r.title.versionText();
             g.publisher = r.title == null || r.title.base == null ? "" : r.title.base.publisher;
             g.cover = k.frame;
-            g.state = AppLanguage.chinese(a) ? AppLanguage.words(a).gameState(k.state.toString()) : k.state.toString();
+            g.state = AppLanguage.localized(a) ? AppLanguage.words(a).gameState(k.state.toString()) : k.state.toString();
             String action = k.primaryLabel();
             g.action = AppLanguage.text(a, action == null || "Details".equals(action) ? "Manage" : action).toString();
             g.separateManage = k.tap != k.hold && (k.building || k.plays || k.askFound || k.kitFix);
@@ -3399,10 +3399,8 @@ public final class Library {
         Runnable views = () -> chooseView(a, () -> { shown = null; render(); });
         Runnable tasks = building > 0 ? () -> BuildsPage.open(a, chosenId) : null;
         Runnable access = accessNeeded ? () -> LibrarySettings.openAccessSettings(a) : null;
-        console = Themes.ns(a)
-                ? new NsHome(a,items,selected,pageState,settings,this::findDialog,this::sortDialog,views,tasks,access)
-                : new ConsoleHome(a,items,selected,items.get(selected).id.equals(detailId),
-                        settings,this::findDialog,this::sortDialog,views,tasks,access,!find.isEmpty());
+        console = StationTheme.current(a).home(a, items, selected, pageState, detailId, settings,
+                this::findDialog, this::sortDialog, views, tasks, access, !find.isEmpty());
         pages = new ConsolePages(a,pageState,console,settings);
         frame().addView(pages,new FrameLayout.LayoutParams(-1,-1));
         if (entrancePending) {

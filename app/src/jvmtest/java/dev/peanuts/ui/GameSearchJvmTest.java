@@ -98,6 +98,33 @@ public final class GameSearchJvmTest {
         eq("[Pokémon Legends: Arceus (SHORT PLA)]", find(SMALL, "pla"));   // no close match beside a game found
         eq("[The Legend of Zelda: Breath of the Wild, The Legend of Zelda: Tears of the Kingdom]", find(SMALL, "legend zelda"));
 
+        // Names arrive after a query and must not replace the original English search index.
+        GameSearch.Game wild = SMALL.get(6);
+        eq(wild.name, wild.displayName(true));
+        eq("[]", find(SMALL, "旷野"));
+        wild.chineseName("萨尔达传说 旷野之息");
+        eq("萨尔达传说 旷野之息", wild.displayName(true));
+        eq(wild.name, wild.displayName(false));
+        for (String q : Arrays.asList("旷野", "旷野之息", "萨尔达", "旷野 萨尔达", "传说旷野", "Zelda 旷野", "breath")) {
+            GameSearch.Found f = GameSearch.find(SMALL, q);
+            eq(1, f.hits.size());
+            eq(wild.titleId, f.hits.get(0).game.titleId);
+        }
+        eq(wild.name + " (SHORT BotW)", first(SMALL, "BOTW"));
+        eq(wild.name + " (UPDATE v786432)", first(SMALL, "旷野之息 [01007EF00011E800][v786432].nsp"));
+        eq("[]", find(SMALL, "不存在 8"));
+        SMALL.get(2).chineseName("玛利欧赛车8 豪华版");
+        eq("Mario Kart 8 Deluxe", first(SMALL, "赛车8"));
+        wild.chineseName("English only");
+        eq(wild.name, wild.displayName(true));
+        eq("[]", find(SMALL, "旷野"));
+        wild.chineseName(null);
+        eq(wild.name, wild.displayName(true));
+        eq(false, GameSearch.isChineseTitle("進め！キノピオ隊長"));
+        eq(false, GameSearch.isChineseTitle("Donkey Kong Tropical Freeze (英日版)"));
+        eq(true, GameSearch.isChineseTitle("Fire Emblem 风花雪月"));
+        eq("路易吉洋楼3", GameSearch.fold("路易吉洋楼３"));
+
         // the app's own catalog, as the test hands it over
         if (args.length > 0) {
             List<GameSearch.Game> all = new ArrayList<>();

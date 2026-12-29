@@ -662,7 +662,7 @@ final class TouchControls extends View implements dev.peanuts.companion.ArrangeS
 
     /** "12 times a second", "once in 2 seconds" */
     private String rate(int times, int seconds) {
-        if (AppLanguage.chinese(getContext())) return AppLanguage.get(getContext(), R.string.pn23_turbo_rate, times, seconds);
+        if (AppLanguage.localized(getContext())) return AppLanguage.get(getContext(), R.string.pn23_turbo_rate, times, seconds);
         return (times == 1 ? "once" : times + " times") + (seconds == 1 ? " a second" : " in " + seconds + " seconds");
     }
 
@@ -688,7 +688,7 @@ final class TouchControls extends View implements dev.peanuts.companion.ArrangeS
         row.addView(n, new LinearLayout.LayoutParams(field, wrap));
         row.addView(words("times in", sec), new LinearLayout.LayoutParams(wrap, wrap));
         row.addView(sec, new LinearLayout.LayoutParams(field, wrap));
-        row.addView(words(wide || AppLanguage.chinese(getContext()) ? "second(s)" : "s", null), new LinearLayout.LayoutParams(0, wrap, 1));
+        row.addView(words(wide || AppLanguage.localized(getContext()) ? "second(s)" : "s", null), new LinearLayout.LayoutParams(0, wrap, 1));
         row.addView(ok, new LinearLayout.LayoutParams(wrap, Math.round(48 * dp)));
         LinearLayout box = new LinearLayout(getContext());
         box.setOrientation(LinearLayout.VERTICAL);

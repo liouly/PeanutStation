@@ -22,7 +22,7 @@ class Jvm(unittest.TestCase):
         else:
             from ui_resources import resource_source
         with tempfile.TemporaryDirectory(prefix='settingssearch_') as t:
-            subprocess.run(['javac', '-encoding', 'UTF-8', '-Xlint:all', '-Werror', '-d', t] + [str(UI / f) for f in ('SettingsSections.java', 'DeviceScreens.java', 'SettingsHelp.java', 'GameHelp.java', 'SettingsSearch.java', 'UiWords.java', 'SettingsText.java')]
+            subprocess.run(['javac', '-encoding', 'UTF-8', '-Xlint:all', '-Werror', '-d', t] + [str(UI / f) for f in ('SettingsSections.java', 'DeviceScreens.java', 'SettingsHelp.java', 'GameHelp.java', 'SettingsSearch.java', 'UiWords.java', 'InterfaceLocales.java', 'SettingsText.java')]
                            + [str(APP / 'jvmtest/java/dev/peanuts/ui/SettingsSearchJvmTest.java'), str(resource_source(t))], check=True)
             r = subprocess.run(['java', '-cp', t, 'dev.peanuts.ui.SettingsSearchJvmTest'], capture_output=True, text=True)
             self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
@@ -32,7 +32,7 @@ class Jvm(unittest.TestCase):
 class StationSettings(unittest.TestCase):
     def test_launcher_and_pip_are_searchable_without_home_role(self):
         page = (UI / 'SettingsPage.java').read_text()
-        self.assertIn('texts.add(AppLanguage.words(a).search(', page)
+        self.assertIn('texts.add(AppLanguage.searchWords(a).search(', page)
         rows = (UI / 'LibrarySettings.java').read_text()
         self.assertIn('card.addView(launcherRow.view)', rows)
         self.assertIn('card.addView(pipRow.view)', rows)

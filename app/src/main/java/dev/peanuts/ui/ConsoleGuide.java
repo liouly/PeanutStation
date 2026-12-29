@@ -23,8 +23,7 @@ public final class ConsoleGuide extends Activity {
     private static final String CONTINUE = "continue";
     // Some role pickers launch the singleTask HOME directly, clearing the guide above it.
     private static Intent pendingHome;
-    private static final String[] THEMES = {Themes.NS, Themes.NS_DARK, Themes.PS5};
-    private static final int[] LABELS = {R.string.guide_white, R.string.guide_black, 0};
+    private static final String[] THEMES = StationTheme.guideKeys();
     private boolean first, intro, waiting, wide, held, pip, allowed;
     private int selected, ink, muted, accent, paper;
     private FrameLayout frame;
@@ -61,6 +60,7 @@ public final class ConsoleGuide extends Activity {
         waiting = saved == null ? continuation : saved.getBoolean("waiting");
         for (int i=0; i<THEMES.length; i++) if (THEMES[i].equals(Themes.current(this))) selected=i;
         selected = saved == null ? getIntent().getIntExtra(CONTINUE,selected) : saved.getInt("selected",selected);
+        if (selected < 0 || selected >= THEMES.length) selected = 0;
         Motion.refresh(this);
         Haptics.refresh(this);
         wide = getResources().getConfiguration().screenWidthDp >= 640
@@ -118,11 +118,12 @@ public final class ConsoleGuide extends Activity {
 
     private String str(int id) { return AppLanguage.get(this,id); }
     private int dp(float n) { return PUi.dp(this,n); }
-    private boolean ps() { return selected==2; }
+    private StationTheme previewTheme() { return StationTheme.of(THEMES[selected]); }
+    private boolean ps() { return previewTheme().layout == StationTheme.Layout.STATION; }
 
     private void cue(boolean ok) {
         Haptics.buzz(frame,ok ? Haptics.Word.DONE : Haptics.Word.TICK);
-        if (ps()) {
+        if (previewTheme().audio == StationTheme.Audio.STATION) {
             SharedPreferences prefs = getSharedPreferences("console_audio",MODE_PRIVATE);
             AudioTrack track = ok ? confirm : move;
             if (track != null && prefs.getBoolean(ConsoleAudio.EFFECTS,true)) Sounds.playTrack(track);
@@ -188,10 +189,11 @@ public final class ConsoleGuide extends Activity {
         if (tide!=null) tide.resumed(false);
         tide=null;
         frame.removeAllViews();
-        ink = selected==0 ? 0xff232627 : Color.WHITE;
-        muted = selected==0 ? 0xff505859 : 0xffcdd6dd;
-        accent = ps() ? 0xffc7e9ff : selected==0 ? 0xff007f80 : 0xff40efcf;
-        paper = ps() ? 0xff061224 : selected==0 ? 0xfff0f2f2 : 0xff292b2c;
+        StationTheme preview = previewTheme();
+        ink = preview.guideInk();
+        muted = preview.guideMuted();
+        accent = preview.guideAccent();
+        paper = preview.guidePaper();
         frame.setBackgroundColor(paper);
         if (ps()) {
             tide=new TideView(this);
@@ -242,7 +244,8 @@ public final class ConsoleGuide extends Activity {
             item.setPadding(dp(6),dp(6),dp(6),dp(8));
             item.setFocusable(true);
             item.setSoundEffectsEnabled(false);
-            String text=LABELS[i]==0 ? "PS5" : str(LABELS[i]);
+            StationTheme theme = StationTheme.of(THEMES[i]);
+            String text = theme.guideLabel == 0 ? theme.title : str(theme.guideLabel);
             item.setContentDescription(text);
             item.addView(new GuideDemo(this,THEMES[i],false,null),-1,-2);
             PUi.add(item,label(text,15,ink,600),6);
@@ -270,13 +273,13 @@ public final class ConsoleGuide extends Activity {
     }
 
     private void highlight(View v,boolean on) {
-        v.setBackground(PUi.round(paper==0xfff0f2f2 ? Color.WHITE : 0x24ffffff,
+        v.setBackground(PUi.round(previewTheme().guideCard(),
                 dp(8),on ? accent : 0x44909090,dp(on ? 3 : 1)));
         if (Motion.on()) v.animate().scaleX(on ? 1.025f : 1).scaleY(on ? 1.025f : 1).setDuration(130).start();
     }
 
     private TextView button(String text,boolean main,Runnable action) {
-        TextView b=label(text,15,main ? (selected==0 ? Color.WHITE : 0xff10262b) : ink,600);
+        TextView b=label(text,15,main ? previewTheme().guideButtonInk() : ink,600);
         b.setFocusable(true);
         b.setSoundEffectsEnabled(false);
         b.setMinimumHeight(dp(46));

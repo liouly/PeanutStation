@@ -1,0 +1,43 @@
+{
+  "Interface language": {
+    "app/build.gradle": ["apply from: 'station.gradle'"],
+    "app/station.gradle": ["STATION_LOCALES"],
+    "ui/AppLanguage.java": ["BuildConfig.STATION_LOCALES", "R.array.legacy_ui", "PUi.localizeJoined("],
+    "ui/PUi.java": ["AppLanguage.Label"],
+    "ui/LibrarySettings.java": ["AppLanguage.choose(", "TitleMetadata.setting("]
+  },
+  "Console themes": {
+    "ui/StationTheme.java": ["Themes.NS,", "Themes.NS_DARK,", "Themes.PS5,", "new NsHome(", "new ConsoleHome("],
+    "ui/Themes.java": ["StationTheme.addToPicker("],
+    "ui/Library.java": ["StationTheme.current(a).home("],
+    "ui/ConsoleGuide.java": ["StationTheme.guideKeys()"]
+  },
+  "Game menu and sound": {
+    "app/GameActivity.java": ["MenuFeel.prepare(this)"],
+    "ui/MenuFeel.java": ["Look.menu = theme.menu", "Sounds.prepareMenu(c, theme.audio)"],
+    "ui/Sounds.java": ["ns.playMenu(", "StationTheme.Audio.STATION"],
+    "app/MainActivity.java": ["Themes.homeMusic(this)"],
+    "app/InGamePanel.java": ["returnAfterMenuStop()", "PanelPolish.apply("]
+  },
+  "Launcher and PiP": {
+    "ui/LibrarySettings.java": ["card.addView(launcherRow.view)", "card.addView(pipRow.view)", "LauncherMode.pipSettings("],
+    "app/GameActivity.java": ["LauncherMode.active(this)", "enterPictureInPictureMode(", "returnAfterMenuStop()"],
+    "app/src/main/AndroidManifest.xml": ["android:supportsPictureInPicture=\"true\"", "android:taskAffinity=\"${applicationId}.game\""]
+  },
+  "Cloud saves": {
+    "app/MainActivity.java": ["CloudSavesActivity.open(", "CloudSavesActivity.openForGame(", "CloudTasks.opened("],
+    "app/GameActivity.java": ["CloudGameExit.notifyStop("],
+    "app/CloudTasks.java": ["CloudConfig.enabled(", "CloudDecision.automatic("],
+    "app/CloudSavesActivity.java": ["CloudSync.inspect(", "CloudSync.apply(", "CloudTasks.submit("]
+  },
+  "External display": {"ui/LibrarySettings.java": ["ExternalHome.update("]},
+  "Output resolution": {"app/GameSettings.java": ["picture.add(outputRow(", "OutputSize.selected("]},
+  "Signed kits": {
+    "ui/LibrarySettings.java": ["card.addView(KitsUi.row(a))"],
+    "ui/KitsPage.java": ["PnkFeedClient.syncFeedManual("],
+    "build/PnkFeedClient.java": ["peanuts-kits/releases/latest/download/", "PnkTrust.ensure(", "PnkFeed.verifyAndFilterFeed("]
+  },
+  "Release identity": {
+    "app/build.gradle": ["nxAppId == 'peanutstation' ? 'nxnative.android'", "signingConfigs.live", "NX_SIGN_STORE"]
+  }
+}

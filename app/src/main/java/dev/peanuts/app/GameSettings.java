@@ -1,5 +1,7 @@
 package dev.peanuts.app;
 
+import dev.peanuts.ui.AppLanguage;
+
 import android.app.AlertDialog;
 import android.text.InputType;
 import android.view.Gravity;
@@ -308,7 +310,7 @@ final class GameSettings {
         // was "if (Prefs.cheatsGame(id)) CheatsUi.rows(a, g, options::add, again);": every game's cheats are on Mods & Cheats (the row below, dev.peanuts.mods.CheatsPage)
         if (LinkPlay.has(id))
             options.add(new Ui.Setting(a, "🔗", "Link Play", v -> LinkPlay.dialog(a, g, again)).value(LinkPlay.label(a, id)).chevron(a));
-        options.add(new Ui.Setting(a, "🌐", "Game language", v -> language(a, g, again)).value(GameLanguage.label(Prefs.gameLang(a, id), phoneTag())).chevron(a));   // not a tester's knob: with the game's options, never folded
+        options.add(new Ui.Setting(a, "🌐", "Game language", v -> language(a, g, again)).value(languageLabel(a, Prefs.gameLang(a, id))).chevron(a));
         if (dev.peanuts.amiibo.AmiiboSwitch.offered(a, id)) options.add(new Ui.Setting(a, "🏷️", "amiibo", null).toggle(a, dev.peanuts.amiibo.AmiiboSwitch.on(a, id), (b, on) -> dev.peanuts.amiibo.AmiiboSwitch.game(a, id, on)).says(dev.peanuts.amiibo.AmiiboSwitch.ON, dev.peanuts.amiibo.AmiiboSwitch.OFF));   // amiibo for this game (#582), with its options above Mods & Cheats: off unless turned on here or for every game in Settings › Users
 
         // ---- Controls ----
@@ -680,11 +682,18 @@ final class GameSettings {
 
     static String phoneTag() { return java.util.Locale.getDefault().toLanguageTag(); }
 
+    static String languageLabel(android.content.Context c, String choice) {
+        if (choice != null) return AppLanguage.text(c, GameLanguage.name(choice)).toString();
+        String code = GameLanguage.code(phoneTag());
+        String name = code == null ? "not a console language, so English (US)" : GameLanguage.name(code);
+        return AppLanguage.get(c, R.string.station_phone_lang, AppLanguage.text(c, name));
+    }
+
     // per-game language defaults to global console language
     /** Game language (DM_LANG, GameLanguage): the global console language first (the default), then the console's languages; a game without the one picked uses one it has */
     static void language(android.app.Activity a, Game g, Runnable done) {   // the in-game panel's shortcut too
         String[] labels = new String[GameLanguage.CODES.length + 1];
-        labels[0] = "Default (" + GameLanguage.label(Prefs.consoleLang(a), phoneTag()) + ")";
+        labels[0] = AppLanguage.get(a, R.string.station_default_choice, languageLabel(a, Prefs.consoleLang(a)));
         System.arraycopy(GameLanguage.NAMES, 0, labels, 1, GameLanguage.NAMES.length);
         String m = Prefs.ownGameLang(a, g.titleId);
         int checked = m == null ? 0 : 1 + Math.max(0, Arrays.asList(GameLanguage.CODES).indexOf(m));
@@ -783,12 +792,12 @@ final class GameSettings {
     }
 
     private static Ui.Setting outputRow(MainActivity a, Game g, Runnable done) {
-        boolean zh = dev.peanuts.ui.AppLanguage.chinese(a);
         String title = "Output resolution";
         String current = Prefs.aspect(a, g.titleId);
         OutputSize size = OutputSize.parse(current);
-        String[] names = zh ? new String[] {"沿用显示设置", "自动匹配窗口", "自定义宽高"}
-                : new String[] {"Use display settings", "Match window", "Custom dimensions"};
+        String[] names = {dev.peanuts.ui.AppLanguage.get(a, R.string.station_output_default),
+                dev.peanuts.ui.AppLanguage.get(a, R.string.station_output_window),
+                dev.peanuts.ui.AppLanguage.get(a, R.string.station_output_custom)};
         int checked = size != null ? 2 : OutputSize.AUTO.equals(current) ? 1 : 0;
         return new Ui.Setting(a, "", title, v -> new dev.peanuts.ui.Sheet(a).setTitle(title)
                 .setSingleChoiceItems(names, checked, (dialog, which) -> {
@@ -799,8 +808,7 @@ final class GameSettings {
                     done.run();
                 }).setNegativeButton("Cancel", null).show())
                 .value(size == null ? names[checked] : size.label()).chevron(a)
-                .note(zh ? "实验功能，下次启动生效。调整相机和输出，内部渲染倍率独立。菜单和 HUD 可能变形。"
-                        : "Experimental. Camera and output change on restart. Render scale is separate. Menus and HUD may distort.");
+                .note(dev.peanuts.ui.AppLanguage.get(a, R.string.station_output_note));
     }
 
     private static void selectOutput(MainActivity a, Game g, String value) {
@@ -810,16 +818,14 @@ final class GameSettings {
     }
 
     private static void editSize(MainActivity a, Game g, OutputSize old, Runnable done) {
-        boolean zh = dev.peanuts.ui.AppLanguage.chinese(a);
         dev.peanuts.ui.Sheet.Body body = new dev.peanuts.ui.Sheet.Body(a);
         android.graphics.Rect b = a.getWindowManager().getCurrentWindowMetrics().getBounds();
-        EditText width = dimension(a, body, zh ? "宽度 (px)" : "Width (px)", old == null ? Math.max(b.width(), b.height()) : old.width);
-        EditText height = dimension(a, body, zh ? "高度 (px)" : "Height (px)", old == null ? Math.min(b.width(), b.height()) : old.height);
-        String limits = zh ? "每边 240 至 8192 像素，最多 8294400 像素。宽高比须至少为 0.8 且小于 4。"
-                : "240 to 8192 px per side, up to 8,294,400 pixels. Width / height must be at least 0.8 and below 4.";
+        EditText width = dimension(a, body, dev.peanuts.ui.AppLanguage.get(a, R.string.station_output_width), old == null ? Math.max(b.width(), b.height()) : old.width);
+        EditText height = dimension(a, body, dev.peanuts.ui.AppLanguage.get(a, R.string.station_output_height), old == null ? Math.min(b.width(), b.height()) : old.height);
+        String limits = dev.peanuts.ui.AppLanguage.get(a, R.string.station_output_limits);
         body.note(limits);
-        AlertDialog dialog = new dev.peanuts.ui.Sheet(a).setTitle(zh ? "自定义输出分辨率" : "Custom output resolution")
-                .setView(body).setNegativeButton("Cancel", null).setPositiveButton(zh ? "应用" : "Apply", null).show();
+        AlertDialog dialog = new dev.peanuts.ui.Sheet(a).setTitle(dev.peanuts.ui.AppLanguage.get(a, R.string.station_custom_output_resolution))
+                .setView(body).setNegativeButton("Cancel", null).setPositiveButton(dev.peanuts.ui.AppLanguage.get(a, R.string.ui_apply), null).show();
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
             String value = "output:" + width.getText() + "x" + height.getText();
             if (OutputSize.parse(value) == null) { height.setError(limits); return; }

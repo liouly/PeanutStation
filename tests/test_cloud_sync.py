@@ -20,6 +20,29 @@ def src(p):
 
 
 class Sources(unittest.TestCase):
+    def test_sync_triggers(self):
+        tasks = src(JAVA / 'CloudTasks.java')
+        self.assertIn('CloudTasks.opened(', src(JAVA / 'MainActivity.java'))
+        self.assertIn('if (opened) return;', tasks)
+        self.assertIn('CloudGameExit.notifyStop(this)', src(JAVA / 'GameActivity.java'))
+        self.assertIn('android:name=".CloudGameExit" android:exported="false"', src(APP / 'main/AndroidManifest.xml'))
+        self.assertIn('ExitWatch.alive(app, pid)', tasks)
+        self.assertIn('CloudDecision.automatic(s.action, title != null)', tasks)
+        self.assertIn('!title.equalsIgnoreCase(g.titleId)', tasks)
+
+    def test_switch_and_rows(self):
+        tasks = src(JAVA / 'CloudTasks.java')
+        page = src(JAVA / 'CloudSavesActivity.java')
+        self.assertIn('getBoolean("cloud_enabled", true)', src(JAVA / 'CloudConfig.java'))
+        self.assertIn('if (!CloudConfig.enabled(app)) return;', tasks)
+        self.assertIn('dav.guard(active)', tasks)
+        self.assertIn('CloudTasks.submit(', page)
+        self.assertIn('CloudDecision.automatic(s.action, false)', page)
+        self.assertIn('R.string.cloud_state_push', page)
+        self.assertIn('R.string.cloud_sync', page)
+        self.assertNotIn('box.setChecked(true)', page)
+        self.assertNotIn('kindOverride', page)
+
     def test_remote_layout(self):
         cfg = src(JAVA / 'CloudConfig.java')
         self.assertIn('static final String ROOT = "/saves/switch/nxnative.android.peanutstation";', cfg)

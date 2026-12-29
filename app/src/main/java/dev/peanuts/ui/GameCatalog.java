@@ -1,6 +1,7 @@
 package dev.peanuts.ui;
 
 import android.content.Context;
+import dev.peanuts.app.R;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -28,6 +29,10 @@ final class GameCatalog {
         final List<Long> numbers = new ArrayList<>();      // the same builds' version numbers (0: the base game alone)
         final List<String> contributors = new ArrayList<>(), aka = new ArrayList<>();
         GameSearch.Game search;
+
+        String displayName(Context c) {
+            return search.displayName(AppLanguage.chinese(c));
+        }
 
         /** The title ID of the game's update: the game's with 800 at the end */
         String updateId() { return titleId.length() == 16 ? titleId.substring(0, 13) + "800" : titleId; }
@@ -61,7 +66,12 @@ final class GameCatalog {
 
     /** Every game, in the catalog's order (by name); empty when the build has no catalog */
     static synchronized List<Entry> all(Context c) {
-        if (all != null) return all;
+        if (all == null) all = read(c);
+        TitleMetadata.includeCatalog(c, all);
+        return all;
+    }
+
+    private static List<Entry> read(Context c) {
         List<Entry> out = new ArrayList<>();
         int id = c.getResources().getIdentifier("peanuts_games", "raw", c.getPackageName());
         if (id != 0) try (InputStream in = c.getResources().openRawResource(id)) {
@@ -96,8 +106,7 @@ final class GameCatalog {
         } catch (Exception e) {
             android.util.Log.w("peanuts", "games: the game catalog is not readable: " + e);
         }
-        all = Collections.unmodifiableList(out);
-        return all;
+        return Collections.unmodifiableList(out);
     }
 
     private static void strings(JSONArray a, List<String> into) {
@@ -180,12 +189,12 @@ final class GameCatalog {
     }
 
     /** The memory a game asks for (its readiness row of fact ram_gib: "level|ram_gib|min|what"), in words; null without one */
-    static String memory(String reqs) {
+    static String memory(Context context, String reqs) {
         for (String row : reqs.split(";")) {
             String[] c = row.split("\\|");
             if (c.length < 3 || !c[1].trim().equals("ram_gib")) continue;
             String gb = c[2].trim();
-            return c[0].trim().equals("required") ? "Needs " + gb + " GB of memory" : "Runs best with " + gb + " GB of memory or more";
+            return AppLanguage.get(context, c[0].trim().equals("required") ? R.string.station_catalog_ram : R.string.station_catalog_ram_best, gb);
         }
         return null;
     }

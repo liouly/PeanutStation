@@ -43,7 +43,7 @@ The project lives at `github.com/igawa6/peanuts-native`. Pull requests go to `de
 | One game, or a change to its profile | its note `games/<title ID>/README.md`, then [games/README.md](games/README.md) |
 | A new game | [NEW-GAME.md](peanuts-docs/development/NEW-GAME.md), and [08-new-game-pr.md](peanuts-docs/agents/08-new-game-pr.md) before the pull request |
 | The app, packing, GPU drivers | [app/README.md](app/README.md) |
-| Checking a change | [06-dev-loop.md](peanuts-docs/agents/06-dev-loop.md#checking-a-change-for-android) |
+| Checking a change | [06-dev-loop.md](peanuts-docs/agents/06-dev-loop.md#checking-a-change-for-android), [Station sync](peanuts-docs/development/station-sync.md) |
 | Reviewing a pull request | [07-pr-review.md](peanuts-docs/agents/07-pr-review.md) |
 
 ## Rules
@@ -86,7 +86,7 @@ The project lives at `github.com/igawa6/peanuts-native`. Pull requests go to `de
   ([STYLE.md](peanuts-docs/STYLE.md)).
 - **Scripts a person runs** live in `scripts/` and exit non-zero on an error; tools that a build or a script calls
   live in `packer`, dev and diagnostic tools in `tools/`.
-- **English everywhere**: docs, comments, log lines, script output, the app's text. A log line for something
+- **English except localized resources**: docs, comments, logs, script output, default app text. A log line for something
   unimplemented or wrong starts with `[RED] `. Text that must match a game's own non-ASCII data is written as escapes.
 - **No private data** in a committed file: no local paths, device serials, LAN or adb addresses, personal e-mail
   addresses. Use placeholders such as `<work dir>` and `<device ip>`.

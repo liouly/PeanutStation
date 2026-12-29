@@ -23,7 +23,7 @@ import java.util.regex.Pattern;
  *
  * The decision uses the content hash of the save's canonical manifest (relative path, SHA-256, size), never a zip's
  * bytes or a backup's name, so local and remote hashes are comparable. The last synced hash and the remote time are
- * kept per title in files/cloud/base/&lt;title ID&gt;.hash. A real conflict is returned for the player to resolve.
+ * kept per account and title. A real conflict is returned for the player to resolve.
  */
 final class CloudSync {
     private CloudSync() {}
@@ -32,7 +32,7 @@ final class CloudSync {
     private static final Pattern TITLE = Pattern.compile("[0-9A-Fa-f]{16}");
     private static final String BASE = "cloud/base", TMP = "cloud/tmp";
 
-    static final class State {
+    static final class State implements AutoCloseable {
         final String titleId;
         final String name;
         String localHash, baseHash, remoteHash;
@@ -42,16 +42,22 @@ final class CloudSync {
         boolean hasLocal, hasRemote, checkPending;
         CloudDecision.Action action = CloudDecision.Action.KEEP;
         String error, doneStatus, remoteDir;
-        CloudDecision.StateKind kindOverride;
+        CloudWebDav.Info remote;
         final CloudText.Source text;
         File cachedRemote;   // downloaded during inspect, reused by pull
 
         State(String titleId, String name, CloudText.Source text) { this.titleId = titleId; this.name = name; this.text = text; }
 
         CloudDecision.StateKind kind() {
-            if (kindOverride != null) return CloudDecision.StateKind.SYNCED;
             return CloudDecision.state(error != null, checkPending,
                     localHash != null, remoteHash != null, baseHash != null, action);
+        }
+
+        @Override public void close() {
+            if (cachedRemote != null) {
+                cachedRemote.delete();
+                cachedRemote = null;
+            }
         }
 
         /** The state's label, plus the direction or error detail when there is one */
@@ -90,18 +96,13 @@ final class CloudSync {
     }
 
 
-    /** Checks one game without changing anything: local snapshot hash, base, remote hash, and the decision */
+    /** Checks one game without replacing either save. Matching copies establish a common base. */
     static State inspect(Context c, CloudWebDav dav, String titleId, String name, File save) {
-        return inspect(c, dav, titleId, name, save, true);
-    }
-
-    /**
-     * fetchRemote=false is a read-only overview (HEAD only, no download, no decision): entering the cloud page
-     * never transfers or changes a save. fetchRemote=true is used when the player taps Sync, to decide three-way.
-     */
-    static State inspect(Context c, CloudWebDav dav, String titleId, String name, File save, boolean fetchRemote) {
         State s = new State(titleId, name, CloudTextAndroid.of(c));
         try {
+            dav.checkActive();
+            if (SaveStore.inUse(save) || SaveStore.pending(save))
+                throw new IOException(s.text.get("cloud_busy"));
             String dir = titleDir(titleId, name);
             CloudWebDav.Info info = dav.head(dir + "/" + FILE);
             if (info == null) {
@@ -112,11 +113,12 @@ final class CloudSync {
                     if (info != null) dir = legacy;
                 }
             }
+            s.remote = info;
             s.remoteDir = info != null ? dir : null;
             String path = info != null ? dir + "/" + FILE : null;
-            s.baseHash = readBase(c, titleId);
-            long baseModified = readBaseModified(c, titleId);
-            if (save != null && save.isDirectory()) {
+            String[] base = base(c, dav, titleId);
+            s.baseHash = base == null ? null : base[0];
+            if (save.isDirectory() || SaveStore.device(save).isDirectory()) {
                 Map<String, File> parts = SaveStore.parts(save);
                 SaveStore.Manifest local = SaveStore.scanParts(parts);
                 s.hasLocal = local.files > 0;
@@ -130,24 +132,28 @@ final class CloudSync {
                 s.remoteSaved = info.modified;
                 s.remoteBytes = info.length;
                 // Nothing changed on either side since the last sync: no need to download the remote zip
-                if (s.hasLocal && s.hasRemote && s.localHash.equals(s.baseHash) && baseModified == info.modified) {
+                if (s.hasLocal && s.hasRemote && s.localHash.equals(s.baseHash) && info.etag != null
+                        && base.length == 3 && info.etag.equals(base[2])) {
                     s.remoteHash = s.baseHash;
                     s.action = CloudDecision.Action.KEEP;
                     return s;
                 }
-                if (!fetchRemote) {
-                    if (s.hasLocal && s.hasRemote) s.checkPending = true;
-                    return s;
-                }
                 if (s.hasRemote) {
                     File tmp = new File(tmpDir(c), "remote-" + titleId + "-" + tag() + ".dmsync");
-                    dav.get(path, new FileOutputStream(tmp), null);
                     s.cachedRemote = tmp;
+                    try (OutputStream out = new FileOutputStream(tmp)) { dav.get(path, out, null); }
+                    if (tmp.length() != info.length) throw new IOException(s.text.get("cloud_err_truncated"));
                     s.remoteHash = hashOfZip(c, tmp);
                     s.remoteBytes = tmp.length();
                 }
             }
             s.action = CloudDecision.decide(s.localHash, s.baseHash, s.remoteHash);
+            if (s.action == CloudDecision.Action.KEEP && s.hasLocal && s.hasRemote) {
+                dav.checkActive();
+                if (base == null || !s.localHash.equals(s.baseHash) || !base[1].equals(Long.toString(s.remoteSaved))
+                        || (info.etag != null && (base.length < 3 || !info.etag.equals(base[2]))))
+                    writeBase(c, dav, titleId, s.localHash, info);
+            }
         } catch (IOException | RuntimeException e) {
             s.error = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
         }
@@ -157,6 +163,8 @@ final class CloudSync {
     /** Applies a decision; for CONFLICT the caller passes useLocal (true: upload local, false: restore cloud) */
     static void apply(Context c, CloudWebDav dav, String titleId, File save, File backups, State s, boolean useLocal,
                       CloudWebDav.Progress progress) throws IOException {
+        dav.checkActive();
+        if (s.error != null) throw new IOException(s.error);
         if (s.action == CloudDecision.Action.KEEP) return;
         boolean upload = s.action == CloudDecision.Action.PUSH || (s.action == CloudDecision.Action.CONFLICT && useLocal);
         if (upload) push(c, dav, s, save, backups, progress);
@@ -167,22 +175,35 @@ final class CloudSync {
         return s.remoteDir != null ? s.remoteDir : titleDir(s.titleId, s.name);
     }
 
+    private static void checkVersion(CloudWebDav dav, State s) throws IOException {
+        CloudWebDav.Info now = dav.head(targetDir(s) + "/" + FILE);
+        if (s.remote == null && now == null) return;
+        if (s.remote == null || now == null || now.length != s.remote.length ||
+                now.modified != s.remote.modified || !java.util.Objects.equals(now.etag, s.remote.etag)
+                || (now.etag == null && now.modified <= 0))
+            throw new IOException(s.text.get("cloud_changed"));
+    }
+
     private static void push(Context c, CloudWebDav dav, State s, File save, File backups,
                              CloudWebDav.Progress progress) throws IOException {
         String titleId = s.titleId;
         String stamp = SaveUi.stamp() + "-cloud";
         SaveStore.Backup b = SaveStore.backup(save, backups, stamp);
+        if (!s.localHash.equals(hash(SaveStore.scan(b.dir)))) throw new IOException(s.text.get("cloud_changed"));
         File dir = tmpDir(c);
         File zip = new File(dir, "push-" + titleId + "-" + tag() + ".dmsync");
         try {
             try (OutputStream out = new FileOutputStream(zip)) { SaveZip.write(b.dir, out); }
             String path = targetDir(s) + "/" + FILE;
-            dav.mkdirs(targetDir(s));
+            if (s.remote == null) dav.mkdirs(targetDir(s));
+            checkVersion(dav, s);
             try (InputStream in = new FileInputStream(zip)) {
-                dav.put(path, in, zip.length(), progress);
+                dav.put(path, in, zip.length(), progress, s.remote);
             }
             CloudWebDav.Info info = dav.head(path);
-            writeBase(c, titleId, hash(SaveStore.scan(b.dir)), info == null ? 0 : info.modified);
+            if (info == null || info.length != zip.length()) throw new IOException(s.text.get("cloud_changed"));
+            dav.checkActive();
+            writeBase(c, dav, titleId, s.localHash, info);
         } finally {
             if (!zip.delete()) zip.deleteOnExit();
         }
@@ -200,11 +221,19 @@ final class CloudSync {
         File stage = new File(dir, "stage-" + titleId + "-" + tag());
         if (stage.exists()) SaveStore.deleteTree(stage);
         try {
-            SaveZip.unpack(new FileInputStream(zip), stage);
+            try (InputStream in = new FileInputStream(zip)) { SaveZip.unpack(in, stage); }
             File from = SaveZip.importRoot(stage);
             String hash = hash(SaveStore.scan(from));
-            SaveStore.restore(from, save, backups, SaveUi.stamp() + "-cloud");
-            writeBase(c, titleId, hash, s.remoteSaved);
+            if (!hash.equals(s.remoteHash)) throw new IOException(s.text.get("cloud_changed"));
+            checkVersion(dav, s);
+            SaveStore.restore(from, save, backups, SaveUi.stamp() + "-cloud", () -> {
+                dav.checkActive();
+                SaveStore.Manifest current = SaveStore.scanParts(SaveStore.parts(save));
+                if (!java.util.Objects.equals(s.localHash, current.files == 0 ? null : hash(current)))
+                    throw new IOException(s.text.get("cloud_changed"));
+            });
+            dav.checkActive();
+            writeBase(c, dav, titleId, hash, s.remote);
         } finally {
             SaveStore.deleteTree(stage);
             if (s.cachedRemote == null && zip.exists() && !zip.delete()) zip.deleteOnExit();
@@ -232,8 +261,13 @@ final class CloudSync {
         File stage = new File(tmpDir(c), "inspect-" + tag());
         if (stage.exists()) SaveStore.deleteTree(stage);
         try {
-            SaveZip.unpack(new FileInputStream(zip), stage);
-            return hash(SaveStore.scan(SaveZip.importRoot(stage)));
+            try (InputStream in = new FileInputStream(zip)) { SaveZip.unpack(in, stage); }
+            File from = SaveZip.importRoot(stage);
+            if (!new File(from.getParentFile(), from.getName() + SaveStore.MANIFEST).isFile())
+                throw new IOException(CloudTextAndroid.of(c).get("cloud_err_metadata"));
+            SaveStore.Source src = SaveStore.source(from);
+            if (src.manifest.files == 0) throw new IOException(CloudTextAndroid.of(c).get("cloud_err_metadata"));
+            return hash(src.manifest);
         } finally {
             SaveStore.deleteTree(stage);
         }
@@ -257,35 +291,26 @@ final class CloudSync {
         return d;
     }
 
-    private static String readBase(Context c, String titleId) {
-        String[] rec = base(c, titleId);
-        return rec == null ? null : rec[0];
-    }
-
-    private static long readBaseModified(Context c, String titleId) {
-        String[] rec = base(c, titleId);
-        if (rec == null || rec.length < 2) return 0;
-        try { return Long.parseLong(rec[1]); } catch (NumberFormatException e) { return 0; }
-    }
-
-    private static String[] base(Context c, String titleId) {
-        File f = baseFile(c, titleId);
+    private static String[] base(Context c, CloudWebDav dav, String titleId) {
+        File f = baseFile(c, dav.accountId + "/" + titleId);
+        if (!f.isFile() && dav.accountId.equals(Prefs.of(c).getString("cloud_legacy_owner", "")))
+            f = baseFile(c, titleId);
         if (!f.isFile()) return null;
         try {
             String s = new String(Files.readAllBytes(f.toPath()), StandardCharsets.US_ASCII).trim();
-            String[] p = s.split(":");
-            return p.length == 2 && p[0].matches("[0-9a-f]{64}") ? p : null;
+            String[] p = s.split(":", 3);
+            return p.length >= 2 && p[0].matches("[0-9a-f]{64}") ? p : null;
         } catch (IOException e) {
             return null;
         }
     }
 
-    private static void writeBase(Context c, String titleId, String hash, long remoteModified) throws IOException {
-        File f = baseFile(c, titleId), dir = f.getParentFile();
+    private static void writeBase(Context c, CloudWebDav dav, String titleId, String hash, CloudWebDav.Info info) throws IOException {
+        File f = baseFile(c, dav.accountId + "/" + titleId), dir = f.getParentFile();
         if (!dir.isDirectory() && !dir.mkdirs()) throw new IOException("cannot make the cloud base folder");
         File tmp = new File(f.getPath() + ".tmp");
         try (FileOutputStream o = new FileOutputStream(tmp)) {
-            o.write((hash + ":" + remoteModified).getBytes(StandardCharsets.US_ASCII));
+            o.write((hash + ":" + info.modified + ":" + (info.etag == null ? "" : info.etag)).getBytes(StandardCharsets.US_ASCII));
             o.getFD().sync();
         }
         if (!tmp.renameTo(f)) throw new IOException(CloudTextAndroid.of(c).get("cloud_err_store_base"));

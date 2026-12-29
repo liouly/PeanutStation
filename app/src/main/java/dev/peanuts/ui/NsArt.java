@@ -166,7 +166,7 @@ final class NsArt extends View {
             case SYSTEM:
                 p.setStyle(Paint.Style.FILL);
                 c.drawRoundRect(0,13,48,35,5,5,p);
-                p.setColor(Themes.NS_DARK.equals(Themes.current(getContext())) ? 0xff2d2d2d : 0xffebebeb);
+                p.setColor(StationTheme.current(getContext()).ground());
                 c.drawRect(9,15,39,33,p);
                 for (int x : new int[]{4,44}) {
                     c.drawCircle(x,19,2,p);

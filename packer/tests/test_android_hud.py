@@ -5,6 +5,7 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -204,8 +205,12 @@ class Compiles(unittest.TestCase):
         srcs.append(PEA / 'ui/GameStats.java')   # the table's power row reads watts as the bottom stats page does
         srcs.append(PEA / 'ui/DeviceStats.java')   # Hud.gpuText reads kgsl load % and clock via DeviceStats
         srcs.append(PEA / 'local/RoomState.java')   # Bridge.localRoomSafe parses with dev.peanuts.local.RoomState (Peanuts Local)
+        sys.path.insert(0, str(REPO / 'tests'))
+        from ui_resources import resource_source
         with tempfile.TemporaryDirectory() as d:
-            c = subprocess.run(['javac', '-encoding', 'UTF-8', '-Xlint:-deprecation', '-cp', str(jar()), '-d', d] + [str(s) for s in srcs], capture_output=True, text=True)
+            c = subprocess.run(['javac', '-encoding', 'UTF-8', '-Xlint:-deprecation', '-implicit:none',
+                                '-sourcepath', str(APP / 'main/java'), '-cp', str(jar()), '-d', d,
+                                str(resource_source(d))] + [str(s) for s in srcs], capture_output=True, text=True)
             self.assertEqual(c.returncode, 0, c.stderr)
 
 

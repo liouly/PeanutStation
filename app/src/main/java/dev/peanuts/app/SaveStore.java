@@ -454,10 +454,17 @@ final class SaveStore {
      * (backups/<stamp>-before-restore). Verified at each step; see the class comment for the journal. Takes the save's lock: refused while its game runs
      */
     static Restored restore(File from, File save, File backups, String stamp) throws IOException {
+        return restore(from, save, backups, stamp, null);
+    }
+
+    interface RestoreCheck { void check() throws IOException; }
+
+    static Restored restore(File from, File save, File backups, String stamp, RestoreCheck check) throws IOException {
         String why = refuseSource(from, save);
         if (why != null) throw new IOException(why);
         try (Lock l = lock(save)) {
             recoverLocked(save);
+            if (check != null) check.check();
             Source src = source(from);
             // another user's save is their account save alone, so a backup's device save is not restored into it; and the first user's save takes another
             // user's without one and keeps its device save, which that other save was played with too (the device save is the game's, every user's: userOf)
@@ -492,6 +499,7 @@ final class SaveStore {
             // starts: while it is there every copy is still complete, so recover may give a part without a marker its .pend1
             StringBuilder set = new StringBuilder();
             for (Map.Entry<File, File> e : pairs.entrySet()) set.append(e.getKey().getAbsolutePath()).append('\t').append(e.getValue().getAbsolutePath()).append('\n');
+            if (check != null) check.check();
             writeSynced(setFile(save), set.toString().getBytes(StandardCharsets.UTF_8));
             for (Map.Entry<File, File> e : pairs.entrySet()) writeSynced(marker(e.getKey(), 1), e.getValue().getAbsolutePath().getBytes(StandardCharsets.UTF_8));
             if (!setFile(save).delete()) throw new IOException("cannot remove " + setFile(save));

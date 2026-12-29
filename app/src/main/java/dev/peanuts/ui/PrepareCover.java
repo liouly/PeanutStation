@@ -249,7 +249,7 @@ public final class PrepareCover extends FrameLayout {
 
     private View action(Activity a, boolean play, int icon, String label, String hint, OnClickListener click) {
         if (!station) return Library.headerAction(a,icon,label,hint,null,click);
-        boolean ns=Themes.ns(a), dark=!ns || Themes.NS_DARK.equals(Themes.current(a));
+        boolean ns=Themes.ns(a), dark=!StationTheme.current(a).light;
         int ink=dark ? 0xfffafafa : 0xff292929;
         int accent=ns ? (dark ? 0xff40efcf : 0xff008c98) : 0xffa3d7ff;
         int fill=ns ? (dark ? 0xe62d2d2d : 0xe6ebebeb) : 0xc0192131;

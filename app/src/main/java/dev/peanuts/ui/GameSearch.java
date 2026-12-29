@@ -34,6 +34,7 @@ public final class GameSearch {
         public final long[] versions;    // the versions this app builds (the builds' numbers)
         final long id;
         final String folded, compact;
+        private String chinese = "", chineseKey = "";
         final String[] words;
         final List<String> shorts;
 
@@ -47,6 +48,18 @@ public final class GameSearch {
             compact = folded.replace(" ", "");
             words = folded.isEmpty() ? new String[0] : folded.split(" ");
             shorts = shortNames(name);
+        }
+
+        // Keep the catalog name, initials and sort order stable across language changes.
+        void chineseName(String value) {
+            String next = value == null ? "" : value.trim();
+            if (next.equals(chinese)) return;
+            chinese = isChineseTitle(next) ? next : "";
+            chineseKey = fold(chinese).replace(" ", "");
+        }
+
+        String displayName(boolean useChinese) {
+            return useChinese && !chinese.isEmpty() ? chinese : name;
         }
 
         /** Whether this app builds this version of the game */
@@ -80,6 +93,15 @@ public final class GameSearch {
     private static final Pattern ID_START = Pattern.compile("01[0-9a-f]{4,13}");
     private static final Pattern ROMAN = Pattern.compile("(X{0,3})(IX|IV|V?I{0,3})");
     private static final int CLOSE_MAX = 5;
+    private static final Pattern HAN = Pattern.compile("\\p{sc=Han}");
+    private static final Pattern KANA = Pattern.compile("[\\p{sc=Hiragana}\\p{sc=Katakana}]");
+    private static final Pattern EDITION = Pattern.compile("[（(][英日中韓韩美歐欧繁簡简文語语/、 ]+版[）)]");
+    static boolean hasHan(String value) { return HAN.matcher(value).find(); }
+
+    // HK.zh also contains Japanese titles and English names with only a language suffix in Chinese.
+    static boolean isChineseTitle(String value) {
+        return !KANA.matcher(value).find() && hasHan(EDITION.matcher(value).replaceAll(""));
+    }
 
     public static Found find(List<Game> games, String query) {
         Found out = new Found();
@@ -99,6 +121,7 @@ public final class GameSearch {
             return out;
         }
         String[] words = q.split(" ");
+        boolean chineseQuery = hasHan(q);
         List<List<Hit>> ranks = new ArrayList<>();
         for (int i = 0; i < 5; i++) ranks.add(new ArrayList<>());
         boolean idStart = ID_START.matcher(compact).matches();
@@ -109,9 +132,12 @@ public final class GameSearch {
             Hit s = byShort(g, q, compact, words);
             if (s != null) { ranks.get(3).add(s); continue; }
             if (holds(g.folded, words) || compact.length() >= 3 && g.compact.contains(compact)) ranks.get(4).add(new Hit(g, Why.NAME, null, -1));
+            else if (chineseQuery && !g.chineseKey.isEmpty() &&
+                    (g.chineseKey.contains(compact) || holds(g.chineseKey + " " + g.folded, words)))
+                ranks.get(g.chineseKey.startsWith(compact) ? 1 : 4).add(new Hit(g, Why.NAME, null, -1));
         }
         for (List<Hit> r : ranks) out.hits.addAll(r);
-        if (out.hits.isEmpty()) close(games, out, words);   // with a game found, near names are noise (SOMNIUM for SMO)
+        if (out.hits.isEmpty() && !chineseQuery) close(games, out, words);   // Latin spelling suggestions only
         return out;
     }
 
@@ -192,9 +218,9 @@ public final class GameSearch {
 
     /** Lower case, accents off, apostrophes out, every other mark a space: "Pokémon Legends: Z-A" is "pokemon legends z a" */
     static String fold(String s) {
-        String n = Normalizer.normalize(s == null ? "" : s, Normalizer.Form.NFD).replaceAll("\\p{M}+", "").toLowerCase(Locale.ROOT);
+        String n = Normalizer.normalize(s == null ? "" : s, Normalizer.Form.NFKD).replaceAll("\\p{M}+", "").toLowerCase(Locale.ROOT);
         n = n.replaceAll("['\u2019`]", "").replace("&", " and ");
-        return n.replaceAll("[^a-z0-9]+", " ").trim();
+        return n.replaceAll("[^a-z0-9\\p{sc=Han}]+", " ").trim();
     }
 
     /**

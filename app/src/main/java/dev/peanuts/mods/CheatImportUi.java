@@ -18,6 +18,7 @@ import java.util.Map;
 
 import dev.peanuts.app.CheatsBridge;
 import dev.peanuts.app.R;
+import dev.peanuts.ui.AppLanguage;
 import dev.peanuts.ui.Feel;
 import dev.peanuts.ui.Icons;
 import dev.peanuts.ui.PUi;
@@ -86,10 +87,10 @@ public final class CheatImportUi {
                     if (os == null) throw new IOException("the folder took no file");
                     zip.writeTo(os);
                 }
-                msg = "Saved " + CheatsPage.count(n, "file") + " of " + s.name + ".";
+                msg = AppLanguage.get(a, R.string.station_cheat_saved, AppLanguage.get(a, n == 1 ? R.string.station_cheat_file : R.string.station_cheat_files, n), s.name);
             } catch (IOException | RuntimeException e) {
                 android.util.Log.w("peanuts", "cheats: save a source: " + e);
-                msg = "Not saved: the file could not be written. " + s.name + " is as it was.";
+                msg = AppLanguage.get(a, R.string.station_cheat_save_failed, s.name);
             }
             String fm = msg;
             new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> dev.peanuts.ui.Toasts.makeText(app, fm, Toast.LENGTH_LONG).show());
@@ -120,9 +121,10 @@ public final class CheatImportUi {
     static void decide(Activity a, CheatsPage.Game g, CheatImport.Found f, String what, String from, Uri u, String display, boolean folder) {
         String build = CheatsBridge.builds(g.titleId, g.packDir).stream().findFirst().orElse(null);
         String version = build == null ? null : CheatsBridge.version(g.titleId, build);
-        String yours = version != null ? version : "your version";
+        String yours = version != null ? version : AppLanguage.get(a, R.string.station_cheat_version);
         if (!CheatSources.FROM_FILE.equals(from) && f.noCheatsButFiles()) f.mod = true;   // the mod import says what it can take ("No cheats in it" did not, #3373)
-        String kind = folder ? "folder" : CheatSources.FROM_ZIP.equals(from) ? "zip" : "file";
+        String kind = AppLanguage.get(a, folder ? R.string.station_cheat_kind_folder
+                : CheatSources.FROM_ZIP.equals(from) ? R.string.station_cheat_kind_zip : R.string.station_cheat_kind_file);
         if (f.mod) {   // romfs or exefs: the mod import, which takes a mod's cheats along
             if (!CheatsPage.showMods() || !dev.peanuts.settings.ModsSection.installPicked(a, u, display, folder)) dev.peanuts.ui.Toasts.makeText(a, "Open the game's Mods & Cheats again to install the mod.", Toast.LENGTH_LONG).show();
             return;
@@ -132,20 +134,21 @@ public final class CheatImportUi {
         if (!f.forGame.isEmpty()) {
             for (CheatImport.Hit h : f.forGame) {
                 CheatSources.Source same = CheatSources.sameAs(folderOf, h.bid, h.text);
-                if (same != null && f.forGame.size() == 1) { message(a, "Added already", same.name + " has the same cheats. Nothing was added."); return; }
+                if (same != null && f.forGame.size() == 1) { message(a, "Added already", AppLanguage.get(a, R.string.station_cheat_duplicate, same.name)); return; }
             }
             int n = f.cheats();
             List<String[]> lines = new ArrayList<>();
-            lines.add(new String[] {"check", CheatsPage.count(n, "cheat") + " for your version",
-                    "Build " + CheatsPage.shortBuild(build) + ", the one your game was built from." + (f.groups() > 0 ? " " + CheatsPage.count(f.groups(), "group") + "." : "")});
-            if (f.unsupported() > 0) lines.add(new String[] {"info", f.unsupported() + " more " + (f.unsupported() == 1 ? "is" : "are") + " not supported",
+            lines.add(new String[] {"check", AppLanguage.get(a, R.string.station_cheat_match, CheatsPage.cheatCount(a, n)),
+                    AppLanguage.get(a, R.string.station_cheat_build, CheatsPage.shortBuild(build))
+                            + (f.groups() > 0 ? " " + AppLanguage.get(a, f.groups() == 1 ? R.string.station_cheat_group : R.string.station_cheat_groups, f.groups()) : "")});
+            if (f.unsupported() > 0) lines.add(new String[] {"info", AppLanguage.get(a, f.unsupported() == 1 ? R.string.station_cheat_unsupported_one : R.string.station_cheat_unsupported, f.unsupported()),
                     "They use a part of the cheat format Peanuts does not run. They are listed and stay off."});
             if (f.restores()) lines.add(new String[] {"info", "Restore Code is left out", "Peanuts puts the original code back by itself when you turn a cheat off."});
-            if (!f.otherVersion.isEmpty()) lines.add(new String[] {"info", CheatsPage.count(f.otherVersion.size(), "file") + " for another version",
+            if (!f.otherVersion.isEmpty()) lines.add(new String[] {"info", AppLanguage.get(a, f.otherVersion.size() == 1 ? R.string.station_cheat_other_single : R.string.station_cheat_other, f.otherVersion.size()),
                     "Kept with them: they work when the game is that version."});
             if (!folder && CheatSources.FROM_ZIP.equals(from)) lines.add(new String[] {"info", "No mods in this zip", "Mods go in the same way: a zip with romfs or exefs folders."});
-            dialog(a, "Add cheats", "From " + what + " for " + g.name + (version != null ? " " + version : "") + ".", lines,
-                    "Cancel", null, "Add " + CheatsPage.count(n, "cheat"), () -> take(a, f, from, n));
+            dialog(a, "Add cheats", AppLanguage.get(a, R.string.station_cheat_origin, what, g.name + (version != null ? " " + version : "")), lines,
+                    "Cancel", null, AppLanguage.get(a, R.string.station_cheat_add, CheatsPage.cheatCount(a, n)), () -> take(a, f, from, n));
             return;
         }
         if (!f.otherVersion.isEmpty()) {
@@ -153,24 +156,24 @@ public final class CheatImportUi {
             int n = 0;
             for (CheatImport.Hit h : f.otherVersion) { if (!theirs.contains(CheatsPage.shortBuild(h.bid))) theirs.add(CheatsPage.shortBuild(h.bid)); n += h.cheats(); }
             List<String[]> lines = new ArrayList<>();
-            lines.add(new String[] {"warning", "In the " + kind + ": build " + String.join(", ", theirs),
-                    "Your game: " + yours + ", build " + CheatsPage.shortBuild(build) + ". None of the " + CheatsPage.count(n, "cheat") + " would hit the right places."});
-            lines.add(new String[] {"info", "Look for cheats for " + yours, "The file has to be named " + build + ".txt or start with that build."});
+            lines.add(new String[] {"warning", AppLanguage.get(a, R.string.station_cheat_from, kind, String.join(AppLanguage.get(a, R.string.station_list_separator), theirs)),
+                    AppLanguage.get(a, n == 1 ? R.string.station_cheat_wrong_one : R.string.station_cheat_wrong, yours, CheatsPage.shortBuild(build), n)});
+            lines.add(new String[] {"info", AppLanguage.get(a, R.string.station_cheat_look, yours), AppLanguage.get(a, R.string.station_cheat_name, build)});
             dialog(a, "These cheats are for another version", "Cheats only work on the exact build they were made for.", lines,
                     "Keep them anyway", () -> take(a, f, from, 0), "OK", null);
             return;
         }
         if (!f.otherGame.isEmpty()) {
-            message(a, "These cheats are for another game", "The " + kind + " has them under the title ID " + f.otherGame.get(0).tid + ", not this game's. Nothing was added.");
+            message(a, "These cheats are for another game", AppLanguage.get(a, R.string.station_cheat_tid, kind, f.otherGame.get(0).tid));
             return;
         }
         if (!f.noBuild.isEmpty()) {
             List<String[]> lines = new ArrayList<>();
-            lines.add(new String[] {"info", "Name it " + build + ".txt", "Or start it with the line build " + build + ", if it was made for " + yours + "."});
+            lines.add(new String[] {"info", AppLanguage.get(a, R.string.station_cheat_id, build), AppLanguage.get(a, R.string.station_cheat_line, build, yours)});
             dialog(a, "These cheats do not name their version", "A cheat file has to say which build of the game it was made for. Nothing was added.", lines, null, null, "OK", null);
             return;
         }
-        message(a, "No cheats in it", "There is no cheat file in the " + kind + ". Cheats are text files in the Atmosphère, Eden or Ryujinx folders; a mod is a zip or a folder with romfs or exefs folders.");
+        message(a, "No cheats in it", AppLanguage.get(a, R.string.station_cheat_not_found, kind));
     }
 
     /** The pick's sources added (one per Eden or Ryujinx set, else one), on; n: the game's cheats, for the line after */
@@ -185,12 +188,13 @@ public final class CheatImportUi {
         } catch (IOException | RuntimeException e) {
             Feel.refused(a);
             android.util.Log.w("peanuts", "cheats: adding a source: " + e);
-            message(a, "Not added", "The cheats could not be kept in the app's storage" + (added.isEmpty() ? "" : " (" + String.join(", ", added) + " was)") + ". Free some space and add them again.");
+            message(a, "Not added", AppLanguage.get(a, R.string.station_cheat_keep, added.isEmpty() ? ""
+                    : AppLanguage.get(a, R.string.station_cheat_partial, String.join(AppLanguage.get(a, R.string.station_list_separator), added))));
             CheatsPage.rebuild();
             return;
         }
         Feel.accepted(a);
-        dev.peanuts.ui.Toasts.makeText(a, n > 0 ? "Added " + CheatsPage.count(n, "cheat") + ". Turn on the ones you want." : "Kept for another version.", Toast.LENGTH_LONG).show();
+        dev.peanuts.ui.Toasts.makeText(a, n > 0 ? AppLanguage.get(a, R.string.station_cheat_added, CheatsPage.cheatCount(a, n)) : "Kept for another version.", Toast.LENGTH_LONG).show();
         CheatsPage.rebuild();
     }
 

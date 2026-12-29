@@ -239,6 +239,7 @@ public final class CheatsPage {
 
         Model(Context c, Game g) {
             this.g = g;
+            fallbackVersion = AppLanguage.get(c, R.string.station_cheat_version);
             folder = CheatsBridge.folder(c, g.titleId);
             builds = CheatsBridge.builds(g.titleId, g.packDir);
             build = builds.isEmpty() ? null : builds.iterator().next();
@@ -285,12 +286,17 @@ public final class CheatsPage {
 
         int onCount() { int n = 0; if (merged != null) for (String k : merged.keys()) if (on.contains(k)) n++; return n; }
 
-        String versionWords() { return version != null ? version : "your version"; }
+        String versionWords() { return version != null ? version : fallbackVersion; }
+        final String fallbackVersion;
     }
 
     static String shortBuild(String b) { return b == null ? "" : b.substring(0, Math.min(8, b.length())); }
 
     static String count(int n, String one) { return n + " " + one + (n == 1 ? "" : "s"); }
+
+    static String cheatCount(Context c, int n) {
+        return AppLanguage.get(c, n == 1 ? R.string.station_cheat_single : R.string.station_cheat_count, n);
+    }
 
     private static CharSequence summary(Activity a, Game g) {
         try {
@@ -299,7 +305,9 @@ public final class CheatsPage {
             if (m.build == null) return "Build the game first: cheats are made for one build of it";
             int n = m.cheats(), on = m.onCount();
             if (n == 0 && mods == 0) return "Add cheats or mods from this device";
-            return PUi.joined(n == 0 ? null : on > 0 ? on + " of " + count(n, "cheat") + " on" : count(n, "cheat"), mods == 0 ? null : count(mods, "mod"));
+            String cheats = cheatCount(a, n);
+            return PUi.joined(n == 0 ? null : on > 0 ? AppLanguage.get(a, R.string.station_cheat_on, on, cheats) : cheats,
+                    mods == 0 ? null : AppLanguage.get(a, mods == 1 ? R.string.station_mod_single : R.string.station_mod_count, mods));
         } catch (RuntimeException e) {
             android.util.Log.w("peanuts", "cheats: the row: " + e);
             return "Cheats and mods from this device";
@@ -327,7 +335,7 @@ public final class CheatsPage {
         Model m = new Model(a, g);
         boolean wide = a.getResources().getConfiguration().screenWidthDp >= 600;
         int mods = modsCount(a, g);
-        PUi.Segmented seg = new PUi.Segmented(a, new String[] {"Cheats " + m.cheats(), "Mods " + mods}, tab.equals(CHEATS) ? 0 : 1, k -> {
+        PUi.Segmented seg = new PUi.Segmented(a, new String[] {AppLanguage.get(a, R.string.station_tab_cheats, m.cheats()), AppLanguage.get(a, R.string.station_tab_mods, mods)}, tab.equals(CHEATS) ? 0 : 1, k -> {
             tab = k == 0 ? CHEATS : MODS;
             toTop = true;
             Feel.picked(content);
@@ -557,7 +565,7 @@ public final class CheatsPage {
         if (!any) {
             LinearLayout card = PUi.add(content, PUi.listCard(a), 12);
             PUi.Setting none = new PUi.Setting(a, "", "No cheats yet", Feel.row(v -> CheatImportUi.add(a, g.titleId)))
-                    .value("Add a zip, a text file or a folder with cheats for " + m.versionWords() + " (build " + shortBuild(m.build) + "). Peanuts never downloads any.");
+                    .value(AppLanguage.get(a, R.string.station_cheat_empty, m.versionWords(), shortBuild(m.build)));
             rowLook(none.view, "folder");
             explainOnFocus(none.view, () -> BottomScreen.explain(a, null));
             card.addView(none.view);
@@ -577,8 +585,8 @@ public final class CheatsPage {
         int n = p == null ? 0 : p.switchable();
 
         LinearLayout card = PUi.add(content, PUi.listCard(a), 16);
-        CharSequence line = p != null ? PUi.joined(count(n, "cheat") + " for " + m.versionWords(), shortBuild(m.build))
-                : pending ? PUi.joined("Cheats for " + m.versionWords(), shortBuild(m.build))
+        CharSequence line = p != null ? PUi.joined(AppLanguage.get(a, R.string.station_cheat_for, cheatCount(a, n), m.versionWords()), shortBuild(m.build))
+                : pending ? PUi.joined(AppLanguage.get(a, R.string.station_cheat_pending, m.versionWords()), shortBuild(m.build))
                 : PUi.joined("For another version", shortBuild(otherBuilds.iterator().next()));
         PUi.Setting head = new PUi.Setting(a, "", name, Feel.row(v -> sourceSheet(a, m, b, s, name, otherBuilds))).value(line);
         rowLook(head.view, mod ? "mods" : "folder");
@@ -607,7 +615,7 @@ public final class CheatsPage {
         }
         if (p != null && !p.restores.isEmpty()) card.addView(cardLine(a, "Restore Code is left out: Peanuts puts the original code back by itself."));
         if (!enabled) { card.addView(cardLine(a, "Off: its cheats are not in the game. Tap to turn it on.")); return true; }
-        if (p == null) { card.addView(cardLine(a, "None of its cheats are for " + m.versionWords() + ". Tap to see its versions.")); return true; }
+        if (p == null) { card.addView(cardLine(a, AppLanguage.get(a, R.string.station_cheat_none, m.versionWords()))); return true; }
 
         // its cheats by group, in the file's order of the groups ("" first: cheats outside any group)
         Map<String, List<CheatFile.Cheat>> groups = new LinkedHashMap<>();
@@ -747,7 +755,7 @@ public final class CheatsPage {
                 String v = CheatsBridge.version(m.g.titleId, bid);
                 int n = 0;
                 try { String text = s.text(bid); if (text != null) n = CheatFile.parse(text, -1).switchable(); } catch (IOException ignored) { }
-                box.note(PUi.joined(count(n, "cheat"), v != null ? v : null, "build " + bid));
+                box.note(PUi.joined(cheatCount(a, n), v != null ? v : null, "build " + bid));
             }
             box.note("They start to work when the game is that version.");
         }

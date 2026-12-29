@@ -24,10 +24,11 @@ public final class Themes {
 
     public static final String PS5 = "ps5";
     public static final String NS = "ns-light", NS_DARK = "ns-dark";
-    static boolean isNS(String key) { return NS.equals(key) || NS_DARK.equals(key); }
+    static boolean isNS(String key) { return StationTheme.of(key).layout == StationTheme.Layout.NS; }
     public static boolean ns(Context c) { return isNS(current(c)); }
-    static boolean console(Context c) { return ps5(c) || ns(c); }
-    public static boolean ps5(Context c) { return PS5.equals(current(c)); }
+    public static boolean homeMusic(Context c) { return StationTheme.current(c).audio == StationTheme.Audio.STATION; }
+    static boolean console(Context c) { return StationTheme.current(c) != StationTheme.UPSTREAM; }
+    public static boolean ps5(Context c) { return StationTheme.current(c).layout == StationTheme.Layout.STATION; }
 
     public static final String CLASSIC = "classic", BLACK = "black", AURORA = "aurora", CONTOURS = "contours", HORIZON = "horizon", PAPER = "paper",
             MONO = "mono", FROST = "frost", IRIDESCENT = "iridescent", GLASS = "glass", GAMEART = "gameart", CUSTOM = "custom", WINTER = "winter";
@@ -39,9 +40,7 @@ public final class Themes {
     /** The themes the Theme page shows: the unlocked limited ones first, then ALL */
     static java.util.List<String> shown(Context c) {
         java.util.List<String> out = new java.util.ArrayList<>();
-        out.add(PS5);
-        out.add(NS);
-        out.add(NS_DARK);
+        StationTheme.addToPicker(out);
         for (String k : LIMITED) if (unlocked(c, k)) out.add(k);
         out.addAll(java.util.Arrays.asList(ALL));
         return out;
@@ -87,10 +86,9 @@ public final class Themes {
 
     /** The theme's name on screen */
     public static String name(String k) {
+        StationTheme theme = StationTheme.of(k);
+        if (theme != StationTheme.UPSTREAM) return theme.title;
         switch (known(k)) {
-            case PS5: return "PS5";
-            case NS: return "NS Basic White";
-            case NS_DARK: return "NS Basic Black";
             case BLACK: return "Black";
             case AURORA: return "Aurora";
             case CONTOURS: return "Contours";
@@ -109,10 +107,9 @@ public final class Themes {
 
     /** One line on what the theme is (the Theme page and the bottom screen's preview) */
     public static String line(String k) {
+        StationTheme theme = StationTheme.of(k);
+        if (theme != StationTheme.UPSTREAM) return theme.description;
         switch (known(k)) {
-            case PS5: return "Console home, flowing particles and glass panels.";
-            case NS: return "Bright HOME menu and turquoise focus.";
-            case NS_DARK: return "Charcoal HOME menu and mint focus.";
             case BLACK: return "True black, and nothing moves.";
             case AURORA: return "Northern lights moving slowly over both screens.";
             case CONTOURS: return "The lines of a map, standing still.";
@@ -130,8 +127,7 @@ public final class Themes {
     }
 
     static String known(String k) {
-        if (isNS(k)) return k;
-        if (PS5.equals(k)) return PS5;
+        if (StationTheme.of(k) != StationTheme.UPSTREAM) return k;
         if (k != null) {
             for (String a : ALL) if (a.equals(k)) return a;
             for (String a : LIMITED) if (a.equals(k)) return a;
@@ -143,16 +139,15 @@ public final class Themes {
     public static boolean bends(String k) { return !CLASSIC.equals(k) && !BLACK.equals(k); }
 
     /** Whether the theme's ground is light whatever Android's dark mode says: Paper, Liquid frost, and Custom on its Light ground */
-    public static boolean light(Context c, String k) { return NS.equals(k) || PAPER.equals(k) || FROST.equals(k) || CUSTOM.equals(k) && CustomTheme.light(c); }
+    public static boolean light(Context c, String k) { return StationTheme.of(k).light || PAPER.equals(k) || FROST.equals(k) || CUSTOM.equals(k) && CustomTheme.light(c); }
 
     /** The theme's PeanutsColors style name (its name on screen, but for the two whose name has a space and the one named for its look) */
     static String style(String k) {
+        StationTheme theme = StationTheme.of(k);
+        if (theme != StationTheme.UPSTREAM) return theme.style;
         switch (known(k)) {
             case GAMEART: return "GameArt";
-            case NS: return "SwitchLight";
-            case NS_DARK: return "SwitchDark";
             case FROST: return "Frost";
-            case PS5:
             case GLASS: return "Glass";
             default: return name(k);
         }
@@ -188,7 +183,8 @@ public final class Themes {
 
     private static int markOf(Context c) {
         String k = current(c);
-        return CLASSIC.equals(k) ? 0 : id(c, "pn_icon_" + (isNS(k) ? "ns" : PS5.equals(k) ? GLASS : k), "drawable");
+        String icon = StationTheme.of(k).icon;
+        return CLASSIC.equals(k) ? 0 : id(c, "pn_icon_" + (icon == null ? k : icon), "drawable");
     }
 
     // ---- Putting it on a theme ----

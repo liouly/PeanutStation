@@ -1,4 +1,6 @@
 package dev.peanuts.app;
+
+import dev.peanuts.ui.AppLanguage;
 // new file. Console mode (docked / handheld) for the games whose Resolution does not already set the operation mode: every Switch 1 game.
 // The host has both modes (hle_oe.c dm_opmode: DM_OPMODE, else the profile's op_mode), but the Android launcher had no row for it outside the
 // graphics_scale games, so a game started as its profile says: docked, a 1080p picture, for nearly all of them. It lives in this package because
@@ -90,15 +92,20 @@ final class ScreenMode {
         if (fx != null && fx.isEmpty()) return null;
         if (fx != null) return new Ui.Setting(a, "📺", "Console mode", null).value(fx);
         Ui.Setting s = new Ui.Setting(a, "📺", "Console mode", v -> {
-            String[] labels = {"Default (" + (global(a) < 0 ? "this game: " + SHORT[ownMode(a, id)] /* ownMode */ : "Settings: " + SHORT[global(a)]) + ")", NAMES[0], NAMES[1]};
+            int global = global(a);
+            String[] labels = {AppLanguage.get(a, global < 0 ? R.string.station_default_game : R.string.station_default_setting,
+                    AppLanguage.text(a, SHORT[global < 0 ? ownMode(a, id) : global])), NAMES[0], NAMES[1]};
             new dev.peanuts.ui.Sheet(a).setTitle(dev.peanuts.ui.AppLanguage.get(a, R.string.dialog_console, g.name)).setSingleChoiceItems(labels, own(a, id) ? mode(a, id) + 1 : 0, (x, w) -> {
                 set(a, id, w == 0 ? null : w - 1);
                 x.dismiss();
                 done.run();
             }).setNegativeButton("Cancel", null).show();
-        }).value(SHORT[mode(a, id)] + (own(a, id) ? "" : " (default)")).chevron(a);
+        }).chevron(a);
+        CharSequence label = AppLanguage.text(a, SHORT[mode(a, id)]);
+        s.value(own(a, id) ? label : AppLanguage.get(a, R.string.station_choice_default, label));
         String n = note(id);
-        return s.note((n != null ? n + " " : "The picture size the game draws at, as on a Switch. Handheld also turns on the game's touch screen. ") + "From the next start; while the game runs, its in-game panel changes it at once.");
+        return s.note(AppLanguage.get(a, R.string.station_console_info, AppLanguage.text(a, n != null ? n
+                : "The picture size the game draws at, as on a Switch. Handheld also turns on the game's touch screen.")));
     }
 
     /** Settings › Performance and picture */

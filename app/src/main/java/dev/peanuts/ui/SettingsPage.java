@@ -186,16 +186,21 @@ public final class SettingsPage {
         if (atHub && !wide && pane != null && pane.isAttachedToWindow()) for (Runnable g : glances) g.run();   // not under Home: the cards are not on screen
     }
 
+    private static void replacePage(LinearLayout page) {
+        if (page.getParent() == pane) return;
+        pane.removeAllViews();
+        if (page.getParent() instanceof ViewGroup) ((ViewGroup) page.getParent()).removeView(page);
+        pane.addView(page, PUi.fill());
+        // The previous page may have extended below the new page's drawing bounds.
+        if (pane.getParent() instanceof ScrollView) ((ScrollView) pane.getParent()).invalidate();
+    }
+
     /** A tablet or an upright phone: the sections in the pane, where the section's page was */
     private static void showHub(boolean animate) {
         if (hubPage == null || pane == null) return;
         atHub = true;
         direct = false;
-        if (hubPage.getParent() != pane) {
-            pane.removeAllViews();
-            if (hubPage.getParent() instanceof ViewGroup) ((ViewGroup) hubPage.getParent()).removeView(hubPage);
-            pane.addView(hubPage, PUi.fill());
-        }
+        replacePage(hubPage);
         if (pane.getParent() instanceof ScrollView) ((ScrollView) pane.getParent()).scrollTo(0, 0);
         for (Runnable g : glances) g.run();   // a phone's cards: what a section's page changed in place
         if (animate) Motion.enterPage(hubPage, 1);
@@ -455,7 +460,7 @@ public final class SettingsPage {
         android.text.SpannableStringBuilder b = new android.text.SpannableStringBuilder();
         for (String[] f : facts) {
             if (b.length() > 0) b.append('\n');
-            b.append(AppLanguage.text(a, f[0])).append(AppLanguage.chinese(a) ? "：" : ": ");
+            b.append(AppLanguage.text(a, f[0])).append(AppLanguage.get(a, R.string.station_field_separator));
             int at = b.length();
             b.append(f[0].equals("Playing") ? f[1] : AppLanguage.text(a, f[1]));
             boolean missing = f.length > 2;
@@ -702,11 +707,7 @@ public final class SettingsPage {
         boolean changed = !key.equals(current) || (!wide && atHub);   // another section opens at its top; the same one built again stays where it was
         current = key;
         atHub = false;
-        if (page.getParent() != pane) {
-            pane.removeAllViews();
-            if (page.getParent() instanceof ViewGroup) ((ViewGroup) page.getParent()).removeView(page);
-            pane.addView(page, PUi.fill());
-        }
+        replacePage(page);
         for (View e : entries) style(e, e.getTag() instanceof Entry && key.equals(((Entry) e.getTag()).key));
         if (changed && pane.getParent() instanceof ScrollView) ((ScrollView) pane.getParent()).scrollTo(0, 0);
         if (animate) Motion.enterPage(page, 1);
@@ -1219,7 +1220,7 @@ public final class SettingsPage {
                 rows.add(r);
                 titles.add(AppLanguage.text(a, x.title).toString());
                 String group = SettingsSections.MORE.equals(x.place.group) ? "" : x.place.group;
-                texts.add(AppLanguage.words(a).search(x.title, s.label, group, v == null ? "" : AppLanguage.source(v)));
+                texts.add(AppLanguage.searchWords(a).search(x.title, s.label, group, v == null ? "" : AppLanguage.source(v)));
             }
         }
         List<Integer> hits = SettingsSearch.find(titles, texts, query);

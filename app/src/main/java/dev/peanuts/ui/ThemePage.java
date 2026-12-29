@@ -490,7 +490,7 @@ public final class ThemePage extends Activity {
             accent = r.getColor(R.color.pn_accent, th);
             banana = r.getColor(R.color.pn_primary, th);
             peanut = Themes.CLASSIC.equals(k) ? c.getDrawable(R.drawable.ic_peanut) : null;
-            tide = Themes.PS5.equals(k) ? c.getDrawable(R.drawable.console_tide) : null;
+            tide = StationTheme.of(k).layout == StationTheme.Layout.STATION ? c.getDrawable(R.drawable.console_tide) : null;
             glass = ThemeParts.lookOf(c, k).of(ThemeParts.Part.CARD) == ThemeParts.Material.GLASS;
             setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
             Backdrop.watch(this);   // Game art's picture arrives after the first draw
@@ -500,7 +500,7 @@ public final class ThemePage extends Activity {
             int w = getWidth(), h = getHeight();
             float d = getResources().getDisplayMetrics().density, vw = w / d, vh = h / d;
             c.drawColor(bg);
-            if (Themes.isNS(key)) { NsArt.preview(c,p,w,h,Themes.NS_DARK.equals(key)); return; }
+            if (Themes.isNS(key)) { NsArt.preview(c,p,w,h,!StationTheme.of(key).light); return; }
             if (peanut != null) {   // Classic: a few of its peanuts, as faint as on Home (PeanutBackgroundView: 40 at night, 72 by day)
                 int s = Math.round(26 * d);
                 int layer = c.saveLayerAlpha(0, 0, w, h, Color.luminance(bg) < 0.5f ? 40 : 72);

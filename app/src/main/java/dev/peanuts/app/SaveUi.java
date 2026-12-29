@@ -77,7 +77,11 @@ final class SaveUi {
     static File target(Context c, Game g) { return exports(c, g) ? appBackups(c, g) : backups(g); }
 
     /** The Manage sheet's line under Back up saves */
-    static String backupLine(Context c, Game g) { return exports(c, g) ? "As a .zip, to a place you pick" : "To " + backups(g); }
+    static String backupLine(Context c, Game g) { return exports(c, g) ? "As a .zip, to a place you pick" : AppLanguage.get(c, R.string.station_file_backup, backups(g)); }
+
+    static String saveLine(Context c, File save) {
+        return AppLanguage.get(c, R.string.station_file_save, save == null ? AppLanguage.text(c, "not set") : save.getPath());
+    }
 
     static boolean ready(MainActivity a, Game g, String what) {   // not private (UserSaves.copy)
         File save = UserSaves.save(a, g);   // the picked user's save (UserSaves), the game's own save folder for the first user

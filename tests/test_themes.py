@@ -424,7 +424,8 @@ class Parts(unittest.TestCase):
         body = re.search(r'static Look lookOf\(Context c, String k\) \{(.*?)\n    \}', self.src('ThemeParts.java'), re.S).group(1)
         lines = [l.strip() for l in body.strip().splitlines() if not l.strip().startswith(('/**', '*'))]
         self.assertIn('Look NS = Look.of(Material.SOLID', self.src('ThemeParts.java'))
-        self.assertEqual(lines, ['if (Themes.isNS(k)) return NS;', 'if (Themes.PS5.equals(k)) return PS5;',
+        self.assertEqual(lines, ['StationTheme.Layout layout = StationTheme.of(k).layout;',
+                                 'if (layout == StationTheme.Layout.NS) return NS;', 'if (layout == StationTheme.Layout.STATION) return PS5;',
                                  'boolean glass = Themes.bends(k) && PeanutsPrefs.glassPanels(c);', 'if (Themes.CUSTOM.equals(k)) return CustomTheme.look(c, glass);',
                                  'if (glass) return GLASS;', 'return Look.BUILT;'])
         prefs = (APP / 'main/java/dev/peanuts/PeanutsPrefs.java').read_text(encoding='utf-8')

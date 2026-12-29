@@ -81,7 +81,7 @@ public final class MainActivity extends Activity {
         sendBroadcast(new Intent(GameActivity.EXPAND_GAME).setPackage(getPackageName()));
     }
     private final Runnable syncConsoleAudio = () -> {
-        if (consoleAudio != null) consoleAudio.visible(this.resumed && !wake.blocking() && !consolePlaying && dev.peanuts.ui.Themes.ps5(this));
+        if (consoleAudio != null) consoleAudio.visible(this.resumed && !wake.blocking() && !consolePlaying && dev.peanuts.ui.Themes.homeMusic(this));
     };
 
     public void consoleMove() { if (consoleAudio != null) consoleAudio.move(); }
@@ -128,6 +128,7 @@ public final class MainActivity extends Activity {
         SiteReports.appOpened(this);   // My reports and the account's badges asked again, once a process (off unless the build has it)
         GpuGl.probe(this, () -> { if (!isFinishing() && settingsGame != null) gameSettingsAgain(); });   // the GPU's name and, before any readiness check, the system driver's facts for the recommendations
         Updater.onStart(this);   // the release app: a newer release on GitHub opens the update popup (once per process start: not on a resume or a rotation)
+        CloudTasks.opened(this, getIntent().getBooleanExtra("from_game", false));
         dev.peanuts.ctl.Ctl.attach(this);   // control commands that waited for this screen run now (they come from dev.peanuts.ctl's own queue, never from this intent)
     }
 
@@ -556,7 +557,7 @@ public final class MainActivity extends Activity {
         Ui.Setting langRow = new Ui.Setting(this, "🌐", "Console language", null).chevron(this);
         langRow.view.setOnClickListener(v -> {
             String[] labels = new String[GameLanguage.CODES.length + 1];
-            labels[0] = GameLanguage.label(null, GameSettings.phoneTag());
+            labels[0] = GameSettings.languageLabel(this, null);
             System.arraycopy(GameLanguage.NAMES, 0, labels, 1, GameLanguage.NAMES.length);
             String cur = Prefs.consoleLang(this);
             int checked = cur == null ? 0 : 1 + Math.max(0, java.util.Arrays.asList(GameLanguage.CODES).indexOf(cur));
@@ -564,11 +565,11 @@ public final class MainActivity extends Activity {
                     .setSingleChoiceItems(labels, checked, (x, w) -> {
                         String picked = w == 0 ? null : GameLanguage.CODES[w - 1];
                         Prefs.consoleLang(this, picked);
-                        langRow.value(GameLanguage.label(picked, GameSettings.phoneTag()));
+                        langRow.value(GameSettings.languageLabel(this, picked));
                         x.dismiss();
                     }).setNegativeButton("Cancel", null).show();
         });
-        langRow.value(GameLanguage.label(Prefs.consoleLang(this), GameSettings.phoneTag()));
+        langRow.value(GameSettings.languageLabel(this, Prefs.consoleLang(this)));
         sys.addView(langRow.view);
         Ui.Setting advRow = new Ui.Setting(this, "🛠️", "Advanced", null).chevron(this);   // every switch the host offers, by area, with search (AdvancedPage.java)
         advRow.view.setOnClickListener(v -> AdvancedPage.show(this, null, null, () -> advRow.value(AdvancedSettings.count(this, null) == 0 ? "Search every switch; each starts at Auto" : AppLanguage.get(this, R.string.settings_advanced_count, AdvancedSettings.count(this, null)))));
@@ -1144,7 +1145,7 @@ public final class MainActivity extends Activity {
             UserSaves.copyRow(this, saves, g);   // Copy to another user
             saves.addView(new Ui.Setting(this, "🗑", "Delete save data", v -> SaveUi.delete(this, g)).value("Backed up first; the game starts from the beginning").chevron(this).view);
             File save = UserSaves.save(this, g);   // the picked user's save (upstream: Folders.save)
-            TextView where = Ui.add(content, Ui.small(this, "The save: " + (save != null ? save.getPath() : "not set")), 6);
+            TextView where = Ui.add(content, Ui.small(this, SaveUi.saveLine(this, save)), 6);
             UserSaves.where(where, g);   // kept on the picked user's
             where.setTextSize(12);
             where.setTextIsSelectable(true);
@@ -1164,7 +1165,9 @@ public final class MainActivity extends Activity {
                 files.removeAllViews();
                 for (DumpLayout.Item it : items) {
                     String emoji = it.kind.equals("base") ? "🎮" : it.kind.equals("update") ? "⬆️" : it.kind.equals("dlc") ? "🧩" : "⚠️";
-                    Ui.Setting s = new Ui.Setting(this, emoji, it.title, null).value(it.detail);
+                    String title = it.kind.equals("update") && it.title.startsWith("Update ")
+                            ? AppLanguage.get(this, R.string.station_file_update, it.title.substring("Update ".length())) : it.title;
+                    Ui.Setting s = new Ui.Setting(this, emoji, title, null).value(AppLanguage.fileDetail(this, it.kind, it.detail));
                     if (it.kind.equals("problem")) s.status(it.title);
                     s.view.setClickable(false);
                     s.view.setFocusable(false);

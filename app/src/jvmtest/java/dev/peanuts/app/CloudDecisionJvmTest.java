@@ -34,6 +34,12 @@ public final class CloudDecisionJvmTest {
         eq(CloudDecision.Action.CONFLICT, CloudDecision.decide(local, "other", base));
 
         // the five UI states
+        eq(CloudDecision.StateKind.SYNCED, CloudDecision.state(false, false, true, true, false, CloudDecision.Action.KEEP));
+        for (CloudDecision.Action action : CloudDecision.Action.values()) {
+            eq(action == CloudDecision.Action.PUSH || action == CloudDecision.Action.PULL,
+                    CloudDecision.automatic(action, false));
+            eq(action == CloudDecision.Action.PUSH, CloudDecision.automatic(action, true));
+        }
         eq(CloudDecision.StateKind.NOT_SYNCED, CloudDecision.state(false, false, true, false, true, CloudDecision.Action.PUSH));
         eq(CloudDecision.StateKind.NOT_SYNCED, CloudDecision.state(false, false, false, true, true, CloudDecision.Action.PULL));
         eq(CloudDecision.StateKind.NOT_SYNCED, CloudDecision.state(false, false, true, false, false, CloudDecision.Action.PUSH));

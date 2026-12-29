@@ -1255,8 +1255,8 @@ public final class GamePage {
         }
 
         private String summary(String... values) {
-            if (!AppLanguage.chinese(a)) return GameAreas.line(values);
-            for (int i = 0; i < values.length; i++) if (values[i] != null) values[i] = AppLanguage.words(a).zh(values[i]);
+            if (!AppLanguage.localized(a)) return GameAreas.line(values);
+            for (int i = 0; i < values.length; i++) if (values[i] != null) values[i] = AppLanguage.words(a).translate(values[i]);
             return GameAreas.line(values).replace(", ", "，");
         }
 

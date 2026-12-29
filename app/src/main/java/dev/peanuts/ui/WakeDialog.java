@@ -46,8 +46,8 @@ final class WakeDialog extends Dialog {
         this.audio = audio;
         this.artwork = artwork;
         this.unlocked = unlocked;
-        ps = Themes.PS5.equals(theme);
-        boolean dark = Themes.NS_DARK.equals(theme);
+        ps = StationTheme.of(theme).layout == StationTheme.Layout.STATION;
+        boolean dark = Themes.isNS(theme) && !StationTheme.of(theme).light;
         ink = dark || ps ? Color.WHITE : 0xff292929;
         accent = dark ? 0xff40efcf : 0xff008c98;
         paper = ps ? 0xff071122 : dark ? 0xff2d2d2d : 0xffebebeb;

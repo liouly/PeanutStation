@@ -30,6 +30,17 @@ class Jvm(unittest.TestCase):
 
 
 class Wiring(unittest.TestCase):
+    def test_chinese_catalog(self):
+        def source(name):
+            return (UI / (name + '.java')).read_text(encoding='utf-8')
+        self.assertIn('TitleMetadata.includeCatalog(c, all)', source('GameCatalog'))
+        self.assertIn('search.displayName(AppLanguage.chinese(c))', source('GameCatalog'))
+        self.assertIn('bundled(app, "HK.zh", missing, true)', source('TitleMetadata'))
+        self.assertIn('TitleMetadata.watchNames(results', source('AboutPage'))
+        self.assertIn('g.displayName(a)', source('AboutPage'))
+        self.assertIn('card.setTag(g.name)', source('AboutPage'))
+        self.assertIn('game.displayName(this)', source('GameCatalogPage'))
+
     def test_page(self):
         self.assertRegex((APP / 'main/AndroidManifest.xml').read_text(encoding='utf-8'), r'<activity android:name="dev\.peanuts\.ui\.GameCatalogPage"[^\n]*android:exported="false"')
         self.assertIn('GameCatalogPage.class.getName()', (UI / 'AppScreens.java').read_text(encoding='utf-8'), 'the second screen follows the page')

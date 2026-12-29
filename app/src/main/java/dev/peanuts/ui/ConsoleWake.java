@@ -43,7 +43,7 @@ public final class ConsoleWake {
         toggle(a, body, TRIPLE, R.string.wake_triple, "controller");
         toggle(a, body, COVER, R.string.wake_cover, "picture");
         toggle(a, body, AUDIO, R.string.wake_audio, "sound");
-        for (String theme : new String[]{Themes.NS, Themes.NS_DARK, Themes.PS5}) {
+        for (String theme : StationTheme.guideKeys()) {
             String label = AppLanguage.get(a, R.string.wake_preview, Themes.name(theme));
             PUi.Setting item = new PUi.Setting(a, "", label, v -> {
                 if (!previews.add(a)) return;
@@ -111,7 +111,7 @@ public final class ConsoleWake {
             IntentFilter filter = new IntentFilter(Intent.ACTION_SCREEN_OFF);
             filter.addAction(Intent.ACTION_SCREEN_ON);
             filter.addAction(Intent.ACTION_USER_PRESENT);
-            host.registerReceiver(power, filter);
+            dev.peanuts.InternalBroadcast.register(host, power, filter);
             registered = true;
         }
         visible = resumed = true;

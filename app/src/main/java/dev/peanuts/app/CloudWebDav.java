@@ -20,6 +20,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.TimeZone;
 import java.util.function.Consumer;
+import java.util.function.BooleanSupplier;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -39,7 +40,8 @@ public final class CloudWebDav {
     private static final int CONNECT_MS = 15000, READ_MS = 30000;
     private static final String PROPFIND_BODY = "<?xml version=\"1.0\" encoding=\"utf-8\"?>"
             + "<d:propfind xmlns:d=\"DAV:\"><d:prop><d:getlastmodified/><d:getcontentlength/>"
-            + "<d:resourcetype/></d:prop></d:propfind>";
+            + "<d:resourcetype/><d:getetag/></d:prop></d:propfind>";
+    private static final Pattern ETAG = Pattern.compile("<(?:d:)?getetag\\b[^>]*>(.*?)</(?:d:)?getetag>", Pattern.DOTALL);
     private static final Pattern RESPONSE = Pattern.compile("<(?:d:)?response\\b[^>]*>(.*?)</(?:d:)?response>", Pattern.DOTALL);
     private static final Pattern HREF = Pattern.compile("<(?:d:)?href\\b[^>]*>(.*?)</(?:d:)?href>", Pattern.DOTALL);
     private static final Pattern MODIFIED = Pattern.compile("<(?:d:)?getlastmodified\\b[^>]*>(.*?)</(?:d:)?getlastmodified>", Pattern.DOTALL);
@@ -63,10 +65,12 @@ public final class CloudWebDav {
 
     public static final class Entry {
         public final String path;
+        final String etag;
         public final boolean folder;
         public final long modified, length;
 
-        Entry(String path, boolean folder, long modified, long length) {
+        Entry(String path, boolean folder, long modified, long length, String etag) {
+            this.etag = etag;
             this.path = path;
             this.folder = folder;
             this.modified = modified;
@@ -100,8 +104,16 @@ public final class CloudWebDav {
     }
 
     private final String endpoint, auth;
+    final String accountId;
     private final CloudText.Source text;
     private final Consumer<String> log;
+    private BooleanSupplier active = () -> true;
+
+    void guard(BooleanSupplier active) { this.active = active; }
+
+    void checkActive() throws IOException {
+        if (!active.getAsBoolean()) throw new java.io.InterruptedIOException(text.get("cloud_disabled"));
+    }
 
     /** endpoint must be https and end with '/' */
     public CloudWebDav(String endpoint, String user, String password) throws IOException { this(endpoint, user, password, CloudText.KEY_ONLY, m -> {}); }
@@ -116,6 +128,7 @@ public final class CloudWebDav {
         if (user == null || user.trim().isEmpty() || password == null || password.isEmpty())
             throw new IOException(text.get("cloud_err_credentials"));
         this.endpoint = endpoint;
+        this.accountId = java.util.UUID.nameUUIDFromBytes(user.trim().toLowerCase(Locale.ROOT).getBytes(StandardCharsets.UTF_8)).toString();
         this.text = text;
         this.log = log;
         this.auth = "Basic " + Base64.getEncoder().encodeToString((user.trim() + ":" + password).getBytes(StandardCharsets.UTF_8));
@@ -139,8 +152,8 @@ public final class CloudWebDav {
             if (r.code == 404 || r.code == 409) return null;
             require(r, 207, 200);
             for (Entry e : parse(text(r.in), path))
-                if (e.path.equals(path)) return new Info(e.modified, e.length, null);
-            return null;
+                if (e.path.equals(path) && !e.folder && e.length > 0) return new Info(e.modified, e.length, e.etag);
+            throw new IOException(text.get("cloud_err_metadata"));
         }
     }
 
@@ -177,6 +190,7 @@ public final class CloudWebDav {
             byte[] buf = new byte[1 << 16];
             long done = 0;
             for (int n; (n = r.in.read(buf)) > 0; ) {
+                checkActive();
                 out.write(buf, 0, n);
                 done += n;
                 if (progress != null) progress.update(done, total);
@@ -185,15 +199,23 @@ public final class CloudWebDav {
     }
 
     /** PUT from in (length -1 when unknown); in is not closed */
-    public void put(String path, InputStream in, final long length, Progress progress) throws IOException {
+    void put(String path, InputStream in, final long length, Progress progress, Info expected) throws IOException {
         checkPath(path);
         String head = length > 0 ? "Content-Length: " + length + "\r\n" : "Transfer-Encoding: chunked\r\n";
+        if (expected == null) head += "If-None-Match: *\r\n";
+        else if (expected.etag != null) head += "If-Match: " + expected.etag + "\r\n";
+        else if (expected.modified > 0) {
+            SimpleDateFormat fmt = new SimpleDateFormat("EEE, dd MMM yyyy HH:mm:ss 'GMT'", Locale.US);
+            fmt.setTimeZone(TimeZone.getTimeZone("GMT"));
+            head += "If-Unmodified-Since: " + fmt.format(new Date(expected.modified)) + "\r\n";
+        }
         try (Reply r = request(path, "PUT", head, new Body() {
             @Override public long length() { return length; }
             @Override public void writeTo(OutputStream o) throws IOException {
                 byte[] buf = new byte[1 << 16];
                 long done = 0;
                 for (int n; (n = in.read(buf)) > 0; ) {
+                    checkActive();
                     if (length < 0) o.write((Integer.toHexString(n) + "\r\n").getBytes(StandardCharsets.US_ASCII));
                     o.write(buf, 0, n);
                     if (length < 0) o.write("\r\n".getBytes(StandardCharsets.US_ASCII));
@@ -231,6 +253,7 @@ public final class CloudWebDav {
 
     /** One HTTP/1.1 request over TLS; the socket is always closed by the caller via Reply */
     private Reply request(String path, String method, String extraHeaders, Body body) throws IOException {
+        checkActive();
         checkPath(path.isEmpty() ? "/" : path);
         URL u = new URL(endpoint + (path.startsWith("/") ? path.substring(1) : path));
         if (!"https".equals(u.getProtocol())) throw new IOException(text.get("cloud_err_https"));
@@ -243,7 +266,11 @@ public final class CloudWebDav {
         boolean ok = false;
         try {
             s.setSoTimeout(CONNECT_MS);
+            javax.net.ssl.SSLParameters params = s.getSSLParameters();
+            params.setEndpointIdentificationAlgorithm("HTTPS");
+            s.setSSLParameters(params);
             s.startHandshake();
+            checkActive();
             s.setSoTimeout(READ_MS);
             OutputStream o = s.getOutputStream();
             StringBuilder req = new StringBuilder();
@@ -290,7 +317,7 @@ public final class CloudWebDav {
         String detail = r.code == 401 ? text.get("cloud_err_refused")
                 : r.code == 403 || r.code == 429 || r.code == 503 ? text.get("cloud_err_rate_limit", r.code)
                 : r.code == 507 || r.code == 413 ? text.get("cloud_err_space_limit", r.code)
-                : r.code == 409 ? text.get("cloud_err_conflict", r.code)
+                : r.code == 409 || r.code == 412 ? text.get("cloud_err_conflict", r.code)
                 : text.get("cloud_err_status", r.code);
         detail += " (" + r.method + " " + r.path + ")";
         log.accept(detail);
@@ -343,7 +370,7 @@ public final class CloudWebDav {
             String block = m.group(1);
             Matcher h = HREF.matcher(block);
             if (!h.find()) continue;
-            String href = URLDecoder.decode(h.group(1).replace("&amp;", "&"), StandardCharsets.UTF_8);
+            String href = URLDecoder.decode(h.group(1).replace("&amp;", "&"), StandardCharsets.UTF_8.name());
             String path = href;
             int i = path.indexOf("/dav/");
             if (i >= 0) path = path.substring(i + 4);
@@ -353,7 +380,10 @@ public final class CloudWebDav {
             Matcher mod = MODIFIED.matcher(block), len = LENGTH.matcher(block);
             long modified = mod.find() ? date(mod.group(1).trim()) : 0;
             long length = len.find() ? length(len.group(1).trim()) : 0;
-            out.add(new Entry(path, COLLECTION.matcher(block).find(), modified, length));
+            Matcher tag = ETAG.matcher(block);
+            String etag = tag.find() ? tag.group(1).trim().replace("&quot;", "\"") : "";
+            if (!etag.matches("\"[!#-~]*\"")) etag = null;
+            out.add(new Entry(path, COLLECTION.matcher(block).find(), modified, length, etag));
         }
         return out;
     }
@@ -416,7 +446,7 @@ public final class CloudWebDav {
         }
     }
 
-    private static final class Chunked extends InputStream {
+    static final class Chunked extends InputStream {
         private final InputStream in;
         private int left;
         private boolean done;
@@ -426,10 +456,11 @@ public final class CloudWebDav {
             return read(b, 0, 1) < 0 ? -1 : b[0] & 0xff;
         }
         @Override public int read(byte[] b, int off, int len) throws IOException {
+            if (len == 0) return 0;
             if (done) return -1;
             if (left == 0) {
                 String line = readLine(in);
-                if (line == null) { done = true; return -1; }
+                if (line == null) throw new IOException(CloudText.KEY_ONLY.get("cloud_err_truncated"));
                 int semi = line.indexOf(';');
                 if (semi >= 0) line = line.substring(0, semi);
                 try { left = Integer.parseInt(line.trim(), 16); }
@@ -439,6 +470,8 @@ public final class CloudWebDav {
             int n = in.read(b, off, Math.min(len, left));
             if (n < 0) throw new IOException(CloudText.KEY_ONLY.get("cloud_err_truncated"));
             left -= n;
+            if (left == 0 && (in.read() != '\r' || in.read() != '\n'))
+                throw new IOException(CloudText.KEY_ONLY.get("cloud_err_truncated"));
             return n;
         }
     }

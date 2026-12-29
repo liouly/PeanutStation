@@ -111,7 +111,7 @@ public final class Row extends LinearLayout {
     }
 
     private String[] displayNames(String[] names) {
-        if (names == null || !dev.peanuts.ui.AppLanguage.chinese(c)) return names;
+        if (names == null || !dev.peanuts.ui.AppLanguage.localized(c)) return names;
         String[] translated = names.clone();
         for (int i = 0; i < names.length; i++)
             if (names[i] != null) translated[i] = dev.peanuts.ui.AppLanguage.text(c, names[i]).toString();

@@ -131,10 +131,10 @@ public final class PUi {
         android.text.SpannableStringBuilder result = null;
         for (JoinedText part : source.getSpans(0, source.length(), JoinedText.class)) {
             String raw = source.subSequence(source.getSpanStart(part), source.getSpanEnd(part)).toString();
-            String zh = words.zh(raw);
-            if (raw.equals(zh)) continue;
+            String localized = words.translate(raw);
+            if (raw.equals(localized)) continue;
             if (result == null) result = new android.text.SpannableStringBuilder(source);
-            result.replace(result.getSpanStart(part), result.getSpanEnd(part), zh);
+            result.replace(result.getSpanStart(part), result.getSpanEnd(part), localized);
         }
         return result == null ? source : result;
     }
@@ -257,10 +257,14 @@ public final class PUi {
         return t;
     }
 
+    static String tileLetter(String name) {
+        String n = name == null ? "" : name.trim();
+        return n.isEmpty() ? "?" : n.substring(0, n.offsetByCodePoints(0, 1)).toUpperCase(java.util.Locale.ROOT);
+    }
+
     /** A game's tile: the first letter of its name on banana yellow, rounded */
     public static TextView tile(Context c, String name, int sizeDp) {
-        String n = name == null ? "" : name.trim();
-        TextView t = text(c, n.isEmpty() ? "?" : n.substring(0, n.offsetByCodePoints(0, 1)).toUpperCase(java.util.Locale.ROOT), sizeDp * 0.4f, R.color.pn_on_primary, 800);
+        TextView t = text(c, tileLetter(name), sizeDp * 0.4f, R.color.pn_on_primary, 800);
         t.setGravity(Gravity.CENTER);
         t.setIncludeFontPadding(false);
         t.setBackground(ThemeParts.cover(c, round(col(c, R.color.pn_primary), ThemeParts.radius(c, ThemeParts.Part.COVER, dp(c, 16)), 0, 0), dp(c, 16)));

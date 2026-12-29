@@ -21,7 +21,11 @@ public final class CloudLoginActivity extends Activity {
     private ProgressBar progress;
     private boolean working;
 
-    static void open(Activity a) { a.startActivity(new Intent(a, CloudLoginActivity.class)); }
+    static void open(Activity a) {
+        Intent login = new Intent(a, CloudLoginActivity.class);
+        if (a instanceof CloudSavesActivity) CloudSavesActivity.copyGame(a.getIntent(), login);
+        a.startActivity(login);
+    }
 
     @Override protected void onCreate(Bundle saved) {
         super.onCreate(saved);
@@ -86,7 +90,6 @@ public final class CloudLoginActivity extends Activity {
         email.setEnabled(false);
         password.setEnabled(false);
         progress.setVisibility(android.view.View.VISIBLE);
-        android.util.Log.i("peanuts-cloud", "sign-in attempt for " + user + " at " + CloudConfig.ENDPOINT);
         new Thread(() -> {
             String err = null;
             try { CloudConfig.signIn(this, user, pass); }

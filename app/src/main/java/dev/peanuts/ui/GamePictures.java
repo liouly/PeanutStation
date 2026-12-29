@@ -1,5 +1,7 @@
 package dev.peanuts.ui;
 
+import dev.peanuts.app.R;
+
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Context;
@@ -91,12 +93,12 @@ public final class GamePictures {
         LinearLayout card = PUi.add(body, PUi.listCard(a), 6);
         String cf = frontendOf(mark(from(a, id, "cover"))), bf = frontendOf(mark(from(a, id, "banner")));
         PUi.Setting cover = new PUi.Setting(a, "", "Cover", Haptics.on(Haptics.Word.TICK, v -> coverChoice(a, id, again)))
-                .value(cf != null ? "From " + cf : ownCover(a, id) ? "Your picture" : "From the game").chevron(a);
+                .value(cf != null ? AppLanguage.get(a, R.string.station_picture_from, cf) : ownCover(a, id) ? "Your picture" : "From the game").chevron(a);
         look(cover.view, "picture");
         card.addView(cover.view);
-        String where = ", behind both screens in Game art";
+        CharSequence source = bf != null ? AppLanguage.get(a, R.string.station_picture_from, bf) : AppLanguage.text(a, "Your picture");
         PUi.Setting banner = new PUi.Setting(a, "", "Banner", Haptics.on(Haptics.Word.TICK, v -> bannerChoice(a, id, again)))
-                .value(!banner(a, id).isFile() ? "None" : (bf != null ? "From " + bf : "Your picture") + where).chevron(a);
+                .value(!banner(a, id).isFile() ? "None" : AppLanguage.get(a, R.string.station_picture_banner, source)).chevron(a);
         look(banner.view, "screen_landscape");
         card.addView(banner.view);
         PUi.add(body, PUi.small(a, PeanutsPrefs.mediaDirs(a).isEmpty()
@@ -151,7 +153,7 @@ public final class GamePictures {
     private static void fetch(Activity a, String id, boolean cover, Runnable again) {
         boolean[] found = {false};
         work(a, () -> {
-            if (!found[0]) Toasts.makeText(a, "No " + (cover ? "cover" : "banner") + " for this game in your frontend yet.", Toast.LENGTH_LONG).show();
+            if (!found[0]) Toasts.makeText(a, AppLanguage.get(a, cover ? R.string.station_picture_no_cover : R.string.station_picture_no_banner), Toast.LENGTH_LONG).show();
             if (again != null) again.run();
         }, () -> {
             LibraryScanner.Title game = null;

@@ -58,11 +58,11 @@ public final class ConsoleAudio {
 
     static void settings(Activity a, LinearLayout card) {
         toggle(a,card,EFFECTS,"Home sound effects");
-        if (Themes.ps5(a)) toggle(a,card,MUSIC,"Home music");
+        if (Themes.homeMusic(a)) toggle(a,card,MUSIC,"Home music");
     }
 
     private static void toggle(Activity a, LinearLayout card, String key, String label) {
-        boolean ns = Themes.ns(a);
+        boolean ns = StationTheme.current(a).audio == StationTheme.Audio.NS;
         SharedPreferences target = a.getSharedPreferences(ns ? NsSound.PREFS : PS5_PREFS, Context.MODE_PRIVATE);
         PUi.Setting setting = new PUi.Setting(a,"",label,null).value(ns ? "NS" : "PS5")
                 .toggle(a,target.getBoolean(key,true),(button,on) -> {

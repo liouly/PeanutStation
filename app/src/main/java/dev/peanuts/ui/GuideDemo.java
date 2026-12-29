@@ -26,8 +26,8 @@ final class GuideDemo extends View {
         super(c);
         this.caption = caption;
         this.pip = pip;
-        ps = Themes.PS5.equals(theme);
-        dark = !Themes.NS.equals(theme);
+        ps = StationTheme.of(theme).layout == StationTheme.Layout.STATION;
+        dark = !StationTheme.of(theme).light;
         setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
     }
 

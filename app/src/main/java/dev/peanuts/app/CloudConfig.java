@@ -34,6 +34,13 @@ final class CloudConfig {
 
     static boolean signedIn(Context c) { return account(c) != null; }
 
+    static boolean enabled(Context c) { return Prefs.of(c).getBoolean("cloud_enabled", true); }
+
+    static void enabled(Context c, boolean on) {
+        Prefs.of(c).edit().putBoolean("cloud_enabled", on).apply();
+        CloudTasks.invalidate();
+    }
+
     /** The account's email, or null when signed out */
     static String account(Context c) {
         String[] rec = read(c);
@@ -41,9 +48,16 @@ final class CloudConfig {
     }
 
     static CloudWebDav dav(Context c) {
+        if (!enabled(c)) return null;
         String[] rec = read(c);
         if (rec == null) return null;
-        try { return new CloudWebDav(ENDPOINT, rec[0], rec[1], CloudTextAndroid.of(c), m -> android.util.Log.i("peanuts-cloud", m)); }
+        try {
+            CloudWebDav dav = new CloudWebDav(ENDPOINT, rec[0], rec[1], CloudTextAndroid.of(c), m -> android.util.Log.i("peanuts-cloud", m));
+            // Only a credential already present at upgrade may inherit the old, unscoped hashes.
+            if (!Prefs.of(c).contains("cloud_legacy_owner"))
+                Prefs.of(c).edit().putString("cloud_legacy_owner", dav.accountId).commit();
+            return dav;
+        }
         catch (IOException e) { return null; }
     }
 
@@ -57,10 +71,13 @@ final class CloudConfig {
             throw new IOException(t.get("cloud_login_bad_password"));
         CloudWebDav dav = new CloudWebDav(ENDPOINT, user, appPassword, t);
         dav.check();
+        if (!Prefs.of(c).contains("cloud_legacy_owner"))
+            Prefs.of(c).edit().putString("cloud_legacy_owner", "").commit();
         write(c, user, appPassword);
     }
 
     static void signOut(Context c) {
+        CloudTasks.invalidate();
         File f = file(c);
         if (f.exists() && !f.delete()) android.util.Log.w("peanuts-cloud", "could not remove the cloud credential");
     }

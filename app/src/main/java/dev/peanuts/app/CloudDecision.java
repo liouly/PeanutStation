@@ -19,6 +19,11 @@ package dev.peanuts.app;
  */
 public final class CloudDecision {
     public enum Action { KEEP, PUSH, PULL, CONFLICT }
+
+    /** The bulk selection and startup share the same safe actions. Exit can only publish progress. */
+    public static boolean automatic(Action action, boolean afterGame) {
+        return action == Action.PUSH || (!afterGame && action == Action.PULL);
+    }
     /** The five states a game row shows on the cloud saves page */
     public enum StateKind { NOT_SYNCED, SYNCED, UPDATED, CONFLICT, FAILED }
 
@@ -33,7 +38,7 @@ public final class CloudDecision {
         if (failed) return StateKind.FAILED;
         if (checkPending) return StateKind.UPDATED;
         if (!hasLocal || !hasRemote) return StateKind.NOT_SYNCED;
-        if (!hasBase) return StateKind.CONFLICT;
+        if (!hasBase && action != Action.KEEP) return StateKind.CONFLICT;
         switch (action) {
             case CONFLICT: return StateKind.CONFLICT;
             case PUSH:

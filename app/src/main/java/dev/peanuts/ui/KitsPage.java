@@ -557,12 +557,12 @@ public final class KitsPage extends Activity {
         Kits.Tally t = companions ? null : KitsAhead.run();
         if (offline) { say = "No internet. This is what is on this device."; word = "Try again"; r = this::check; }
         else if (failed > 0) {
-            say = AppLanguage.chinese(this) ? AppLanguage.get(this, companions ? R.string.pn23_download_comp_error : R.string.pn23_download_kit_error, failed)
+            say = AppLanguage.localized(this) ? AppLanguage.get(this, companions ? R.string.pn23_download_comp_error : R.string.pn23_download_kit_error, failed)
                     : (failed == 1 ? "1 " + (companions ? "companion" : "kit") : failed + (companions ? " companions" : " kits")) + " could not be downloaded.";
             word = "Try again";
             r = () -> { for (KitShelf.Item i : items) { KitWork.Step s = KitWork.of(i.key()); if (s != null && !s.runs()) KitRow.start(this, i, null); } };
         } else if (t != null && t.end == Kits.Tally.End.METERED) {
-            say = AppLanguage.chinese(this) && t.of > t.have ? AppLanguage.get(this, R.string.pn23_wait_wifi, t.of - t.have)
+            say = AppLanguage.localized(this) && t.of > t.have ? AppLanguage.get(this, R.string.pn23_wait_wifi, t.of - t.have)
                     : (t.of - t.have <= 0 ? "Kits wait" : t.of - t.have == 1 ? "1 kit waits" : (t.of - t.have) + " kits wait") + " for Wi-Fi.";
             word = "Use mobile data this time";
             r = () -> KitsUi.start(this, true);

@@ -262,6 +262,11 @@ final class ExitWatch {
         if (!ExitNotice.pending(rec)) return false;
         int pid = (int) num(rec.get("pid"));
         if (pid > 0 && alive(a, pid)) return true;   // still running
+        if ("host_exit".equals(rec.get("state")) && "0".equals(rec.get("rc")) && rec.get("title") != null
+                && !"1".equals(rec.get("cloud_checked"))) {
+            append(record(a), "cloud_checked=1\n");
+            CloudTasks.automatic(a, rec.get("title"), 0);
+        }
         // Gone: Android writes its exit info as the process dies; a run the app did not see end waits for it up to about 6 s, then is told without it
         boolean wait = waits++ < 3;
         End end = end(a, rec, wait);

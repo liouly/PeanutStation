@@ -24,7 +24,6 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.CountDownLatch;
 
 /**
  * Cloud saves for Nutstore (Settings › Cloud saves, and a game's Saves tab › Sync cloud save). If the player is not
@@ -35,7 +34,16 @@ import java.util.concurrent.CountDownLatch;
 public final class CloudSavesActivity extends Activity {
     private static final String EXTRA_TITLE_ID = "title_id", EXTRA_GAME_NAME = "game_name";
 
-    static void open(Activity a) { a.startActivity(new Intent(a, CloudSavesActivity.class)); }
+    static void copyGame(Intent from, Intent to) {
+        if (from.hasExtra(EXTRA_TITLE_ID)) to.putExtra(EXTRA_TITLE_ID, from.getStringExtra(EXTRA_TITLE_ID))
+                .putExtra(EXTRA_GAME_NAME, from.getStringExtra(EXTRA_GAME_NAME));
+    }
+
+    static void open(Activity a) {
+        Intent intent = new Intent(a, CloudSavesActivity.class);
+        if (a instanceof CloudLoginActivity) copyGame(a.getIntent(), intent);
+        a.startActivity(intent);
+    }
 
     static void openForGame(Activity a, Game g) {
         Intent i = new Intent(a, CloudSavesActivity.class);
@@ -49,15 +57,16 @@ public final class CloudSavesActivity extends Activity {
     private final Map<String, TextView> statusViews = new HashMap<>();
     private final Map<String, TextView> detailViews = new HashMap<>();
     private final Map<String, CheckBox> boxes = new HashMap<>();
+    private final Map<String, Button> actions = new HashMap<>();
     private final Map<String, CloudSync.State> states = new LinkedHashMap<>();
     private String onlyTitleId, onlyName;
     private LinearLayout content;
     private ProgressBar bar;
     private TextView status;
     private Button syncButton;
-    private boolean initialized, inspecting, running, stopped;
-    private CountDownLatch conflictLatch;
-    private int conflictChoice = -1;
+    private boolean initialized, running, enabled;
+    private volatile int page;
+    private Game conflict;
 
     @Override protected void onCreate(Bundle saved) {
         super.onCreate(saved);
@@ -73,33 +82,43 @@ public final class CloudSavesActivity extends Activity {
 
     @Override protected void onStart() {
         super.onStart();
-        stopped = false;
         if (!CloudConfig.signedIn(this)) {
             CloudLoginActivity.open(this);
             finish();
             return;
         }
-        if (!initialized) {
+        if (!initialized || enabled != CloudConfig.enabled(this)) {
             initialized = true;
             render();
-            inspectAll();
         }
     }
 
-    @Override protected void onDestroy() { stopped = true; super.onDestroy(); }
+    @Override protected void onDestroy() { page++; super.onDestroy(); }
 
     private void render() {
+        page++;
+        enabled = CloudConfig.enabled(this);
+        running = false;
+        conflict = null;
+        actions.clear();
+        states.clear();
+        syncButton = null;
         content.removeAllViews();
         statusViews.clear();
         detailViews.clear();
         boxes.clear();
         games.clear();
-        for (Game g : Game.load(this)) if (onlyTitleId == null || onlyTitleId.equals(g.titleId)) games.add(g);
-        if (onlyTitleId != null && games.isEmpty())
-            games.add(new Game(onlyTitleId, onlyName == null ? onlyTitleId : onlyName, "", ""));
 
         content.addView(PUi.header(this, PUi.back(this, v -> finish()), AppLanguage.get(this, R.string.cloud_title),
-                onlyTitleId == null ? CloudConfig.account(this) : onlyName, null));
+                onlyTitleId == null ? CloudConfig.account(this) : AppLanguage.gameName(onlyTitleId, onlyName), null));
+
+        LinearLayout settings = PUi.add(content, PUi.listCard(this), 16);
+        PUi.Setting toggle = new PUi.Setting(this, "☁️", AppLanguage.get(this, R.string.cloud_enabled), null)
+                .toggle(this, enabled, (button, on) -> {
+                    CloudConfig.enabled(this, on);
+                    render();
+                });
+        settings.addView(toggle.view);
 
         if (onlyTitleId == null) {
             LinearLayout account = PUi.add(content, PUi.listCard(this), 16);
@@ -111,26 +130,31 @@ public final class CloudSavesActivity extends Activity {
             accountButtons.addView(PUi.button(this, AppLanguage.get(this, R.string.cloud_help), PUi.Kind.TONAL,
                     v -> CloudHelpActivity.open(this)), PUi.weight());
             accountButtons.addView(PUi.button(this, AppLanguage.get(this, R.string.cloud_sign_out), PUi.Kind.SOFT, v -> {
+                page++;
                 CloudConfig.signOut(this);
                 CloudLoginActivity.open(this);
                 finish();
             }), PUi.weight());
         }
 
-        LinearLayout actions = PUi.add(content, PUi.card(this), 16);
-        actions.addView(PUi.heading(this, AppLanguage.get(this, R.string.cloud_sync)));
-        LinearLayout buttons = PUi.add(actions, PUi.row(this), 12);
-        syncButton = PUi.button(this, onlyTitleId == null ? AppLanguage.get(this, R.string.cloud_sync_selected)
-                : AppLanguage.get(this, R.string.cloud_sync_this_game), PUi.Kind.PRIMARY, v -> sync());
-        buttons.addView(syncButton, PUi.weight());
+        if (!enabled) {
+            PUi.add(content, PUi.small(this, AppLanguage.get(this, R.string.cloud_disabled)), 12);
+            return;
+        }
+        java.util.Set<String> seen = new java.util.HashSet<>();
+        for (Game g : Game.load(this))
+            if ((onlyTitleId == null || onlyTitleId.equals(g.titleId)) && seen.add(g.titleId)) games.add(g);
         if (onlyTitleId == null) {
+            LinearLayout buttons = PUi.add(content, PUi.row(this), 12);
+            syncButton = PUi.button(this, AppLanguage.get(this, R.string.cloud_sync_selected), PUi.Kind.PRIMARY, v -> sync());
+            buttons.addView(syncButton, PUi.weight());
             buttons.addView(PUi.button(this, AppLanguage.get(this, R.string.cloud_select_all), PUi.Kind.SOFT, v -> checkAll(true)));
             buttons.addView(PUi.button(this, AppLanguage.get(this, R.string.cloud_clear), PUi.Kind.QUIET, v -> checkAll(false)));
         }
-        bar = PUi.add(actions, PUi.progress(this), 14);
+        bar = PUi.add(content, PUi.progress(this), 14);
         bar.setMax(100);
-        status = PUi.add(actions, PUi.small(this, AppLanguage.get(this, R.string.cloud_checking_readonly)), 10);
-        PUi.add(actions, PUi.small(this, AppLanguage.get(this, R.string.cloud_note_readonly)), 10);
+        status = PUi.add(content, PUi.small(this, AppLanguage.get(this, R.string.cloud_checking_readonly)), 10);
+        PUi.add(content, PUi.small(this, AppLanguage.get(this, R.string.cloud_note_readonly)), 10);
 
         PUi.add(content, PUi.section(this, AppLanguage.get(this, R.string.cloud_games)), 16);
         LinearLayout list = PUi.add(content, PUi.listCard(this), 8);
@@ -141,7 +165,9 @@ public final class CloudSavesActivity extends Activity {
             CheckBox box = null;
             if (onlyTitleId == null) {
                 box = new CheckBox(this);
-                box.setChecked(true);
+                box.setEnabled(false);
+                box.setContentDescription(AppLanguage.gameName(g.titleId, g.name));
+                box.setOnCheckedChangeListener((button, checked) -> updateSelection());
                 LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
                 bp.rightMargin = PUi.dp(this, 12);
                 row.addView(box, bp);
@@ -149,7 +175,7 @@ public final class CloudSavesActivity extends Activity {
             }
             LinearLayout col = new LinearLayout(this);
             col.setOrientation(LinearLayout.VERTICAL);
-            col.addView(PUi.text(this, g.name, 15, R.color.pn_text, 600));
+            col.addView(PUi.text(this, AppLanguage.gameName(g.titleId, g.name), 15, R.color.pn_text, 600));
             TextView st = PUi.text(this, g.titleId + " · " + AppLanguage.get(this, R.string.cloud_checking), 13, R.color.pn_text_2, 400);
             col.addView(st);
             TextView detail = PUi.text(this, "", 12, R.color.pn_text_2, 400);
@@ -158,61 +184,56 @@ public final class CloudSavesActivity extends Activity {
             detailViews.put(g.titleId, detail);
             statusViews.put(g.titleId, st);
             row.addView(col, PUi.weight());
-            row.addView(PUi.button(this, AppLanguage.get(this, R.string.cloud_sync), PUi.Kind.TONAL, v -> syncOne(g)));
+            Button action = PUi.button(this, "", PUi.Kind.TONAL, v -> syncOne(g));
+            action.setVisibility(android.view.View.GONE);
+            actions.put(g.titleId, action);
+            row.addView(action);
             list.addView(row);
             list.addView(PUi.divider(this));
         }
+        runGames(new ArrayList<>(games), true, null);
     }
 
-    private void checkAll(boolean on) { for (CheckBox b : boxes.values()) b.setChecked(on); }
-
-    private void inspectAll() {
-        inspecting = true;
-        ui.post(() -> {
-            if (syncButton != null) syncButton.setEnabled(false);
-            if (bar != null) bar.setIndeterminate(true);
-            if (status != null) status.setText(AppLanguage.get(this, R.string.cloud_checking_readonly));
-        });
-        new Thread(() -> {
-            final CloudWebDav dav = CloudConfig.dav(getApplicationContext());
-            final Context app = getApplicationContext();
-            for (Game g : games) {
-                if (stopped) return;
-                // Read-only three-way check: downloads the remote zip to a temp file for hashing, changes no save
-                final CloudSync.State s = dav == null
-                        ? failed(g, app, AppLanguage.get(app, R.string.cloud_login_expired))
-                        : CloudSync.inspect(app, dav, g.titleId, g.name, Folders.save(app, g), true);
-                ui.post(() -> show(g.titleId, s));
-            }
-            if (!stopped) ui.post(() -> {
-                inspecting = false;
-                if (syncButton != null) syncButton.setEnabled(!running);
-                if (bar != null) bar.setIndeterminate(false);
-                if (status != null) status.setText(AppLanguage.get(this, games.size() == 1 ? R.string.cloud_account_line : R.string.cloud_account_line_many,
-                        CloudConfig.account(this), games.size()));
-            });
-        }, "nx-cloud-inspect").start();
+    private void checkAll(boolean on) {
+        if (!running) for (CheckBox box : boxes.values()) if (box.isEnabled()) box.setChecked(on);
     }
 
-    private static CloudSync.State failed(Game g, Context c, String why) {
-        CloudSync.State s = new CloudSync.State(g.titleId, g.name, CloudTextAndroid.of(c));
-        s.error = why;
-        return s;
+    private void updateSelection() {
+        if (syncButton == null) return;
+        boolean any = false;
+        for (CheckBox box : boxes.values()) if (box.isChecked()) { any = true; break; }
+        syncButton.setEnabled(!running && any);
     }
 
-    private void show(String titleId, CloudSync.State s) {
-        states.put(titleId, s);
-        TextView v = statusViews.get(titleId);
-        if (v != null) {
-            v.setText(titleId + " · " + s.label());
-            v.setTextColor(PUi.col(this, stateColor(s.kind())));
+    private void show(String id, CloudSync.State s) {
+        states.put(id, s);
+        TextView label = statusViews.get(id);
+        label.setText(id + " · " + s.label());
+        label.setTextColor(PUi.col(this, stateColor(s.kind())));
+        TextView detail = detailViews.get(id);
+        detail.setText(s.detail());
+        detail.setVisibility(s.detail() == null ? android.view.View.GONE : android.view.View.VISIBLE);
+        Button action = actions.get(id);
+        int text = s.error != null ? R.string.cloud_retry
+                : s.action == CloudDecision.Action.CONFLICT ? R.string.cloud_resolve
+                : s.action == CloudDecision.Action.PUSH ? R.string.cloud_state_push
+                : s.action == CloudDecision.Action.PULL ? R.string.cloud_sync : 0;
+        action.setVisibility(text == 0 ? android.view.View.GONE : android.view.View.VISIBLE);
+        if (text != 0) action.setText(AppLanguage.get(this, text));
+        CheckBox box = boxes.get(id);
+        if (box != null) box.setChecked(s.error == null && CloudDecision.automatic(s.action, false));
+    }
+
+    private void busy(boolean working) {
+        running = working;
+        for (Map.Entry<String, CheckBox> e : boxes.entrySet()) {
+            CloudSync.State s = states.get(e.getKey());
+            e.getValue().setEnabled(!working && s != null && s.error == null && CloudDecision.automatic(s.action, false));
         }
-        TextView d = detailViews.get(titleId);
-        if (d != null) {
-            String detail = s.detail();
-            d.setText(detail == null ? "" : detail);
-            d.setVisibility(detail == null ? android.view.View.GONE : android.view.View.VISIBLE);
-        }
+        for (Button b : actions.values()) b.setEnabled(!working);
+        updateSelection();
+        bar.setIndeterminate(working);
+        bar.setVisibility(working ? android.view.View.VISIBLE : android.view.View.GONE);
     }
 
     private static int stateColor(CloudDecision.StateKind k) {
@@ -225,133 +246,99 @@ public final class CloudSavesActivity extends Activity {
         }
     }
 
-    private void syncOne(Game g) { syncList(g.titleId == null ? null : Collections.singletonList(g)); }
+    private void syncOne(Game g) {
+        if (running || !CloudConfig.enabled(this)) return;
+        CloudSync.State s = states.get(g.titleId);
+        if (s == null) return;
+        if (s.error == null && s.action == CloudDecision.Action.CONFLICT) {
+            conflict = g;
+            startActivityForResult(CloudConflictActivity.intent(this, s), CloudConflictActivity.REQUEST);
+        } else runGames(Collections.singletonList(g), s.error != null, null);
+    }
 
     private void sync() {
         List<Game> picked = new ArrayList<>();
         for (Game g : games) {
             CheckBox b = boxes.get(g.titleId);
-            if (onlyTitleId != null || b == null || b.isChecked()) picked.add(g);
+            if (b != null && b.isEnabled() && b.isChecked()) picked.add(g);
         }
-        syncList(picked);
+        if (!picked.isEmpty()) runGames(picked, false, null);
     }
 
-    private void syncList(List<Game> picked) {
-        if (running || inspecting || picked == null || picked.isEmpty()) return;
-        running = true;
-        final int total = picked.size();
-        ui.post(() -> {
-            if (syncButton != null) syncButton.setEnabled(false);
-            if (bar != null) { bar.setIndeterminate(true); bar.setProgress(0); }
-            if (status != null) status.setText(AppLanguage.get(this, R.string.cloud_checking_n, total));
-        });
-        new Thread(() -> {
-            final Context app = getApplicationContext();
-            final CloudWebDav dav = CloudConfig.dav(app);
-            int done = 0, errors = 0, conflicts = 0, updated = 0;
-            if (dav == null) {
-                errors = total;
-                for (Game g : picked) ui.post(() -> show(g.titleId, failed(g, app, AppLanguage.get(app, R.string.cloud_login_expired))));
-            } else {
-                for (Game g : picked) {
-                    if (stopped) break;
-                    final File save = Folders.save(app, g), backups = SaveUi.target(app, g);
-                    final CloudSync.State s = CloudSync.inspect(app, dav, g.titleId, g.name, save);
-                    if (s.error != null) {
-                        errors++;
-                        ui.post(() -> show(g.titleId, s));
-                    } else if (s.action == CloudDecision.Action.CONFLICT) {
-                        conflicts++;
-                        int choice = askConflict(s);
-                        if (choice < 0) {
-                            ui.post(() -> show(g.titleId, s));
-                        } else {
-                            try {
-                                CloudSync.apply(app, dav, g.titleId, save, backups, s, choice == 1, progress(g.name));
-                                updated++;
-                                CloudSync.State after = CloudSync.inspect(app, dav, g.titleId, g.name, save);
-                                after.kindOverride = CloudDecision.StateKind.SYNCED;
-                                after.doneStatus = AppLanguage.get(app, choice == 1 ? R.string.cloud_status_uploaded : R.string.cloud_status_downloaded);
-                                ui.post(() -> show(g.titleId, after));
-                            } catch (Exception e) {
-                                errors++;
-                                ui.post(() -> show(g.titleId, err(s, e)));
+    private void post(int token, Runnable update) {
+        ui.post(() -> { if (page == token && !isFinishing()) update.run(); });
+    }
+
+    private void runGames(List<Game> picked, boolean inspectOnly, Boolean useLocal) {
+        if (running || !CloudConfig.enabled(this)) return;
+        int token = page;
+        Context app = getApplicationContext();
+        Map<String, CloudSync.State> previous = new HashMap<>(states);
+        busy(true);
+        status.setText(AppLanguage.get(this, R.string.cloud_checking_n, picked.size()));
+        CloudTasks.submit(app, () -> page == token, dav -> {
+            int updated = 0, errors = 0, conflicts = 0;
+            for (Game g : picked) {
+                if (page != token) return;
+                CloudSync.State result;
+                try {
+                    if (dav == null) throw new java.io.IOException(AppLanguage.get(app, R.string.cloud_login_expired));
+                    File save = Folders.save(app, g);
+                    try (CloudSync.State s = CloudSync.inspect(app, dav, g.titleId, g.name, save)) {
+                        result = s;
+                        CloudSync.State before = previous.get(g.titleId);
+                        if (!inspectOnly && s.error == null && before != null && before.action == s.action
+                                && (CloudDecision.automatic(s.action, false) || (useLocal != null
+                                && s.action == CloudDecision.Action.CONFLICT && s.localHash.equals(before.localHash)
+                                && s.remoteHash.equals(before.remoteHash)))) {
+                            CloudSync.apply(app, dav, g.titleId, save, SaveUi.target(app, g), s,
+                                    Boolean.TRUE.equals(useLocal), progress(token, g.name));
+                            try (CloudSync.State after = CloudSync.inspect(app, dav, g.titleId, g.name, save)) {
+                                result = after;
+                                if (after.kind() == CloudDecision.StateKind.SYNCED) {
+                                    updated++;
+                                    boolean push = s.action == CloudDecision.Action.PUSH || Boolean.TRUE.equals(useLocal);
+                                    after.doneStatus = AppLanguage.get(app, push ? R.string.cloud_status_uploaded : R.string.cloud_status_downloaded);
+                                }
                             }
                         }
-                    } else if (s.action != CloudDecision.Action.KEEP) {
-                        try {
-                            CloudSync.apply(app, dav, g.titleId, save, backups, s, false, progress(g.name));
-                            updated++;
-                            CloudSync.State after = CloudSync.inspect(app, dav, g.titleId, g.name, save);
-                            after.kindOverride = CloudDecision.StateKind.SYNCED;
-                            after.doneStatus = AppLanguage.get(app, s.action == CloudDecision.Action.PUSH ? R.string.cloud_status_uploaded : R.string.cloud_status_downloaded);
-                            ui.post(() -> show(g.titleId, after));
-                        } catch (Exception e) {
-                            errors++;
-                            ui.post(() -> show(g.titleId, err(s, e)));
-                        }
-                    } else ui.post(() -> show(g.titleId, s));
-                    done++;
-                    final int fd = done, percent = fd * 100 / total;
-                    ui.post(() -> {
-                        if (bar != null) { bar.setIndeterminate(false); bar.setProgress(percent); }
-                        if (status != null) status.setText(AppLanguage.get(this, R.string.cloud_synced_n, fd, total, percent));
-                    });
+                    }
+                } catch (Exception e) {
+                    result = new CloudSync.State(g.titleId, g.name, CloudTextAndroid.of(app));
+                    result.error = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
                 }
+                if (result.error != null) errors++;
+                else if (result.action == CloudDecision.Action.CONFLICT) conflicts++;
+                CloudSync.State row = result;
+                post(token, () -> show(g.titleId, row));
             }
-            final int fe = errors, fc = conflicts, fu = updated;
-            ui.post(() -> {
-                running = false;
-                if (syncButton != null) syncButton.setEnabled(true);
-                if (bar != null) bar.setIndeterminate(false);
-                String line = fu > 0 && fe == 0 && fc == 0
-                        ? AppLanguage.get(this, R.string.cloud_sync_ok, fu)
-                        : AppLanguage.get(this, R.string.cloud_done, total);
-                if (fe > 0) line += AppLanguage.get(this, R.string.cloud_done_failed, fe);
-                if (fc > 0) line += AppLanguage.get(this, fc == 1 ? R.string.cloud_done_conflict_one : R.string.cloud_done_conflict_many, fc);
-                if (status != null) status.setText(line);
-            });
-        }, "nx-cloud-sync").start();
+            String summary = updated > 0 ? AppLanguage.get(app, R.string.cloud_sync_ok, updated)
+                    : AppLanguage.get(app, R.string.cloud_done, picked.size());
+            if (errors > 0) summary += AppLanguage.get(app, R.string.cloud_done_failed, errors);
+            if (conflicts > 0) summary += AppLanguage.get(app, conflicts == 1
+                    ? R.string.cloud_done_conflict_one : R.string.cloud_done_conflict_many, conflicts);
+            String line = summary;
+            post(token, () -> { busy(false); status.setText(line); });
+        });
     }
 
-    private static CloudSync.State err(CloudSync.State s, Exception e) {
-        s.error = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
-        return s;
-    }
-
-    private CloudWebDav.Progress progress(String name) {
-        return (done, total) -> ui.post(() -> {
-            if (bar != null) {
-                bar.setIndeterminate(total <= 0);
-                bar.setProgress(total > 0 ? (int) Math.min(100, done * 100 / total) : 0);
-            }
-            if (status != null) status.setText(name + " · " + (total > 0
+    private CloudWebDav.Progress progress(int token, String name) {
+        return (done, total) -> post(token, () -> {
+            bar.setIndeterminate(total <= 0);
+            bar.setProgress(total > 0 ? (int) Math.min(100, done * 100 / total) : 0);
+            status.setText(name + " · " + (total > 0
                     ? AppLanguage.get(this, R.string.cloud_percent, (int) Math.min(100, done * 100 / total))
                     : AppLanguage.get(this, R.string.cloud_transferring)));
         });
     }
 
-    /** Blocks the sync worker until the conflict page returns; -1 means skip this game */
-    private int askConflict(CloudSync.State s) {
-        if (stopped) return -1;
-        CountDownLatch latch = new CountDownLatch(1);
-        conflictLatch = latch;
-        conflictChoice = -1;
-        ui.post(() -> {
-            if (!isFinishing()) startActivityForResult(CloudConflictActivity.intent(this, s), CloudConflictActivity.REQUEST);
-            else latch.countDown();
-        });
-        try { latch.await(); }
-        catch (InterruptedException e) { Thread.currentThread().interrupt(); return -1; }
-        return conflictChoice;
-    }
-
     @Override protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
-        if (request == CloudConflictActivity.REQUEST) {
-            conflictChoice = result == RESULT_OK && data != null && data.getBooleanExtra(CloudConflictActivity.EXTRA_USE_LOCAL, false) ? 1 : result == RESULT_OK ? 0 : -1;
-            if (conflictLatch != null) conflictLatch.countDown();
-        }
+        if (request != CloudConflictActivity.REQUEST || conflict == null) return;
+        Game g = conflict;
+        conflict = null;
+        if (result == RESULT_OK && data != null && data.hasExtra(CloudConflictActivity.EXTRA_USE_LOCAL))
+            runGames(Collections.singletonList(g), false, data.getBooleanExtra(CloudConflictActivity.EXTRA_USE_LOCAL, false));
     }
 
     @Override public boolean onKeyUp(int keyCode, android.view.KeyEvent e) {

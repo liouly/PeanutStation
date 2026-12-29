@@ -216,6 +216,9 @@ final class AboutPage {
         body.addView(searchField(a, results, wide), PUi.fill());
         PUi.add(body, results, 12);
         results(a, results, wide);
+        TitleMetadata.watchNames(results, () -> {
+            if (GameSearch.hasHan(query)) results(a, results, wide);
+        });
     }
 
     /** The search field: the magnifier, the words, and an x that empties it. Typing searches as it goes; Done or Enter hides the keyboard */
@@ -228,7 +231,7 @@ final class AboutPage {
         glass.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         f.addView(glass, new LinearLayout.LayoutParams(PUi.dp(a, 22), PUi.dp(a, 22)));
         EditText e = new EditText(a);
-        e.setHint("Name, short name or title ID");
+        e.setHint(AppLanguage.get(a, R.string.catalog_search_hint));
         e.setText(query);
         e.setSelection(query.length());
         e.setSingleLine(true);
@@ -238,13 +241,13 @@ final class AboutPage {
         e.setHintTextColor(PUi.col(a, R.color.pn_text_2));
         e.setImeOptions(EditorInfo.IME_ACTION_SEARCH | EditorInfo.IME_FLAG_NO_EXTRACT_UI);
         e.setPadding(PUi.dp(a, 10), 0, PUi.dp(a, 6), 0);
-        e.setContentDescription("Search the games");
+        e.setContentDescription(AppLanguage.get(a, R.string.catalog_search));
         f.addView(e, new LinearLayout.LayoutParams(0, PUi.dp(a, 48), 1));
         ImageView x = new ImageView(a);
         x.setImageDrawable(CoverMarks.icon(a, "close", PUi.col(a, R.color.pn_text)));
         x.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
         x.setPadding(PUi.dp(a, 10), PUi.dp(a, 10), PUi.dp(a, 10), PUi.dp(a, 10));
-        x.setContentDescription("Clear the search");
+        x.setContentDescription(AppLanguage.get(a, R.string.catalog_clear));
         x.setBackground(PUi.ripple(a, PUi.round(PUi.col(a, R.color.pn_tint), PUi.dp(a, 999), 0, 0)));
         x.setOnClickListener(Haptics.on(Haptics.Word.CLICK, v -> e.setText("")));
         x.setVisibility(query.isEmpty() ? View.INVISIBLE : View.VISIBLE);
@@ -296,7 +299,8 @@ final class AboutPage {
         has[0] = true;
         for (GameCatalog.Entry g : all) { has[1] |= g.isNew; has[2] |= g.companion; }
         String app = GameCatalog.appVersion;
-        String[] labels = {"All", "New in " + app, "With a dual-screen companion"};
+        String[] labels = {AppLanguage.get(a, R.string.ui_all), AppLanguage.get(a, R.string.catalog_new, app),
+                AppLanguage.get(a, R.string.catalog_companion)};
         int[] counts = {list.size(), fresh.size(), comp.size()};
         LinearLayout grid = new LinearLayout(a);
         grid.setOrientation(LinearLayout.VERTICAL);
@@ -323,14 +327,14 @@ final class AboutPage {
         for (TextView t : chipViews) styleChip(a, t, ((Integer) t.getTag()) == filter);
         box.addView(chips, PUi.fill());
         if (found != null && list.isEmpty()) {
-            String said = found.idUnknown ? "No game this app includes has that title ID. The list holds every game it builds."
-                    : "No game matches “" + query + "”." + (close.isEmpty() ? " Try a short name or the title ID on your file." : "");
+            String said = found.idUnknown ? AppLanguage.get(a, R.string.catalog_id_missing)
+                    : AppLanguage.get(a, close.isEmpty() ? R.string.catalog_no_hits : R.string.catalog_no_exact, query);
             PUi.add(box, PUi.body(a, said), 12);
         }
         PUi.add(box, grid, 12);
         grid(a, grid, wide, filter == 1 ? fresh : filter == 2 ? comp : list, chipViews);
         if (!close.isEmpty()) {
-            PUi.add(box, PUi.section(a, "Close matches"), PUi.SECTION_GAP);
+            PUi.add(box, PUi.section(a, AppLanguage.get(a, R.string.catalog_close)), PUi.SECTION_GAP);
             LinearLayout near = new LinearLayout(a);
             near.setOrientation(LinearLayout.VERTICAL);
             PUi.add(box, near, 8);
@@ -384,7 +388,8 @@ final class AboutPage {
         card.setGravity(Gravity.CENTER_VERTICAL);
         int p = PUi.dp(a, 8);
         card.setPadding(p, p, p, p);
-        TextView tile = PUi.tile(a, g.name, 44);
+        String title = g.displayName(a);
+        TextView tile = PUi.tile(a, title, 44);
         String mine = GameCatalog.state(g.titleId);   // null: not in the library
         android.graphics.Bitmap cover = mine == null ? null : GameCatalog.cover(g.titleId);   // the player's own cover, only for a game they have
         if (cover != null) PUi.tileIcon(tile, cover);
@@ -392,7 +397,7 @@ final class AboutPage {
         LinearLayout col = new LinearLayout(a);
         col.setOrientation(LinearLayout.VERTICAL);
         col.setPadding(PUi.dp(a, 10), 0, 0, 0);
-        TextView name = PUi.text(a, AppLanguage.literal(g.name), 14, R.color.pn_text, 600);
+        TextView name = PUi.text(a, AppLanguage.literal(title), 14, R.color.pn_text, 600);
         name.setSingleLine(true);
         name.setEllipsize(TextUtils.TruncateAt.END);
         col.addView(name);
@@ -403,7 +408,8 @@ final class AboutPage {
             v.setFontFeatureSettings("tnum");
             line.addView(v);
         }
-        String tag = g.isNew ? "New in " + GameCatalog.appVersion : g.companion ? "Companion" : null;
+        String tag = g.isNew ? AppLanguage.get(a, R.string.catalog_new, GameCatalog.appVersion)
+                : g.companion ? AppLanguage.get(a, R.string.ui_companion) : null;
         if (tag != null) {
             TextView t = PUi.text(a, tag, 11, R.color.pn_text_2, 600);
             t.setSingleLine(true);
@@ -411,9 +417,9 @@ final class AboutPage {
             t.setPadding(PUi.dp(a, 8), PUi.dp(a, 2), PUi.dp(a, 8), PUi.dp(a, 2));
             line.addView(t);
         }
-        if (mine != null) line.addView(PUi.status(a, "In your library", R.color.pn_leaf));
+        if (mine != null) line.addView(PUi.status(a, AppLanguage.get(a, R.string.catalog_owned), R.color.pn_leaf));
         if (line.getChildCount() > 0) PUi.add(col, line, 3);
-        String why = why(s);
+        String why = why(a, s);
         if (why != null) {
             TextView w = PUi.text(a, why, 12, R.color.pn_accent, 600);
             w.setMaxLines(3);
@@ -423,7 +429,16 @@ final class AboutPage {
         card.setBackground(PUi.ripple(a, PUi.round(PUi.col(a, R.color.pn_card), PUi.dp(a, 20), PUi.col(a, R.color.pn_card_stroke), PUi.dp(a, 1))));
         card.setClickable(true);
         card.setFocusable(true);
-        card.setContentDescription(g.name + (why == null ? "" : ", " + why));
+        String suffix = why == null ? "" : ", " + why;
+        card.setContentDescription(title + suffix);
+        if (AppLanguage.chinese(a)) TitleMetadata.watchNames(card, () -> {
+            String updated = g.displayName(a);
+            if (TextUtils.equals(updated, name.getText())) return;
+            name.setText(AppLanguage.literal(updated));
+            tile.setText(PUi.tileLetter(updated));
+            card.setContentDescription(updated + suffix);
+            if (card.hasFocus()) explainCard(a, g, mine);
+        });
         card.setTag(g.name);   // the letter jump reads it
         card.setOnClickListener(Haptics.on(Haptics.Word.CLICK, v -> GameCatalogPage.open(a, g.titleId)));
         card.setOnFocusChangeListener((v, has) -> { if (has) explainCard(a, g, mine); });
@@ -431,19 +446,19 @@ final class AboutPage {
     }
 
     /** Why a search found a game that its name does not say: a short name, another name, a title ID, a file name's version; null for its name */
-    private static String why(Shown s) {
+    private static String why(Activity a, Shown s) {
         GameSearch.Hit h = s.hit;
         if (h == null) return null;
         GameCatalog.Entry g = s.game;
         if (h.file >= 0 && h.why != GameSearch.Why.DLC) {
             String v = g.version(h.file);
             if (h.file == 0) return v != null || g.updates().isEmpty() ? "This file is the base game. This app builds it." : "This file is the base game.";
-            if (v != null) return "This file is update " + v + ". This app builds it.";
-            return "This file is an update this app does not build. Dump update " + GameCatalog.or(g.updates()) + ".";
+            if (v != null) return AppLanguage.get(a, R.string.station_catalog_update, v);
+            return AppLanguage.get(a, R.string.station_catalog_incompatible, GameCatalogPage.versions(a, g.updates()));
         }
         switch (h.why) {
-            case SHORT: return "Found by its short name " + h.by;
-            case AKA: return "Also known as " + h.by;
+            case SHORT: return AppLanguage.get(a, R.string.station_catalog_short, h.by);
+            case AKA: return AppLanguage.get(a, R.string.station_catalog_alias, h.by);
             case ID: return "Found by its title ID";
             case UPDATE: return "This title ID is its update";
             case DLC: return "This title ID is a DLC of it";
@@ -503,23 +518,26 @@ final class AboutPage {
             BottomScreen.Explain e = new BottomScreen.Explain();
             e.key = "game:" + g.titleId;
             e.icon = "game";
-            e.title = g.name;
+            e.title = g.displayName(a);
             e.place = "About, Games";
-            e.text = st == null ? "Not in your library." : "In your library, " + st.toLowerCase(java.util.Locale.ROOT) + ".";
+            e.text = st == null ? "Not in your library." : AppLanguage.get(a, R.string.station_catalog_state,
+                    AppLanguage.get(a, R.string.station_catalog_in_library, AppLanguage.localized(a) ? AppLanguage.text(a, st) : st.toLowerCase(java.util.Locale.ROOT)));
             e.rows = new ArrayList<>();
             List<String> ups = g.updates();
-            e.rows.add(new CharSequence[] {"What you need", ups.isEmpty() ? "The base game, title ID " + g.titleId : "The base game and update " + GameCatalog.or(ups)});
-            if (!ups.isEmpty()) e.rows.add(new CharSequence[] {"Title IDs", g.titleId + " and " + g.updateId()});
+            e.rows.add(new CharSequence[] {"What you need", ups.isEmpty() ? AppLanguage.get(a, R.string.station_catalog_base_id, g.titleId)
+                    : AppLanguage.get(a, R.string.station_catalog_requirement, GameCatalogPage.versions(a, ups))});
+            if (!ups.isEmpty()) e.rows.add(new CharSequence[] {"Title IDs", AppLanguage.get(a, R.string.station_catalog_ids, g.titleId, g.updateId())});
             List<String> with = new ArrayList<>();
             if (g.companion) with.add("Dual-screen companion");
             if (dev.peanuts.local.LdnGames.tested(g.titleId)) with.add("Play together");
             if (!dev.peanuts.build.ModKits.mods(a, g.titleId).isEmpty()) with.add("Mod kit");
             if (GameCatalog.facts(g.titleId).cheats) with.add("Cheats");
-            if (!with.isEmpty()) e.rows.add(new CharSequence[] {"Supported", String.join(", ", with)});
+            with.replaceAll(label -> AppLanguage.text(a, label).toString());
+            if (!with.isEmpty()) e.rows.add(new CharSequence[] {"Supported", String.join(AppLanguage.get(a, R.string.station_list_separator), with)});
             List<dev.peanuts.build.KitNotes.Version> h = dev.peanuts.build.Kits.history(a, g.titleId);
             if (!h.isEmpty() && !h.get(0).notes.isEmpty()) {
                 String d = KitsUi.day(h.get(0).date);
-                e.rows.add(new CharSequence[] {"Newest change, " + h.get(0).version + (d == null ? "" : ", " + d), h.get(0).notes.get(0).text});
+                e.rows.add(new CharSequence[] {AppLanguage.get(a, R.string.station_catalog_latest, h.get(0).version) + (d == null ? "" : ", " + d), h.get(0).notes.get(0).text});
             }
             List<String[]> k = new ArrayList<>();
             k.add(new String[] {"A", "Open"});

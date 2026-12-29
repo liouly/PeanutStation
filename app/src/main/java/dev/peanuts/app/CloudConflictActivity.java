@@ -76,7 +76,7 @@ public final class CloudConflictActivity extends Activity {
     private String time(long ms) {
         if (ms <= 0) return AppLanguage.get(this, R.string.cloud_time_unknown);
         return AppLanguage.get(this, R.string.cloud_saved_time,
-                DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT, AppLanguage.chinese(this) ? Locale.SIMPLIFIED_CHINESE : Locale.ENGLISH).format(new Date(ms)));
+                DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT, AppLanguage.locale(this)).format(new Date(ms)));
     }
 
     private String bytes(long b, int files) {

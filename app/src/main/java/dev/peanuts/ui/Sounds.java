@@ -31,9 +31,11 @@ public final class Sounds {
     private static NsSound ns;
     private static boolean station;
 
-    static void prepareMenu(Context c) {
-        station = Themes.ps5(c);
-        if (Themes.ns(c) && ns == null) {
+    static void prepareMenu(Context c, StationTheme.Audio audio) {
+        boolean next = audio == StationTheme.Audio.STATION;
+        if (station != next || (ns != null) != (audio == StationTheme.Audio.NS)) releaseMenu();
+        station = next;
+        if (audio == StationTheme.Audio.NS && ns == null) {
             ns = new NsSound(c.getApplicationContext());
             ns.attach();
         }

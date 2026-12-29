@@ -1,4 +1,6 @@
 package dev.peanuts.app;
+
+import dev.peanuts.ui.AppLanguage;
 // new file. Resolution scale: the size the game's picture is drawn at, as a factor of the size the game itself asks for, for every game (the host's
 // DM_RES_SCALE, engine/gfx/vk_android/vka_resscale.inc: the game's render targets are made larger or smaller without the game knowing). A default in Settings › Game
 // defaults and a row in each game's Picture settings, from the next start. It lives in this package because Ui.Setting, Prefs.of and Profile are
@@ -53,14 +55,16 @@ final class ResScale {
         String id = g.titleId;
         Ui.Setting s = new Ui.Setting(a, "🔍", "Resolution scale", v -> {
             String[] labels = new String[NAMES.length + 1];
-            labels[0] = "Default (Settings: " + SHORT[index(global(a))] + ")";
+            labels[0] = AppLanguage.get(a, R.string.station_default_setting, SHORT[index(global(a))]);
             System.arraycopy(NAMES, 0, labels, 1, NAMES.length);
             new dev.peanuts.ui.Sheet(a).setTitle(dev.peanuts.ui.AppLanguage.get(a, R.string.dialog_scale, g.name)).setSingleChoiceItems(labels, own(a, id) ? index(quarters(a, id)) + 1 : 0, (x, w) -> {
                 set(a, id, w == 0 ? null : QUARTERS[w - 1]);
                 x.dismiss();
                 done.run();
             }).setNegativeButton("Cancel", null).show();
-        }).value(SHORT[index(quarters(a, id))] + (own(a, id) ? "" : " (default)")).chevron(a);
+        }).chevron(a);
+        String scale = SHORT[index(quarters(a, id))];
+        s.value(own(a, id) ? scale : AppLanguage.get(a, R.string.station_choice_default, scale));
         return s.note(NOTE);
     }
 

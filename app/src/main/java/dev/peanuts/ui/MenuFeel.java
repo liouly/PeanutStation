@@ -16,13 +16,9 @@ public final class MenuFeel {
     private MenuFeel() {}
 
     public static void prepare(Context c) {
-        switch (Themes.current(c)) {
-            case Themes.NS: Look.menu = Look.Palette.WHITE; break;
-            case Themes.NS_DARK: Look.menu = Look.Palette.BLACK; break;
-            case Themes.PS5: Look.menu = Look.Palette.STATION; break;
-            default: Look.menu = Look.Palette.CLASSIC;
-        }
-        Sounds.prepareMenu(c);
+        StationTheme theme = StationTheme.current(c);
+        Look.menu = theme.menu;
+        Sounds.prepareMenu(c, theme.audio);
     }
 
     private static boolean ready, haptics = true;

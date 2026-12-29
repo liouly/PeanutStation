@@ -100,7 +100,7 @@ public final class UserSaves {   // public: Settings › Users lists a user's sa
 
     /** "Mario Kart's save" with one user, "Anna's save of Mario Kart" with more; word is "save" or "save data" */
     static String saveOf(Context a, Game g, String word) {
-        if (dev.peanuts.ui.AppLanguage.chinese(a)) {
+        if (dev.peanuts.ui.AppLanguage.localized(a)) {
             String game = dev.peanuts.ui.AppLanguage.gameName(g.titleId, g.name);
             return several(a, g) ? dev.peanuts.ui.AppLanguage.get(a, R.string.dialog_save_user, current(a, g).said, game)
                     : dev.peanuts.ui.AppLanguage.get(a, R.string.dialog_save_game, game);
@@ -314,7 +314,7 @@ public final class UserSaves {   // public: Settings › Users lists a user's sa
             t.row.addView(c, lp);
             if (w.uid.equals(had)) c.post(c::requestFocus);   // a controller's focus stays on the card it picked
         }
-        if (t.where != null) { File s = save(a, t.g); t.where.setText("The save: " + (s != null ? s.getPath() : "not set")); }
+        if (t.where != null) t.where.setText(SaveUi.saveLine(a, save(a, t.g)));
         if (t.copy != null) copyLine(a, t.g, t.copy);
         if (base == null) return;
         new Thread(() -> {

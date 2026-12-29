@@ -195,17 +195,32 @@ final class Motion {
      */
     static void enterPage(ViewGroup column, int first) {
         if (!enabled || first >= column.getChildCount()) return;
-        column.getViewTreeObserver().addOnPreDrawListener(new ViewTreeObserver.OnPreDrawListener() {
+        class Entrance implements ViewTreeObserver.OnPreDrawListener, View.OnAttachStateChangeListener {
+            private ViewTreeObserver tree = column.getViewTreeObserver();
+            private boolean pending = true;
+
+            private void clear() {
+                pending = false;
+                if (tree.isAlive()) tree.removeOnPreDrawListener(this);
+                column.removeOnAttachStateChangeListener(this);
+            }
+
+            @Override public void onViewAttachedToWindow(View v) { tree = v.getViewTreeObserver(); }
+            @Override public void onViewDetachedFromWindow(View v) { clear(); }
+
             @Override public boolean onPreDraw() {
-                ViewTreeObserver o = column.getViewTreeObserver();
-                if (o.isAlive()) o.removeOnPreDrawListener(this);
+                if (!pending) return true;
+                clear();
                 if (!column.isAttachedToWindow()) return true;
                 int window = column.getRootView().getHeight();
                 int[] n = {0};
                 for (int i = first; i < column.getChildCount(); i++) piece(column.getChildAt(i), window, on() ? (springs() ? 18 : 8) * column.getResources().getDisplayMetrics().density : 0f, n);
                 return true;
             }
-        });
+        }
+        Entrance entrance = new Entrance();
+        column.addOnAttachStateChangeListener(entrance);
+        column.getViewTreeObserver().addOnPreDrawListener(entrance);
     }
 
     private static void piece(View v, int window, float rise, int[] n) {
@@ -219,8 +234,24 @@ final class Motion {
         v.setTranslationY(rise);
         boolean grow = springs() && rise > 0f;
         if (grow) set(v, ENTER_FROM);
-        v.addOnAttachStateChangeListener(CANCEL_ON_DETACH);
-        v.animate().alpha(rest).translationY(0f).scaleX(1f).scaleY(1f).setStartDelay(rise > 0f ? (long) Math.min(n[0], MAX_ROWS) * STAGGER : 0).setDuration(rise > 0f ? time(ENTER) : ENTER).setInterpolator(rise > 0f ? ease() : OUT).withLayer();
+        // Cached sections are attached again. Finish even a delayed entrance before its view is reused.
+        ObjectAnimator enter = ObjectAnimator.ofPropertyValuesHolder(v,
+                PropertyValuesHolder.ofFloat(View.ALPHA, 0f, rest),
+                PropertyValuesHolder.ofFloat(View.TRANSLATION_Y, rise, 0f),
+                PropertyValuesHolder.ofFloat(View.SCALE_X, v.getScaleX(), 1f),
+                PropertyValuesHolder.ofFloat(View.SCALE_Y, v.getScaleY(), 1f));
+        enter.setStartDelay(rise > 0f ? (long) Math.min(n[0], MAX_ROWS) * STAGGER : 0);
+        enter.setDuration(rise > 0f ? time(ENTER) : ENTER);
+        enter.setInterpolator(rise > 0f ? ease() : OUT);
+        class Finish extends AnimatorListenerAdapter implements View.OnAttachStateChangeListener {
+            @Override public void onViewAttachedToWindow(View view) {}
+            @Override public void onViewDetachedFromWindow(View view) { enter.end(); }
+            @Override public void onAnimationEnd(Animator animation) { v.removeOnAttachStateChangeListener(this); }
+        }
+        Finish finish = new Finish();
+        v.addOnAttachStateChangeListener(finish);
+        enter.addListener(finish);
+        enter.start();
         n[0]++;
     }
 

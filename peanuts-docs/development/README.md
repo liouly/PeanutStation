@@ -4,6 +4,7 @@ Building, testing and changing the app, its games and its kits. How a change get
 
 | Page | Covers |
 |---|---|
+| [station-sync.md](station-sync.md) | PeanutStation language, theme and feature checks after an upstream sync |
 | [carrying-a-pull-request.md](carrying-a-pull-request.md) | A branch made before the repository move: carrying it to the new layout with `scripts/repo_move.py` |
 | [tables.md](tables.md) | The three large generated tables of a game kept out of the working tree: `scripts/tables.py get`, what stops and why, the sweep, the rollback |
 | [light-clone.md](light-clone.md) | A light clone: the sizes, the tables when a command needs them, a clone made before the tables left the tree |

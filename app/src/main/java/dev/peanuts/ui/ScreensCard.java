@@ -132,14 +132,14 @@ final class ScreensCard {
         if (a.isDestroyed()) return;
         DeviceScreens.State s = state(a);
         picture.show(DeviceScreens.picture(kind, s));
-        line.setText(SettingsText.screenLine(AppLanguage.words(a), AppLanguage.chinese(a), kind, s));
+        line.setText(SettingsText.screenLine(AppLanguage.words(a), AppLanguage.localized(a), kind, s));
         tvChip.setVisibility(s.tv ? View.VISIBLE : View.GONE);
     }
 
     /** The line at the end of Screens about the rows this device does not show; null on a device with a second screen */
     static View missing(Activity a, DeviceScreens.Kind kind) {
         String m = DeviceScreens.missing(kind);
-        return m == null ? null : PUi.small(a, AppLanguage.get(a, R.string.screen_single, AppLanguage.chinese(a) ? AppLanguage.text(a, kind.label) : kind.noun));
+        return m == null ? null : PUi.small(a, AppLanguage.get(a, R.string.screen_single, AppLanguage.localized(a) ? AppLanguage.text(a, kind.label) : kind.noun));
     }
 
     /** The boxes of DeviceScreens.picture, each laid out at its fractions of a picture twice as wide as high */
@@ -224,7 +224,7 @@ final class ScreensCard {
         if (b.group != null) {
             t.setClickable(true);
             t.setFocusable(true);
-            t.setContentDescription(SettingsText.screenDescription(AppLanguage.words(c), AppLanguage.chinese(c), b));
+            t.setContentDescription(SettingsText.screenDescription(AppLanguage.words(c), AppLanguage.localized(c), b));
             t.setOnClickListener(Haptics.on(Haptics.Word.TICK, v -> SettingsPage.toGroup(b.group)));
         }
         return t;

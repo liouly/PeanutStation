@@ -201,9 +201,9 @@ final class PackImportUi {
                 try { wait.dismiss(); } catch (RuntimeException e) { /* its activity is gone */ }
                 Activity now = front(a);
                 if (fr != null) {
-                String why = AppLanguage.chinese(now) ? failure(now, g, fr) : fr.getMessage();
+                String why = AppLanguage.localized(now) ? failure(now, g, fr) : fr.getMessage();
                 String detail = details(now, fr.detail);
-                if (AppLanguage.chinese(now) && (fr.reason == PackImport.Reason.IO || fr.reason == PackImport.Reason.CHECK)
+                if (AppLanguage.localized(now) && (fr.reason == PackImport.Reason.IO || fr.reason == PackImport.Reason.CHECK)
                         && fr.values[0] != null) detail += "\n" + fr.values[0];
                 refused(now, why, detail);
                     if (answer != null) answer.answer(new String[] {"refused", fr.getMessage()});
@@ -214,7 +214,7 @@ final class PackImportUi {
                 if (!now.isFinishing() && !now.isDestroyed()) {
                     Haptics.play(now.getWindow().getDecorView(), Haptics.Word.DONE);
                 String message = fd.text;
-                if (AppLanguage.chinese(now)) {
+                if (AppLanguage.localized(now)) {
                     if (fd.listed) message = fd.current ? AppLanguage.get(now, R.string.pack_ready, TitleMetadata.name(g.titleId, g.name))
                             : AppLanguage.get(now, R.string.pack_old);
                     else message = AppLanguage.get(now, fd.current ? R.string.pack_reuse : fd.older ? R.string.pack_refresh : R.string.pack_partial);
@@ -242,7 +242,7 @@ final class PackImportUi {
     }
 
     private static String unavailable(Activity a, String[] no, String name) {
-        if (!AppLanguage.chinese(a)) return no[1];
+        if (!AppLanguage.localized(a)) return no[1];
         switch (no[0]) {
             case "built": return AppLanguage.get(a, R.string.pack_built);
             case "no_base": return AppLanguage.text(a, "No base game found. Only an update or DLC is in the folder.").toString();
@@ -282,7 +282,7 @@ final class PackImportUi {
     }
 
     private static String details(Activity a, String detail) {
-        if (!AppLanguage.chinese(a)) return detail;
+        if (!AppLanguage.localized(a)) return detail;
         return PackDetails.translate(detail, (id, args) -> AppLanguage.get(a, id, args));
     }
 

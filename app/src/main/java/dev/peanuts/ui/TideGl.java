@@ -22,7 +22,7 @@ final class TideGl {
 
     private static String read(Resources resources, int id) throws IOException {
         try (InputStream in = resources.openRawResource(id)) {
-            return new String(in.readAllBytes(), StandardCharsets.UTF_8);
+            return new String(dev.peanuts.app.Streams.readAll(in), StandardCharsets.UTF_8);
         }
     }
 

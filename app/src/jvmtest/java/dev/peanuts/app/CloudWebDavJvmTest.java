@@ -44,7 +44,20 @@ public final class CloudWebDavJvmTest {
         catch (java.io.IOException expected) { n++; }
         try { new CloudWebDav(CloudWebDav.NUTSTORE, "a@b.c", ""); throw new AssertionError("accepted empty password"); }
         catch (java.io.IOException expected) { n++; }
-        new CloudWebDav(CloudWebDav.NUTSTORE, "a@b.c", "app-password");
-        n++;
+        CloudWebDav dav = new CloudWebDav(CloudWebDav.NUTSTORE, "a@b.c", "app-password");
+        yes(dav.accountId.equals(new CloudWebDav(CloudWebDav.NUTSTORE, "A@b.c", "changed").accountId), "same account");
+        yes(!dav.accountId.equals(new CloudWebDav(CloudWebDav.NUTSTORE, "other@b.c", "app-password").accountId), "different accounts");
+        dav.guard(() -> false);
+        try { dav.checkActive(); throw new AssertionError("stale session"); }
+        catch (java.io.InterruptedIOException expected) { n++; }
+
+        String response = "3\r\nabc\r\n2;ext=1\r\nde\r\n0\r\n\r\n";
+        CloudWebDav.Chunked chunks = new CloudWebDav.Chunked(new java.io.ByteArrayInputStream(
+                response.getBytes(java.nio.charset.StandardCharsets.US_ASCII)));
+        yes(new String(chunks.readAllBytes(), java.nio.charset.StandardCharsets.US_ASCII).equals("abcde"), "chunk boundaries");
+        try {
+            new CloudWebDav.Chunked(new java.io.ByteArrayInputStream(new byte[] {'1', '\r', '\n', 'a'})).read();
+            throw new AssertionError("missing chunk terminator");
+        } catch (java.io.IOException expected) { n++; }
     }
 }
