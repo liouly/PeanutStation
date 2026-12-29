@@ -439,6 +439,7 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
      */
     private static boolean skipShown;
     private FrameLayout rootView;
+    Trail trail;
     private final Runnable skipRun = this::skipTick;
     private void skipTick() {
         if (skipShown || rootView == null) return;
@@ -1446,6 +1447,7 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
     void backToFrontend() { if (getIntent().getBooleanExtra("frontend", false)) moveTaskToBack(true); }
 
     void returnAfterMenuStop() {
+        if (trail != null) { trail.dispose(); trail = null; }
         if (testSave == null) CloudGameExit.notifyStop(this);
         if (getIntent().getBooleanExtra("frontend", false)) {
             backToFrontend();
@@ -1469,6 +1471,7 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
      * The game itself is left as it is: onStop has suspended it
      */
     @Override protected void onDestroy() {
+        if (trail != null) { trail.dispose(); trail = null; }
         wake.destroy();
         if (EXPAND_GAME.equals(getIntent().getAction())) {
             super.onDestroy();
@@ -1752,6 +1755,7 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
 
     // ---- The host's side of the Activity: input devices, audio focus and route, motion, lifecycle ----
     private void hostSetup() {
+        trail = Trail.attach(this, rootView, panel);
         presentationDeadlineUpdate();   // publish the initial display deadline once the host is ready
         inputManager = (InputManager) getSystemService(Context.INPUT_SERVICE);
         inputManager.registerInputDeviceListener(this, ui);

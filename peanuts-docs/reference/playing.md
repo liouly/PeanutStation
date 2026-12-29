@@ -47,3 +47,10 @@ The mouse pointer hides when you press a key or a controller button, or move a s
 ## Shaders on first sight
 
 Short stutters the first time a new scene appears are normal: the app compiles graphics for it once and remembers them for the next launch. What it remembered, and what the game's list names, is built before the game starts, behind "Preparing shaders" and a progress bar when that takes more than half a second.
+
+### Keeping the Great Plateau goal visible while moving
+
+- **Symptom:** A child following a direction can lose track of what to do on arrival. A save-only prompt can lag behind a loaded slot.
+- **Cause:** A waypoint is not a task description. The newest save is not necessarily the currently loaded state.
+- **Fix:** Keep the Chinese objective and optional hint or solution separate from the live distance and bearing. Fall back to the save guide if the companion snapshot is not verified. See [Trail](../development/trail.md).
+- **Found on:** Lenovo Y700, Breath of the Wild 1.9.0, Shrine of Resurrection and Great Plateau.

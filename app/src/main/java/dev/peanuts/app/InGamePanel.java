@@ -81,6 +81,10 @@ public final class InGamePanel {
         List<GameMenu.Item> rows = new ArrayList<>();
         rows.add(new GameMenu.Item("play", "Back to the game", false, () -> menu.close(null)));
         rows.add(new GameMenu.Item("pause", "Pause the game", false, () -> menu.close(() -> { if (a instanceof GameActivity) ((GameActivity) a).pause(); })));
+        if (Trail.supports(a, id) && a instanceof GameActivity) {
+            String guide = dev.peanuts.ui.AppLanguage.get(a, R.string.trail_toggle);
+            rows.add(new GameMenu.Item("display", guide, false, () -> menu.close(() -> Trail.toggleFor((GameActivity) a))));
+        }
         // the game's companion over the game, on a device with one screen (dev.peanuts.companion.Companion.inMenu, #1013). The row says why when it cannot open
         if (dev.peanuts.companion.Companion.inMenu(a)) {
             companionRow = new GameMenu.Item("display", "Companion", false, () -> {
